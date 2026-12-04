@@ -3,6 +3,7 @@
 import {
   applyStageToLibrary,
   type AacLibrary,
+  type AacPartOfSpeech,
 } from './aacPresets'
 
 export type AacSavedPhrase = {
@@ -44,7 +45,7 @@ export type AacBoardTemplate = {
   blurb: string
   emoji: string
   stage: 'starter' | 'developing' | 'expanded'
-  layout: '2x3' | '3x4' | '4x6'
+  layout: '4x4'
   /** Core button ids to unmask; others stay masked when applyMasks is true */
   unmaskIds: string[]
   applyMasks: boolean
@@ -110,23 +111,10 @@ export const BOARD_TEMPLATES: AacBoardTemplate[] = [
     id: 'first-20-core',
     title: 'First 20 core',
     emoji: '⭐',
-    blurb: 'Starter board — Want, Help, More, Yes, No, and early core only.',
+    blurb: 'Starter board — Want, Help, More, All Done, No, and early core only.',
     stage: 'starter',
-    layout: '2x3',
-    unmaskIds: [
-      'want',
-      'help',
-      'more',
-      'yes',
-      'no',
-      'stop',
-      'go',
-      'eat',
-      'drink',
-      'play',
-      'alldone',
-      'bathroom',
-    ],
+    layout: '4x4',
+    unmaskIds: ['want', 'help', 'more', 'no', 'stop', 'potty', 'go', 'eat', 'play', 'alldone', 'i'],
     applyMasks: true,
     showFolders: false,
   },
@@ -136,7 +124,7 @@ export const BOARD_TEMPLATES: AacBoardTemplate[] = [
     emoji: '🏫',
     blurb: 'Developing grid + folders for school fringe words.',
     stage: 'developing',
-    layout: '3x4',
+    layout: '4x4',
     unmaskIds: [],
     applyMasks: false,
     showFolders: true,
@@ -147,7 +135,7 @@ export const BOARD_TEMPLATES: AacBoardTemplate[] = [
     emoji: '🍎',
     blurb: 'Developing board focused on food & drink folders.',
     stage: 'developing',
-    layout: '3x4',
+    layout: '4x4',
     unmaskIds: [],
     applyMasks: false,
     showFolders: true,
@@ -158,7 +146,7 @@ export const BOARD_TEMPLATES: AacBoardTemplate[] = [
     emoji: '📗',
     blurb: 'Ages 8–12 full core + all folders unmasked.',
     stage: 'expanded',
-    layout: '4x6',
+    layout: '4x4',
     unmaskIds: [],
     applyMasks: false,
     showFolders: true,
@@ -212,3 +200,32 @@ export function applyBoardTemplate(library: AacLibrary, templateId: AacBoardTemp
   }
   return next
 }
+
+/** QuickFires page — one-tap social phrases, always reachable from the left nav. */
+export type AacQuickFire = {
+  id: string
+  label: string
+  speak?: string
+  emoji: string
+  partOfSpeech: AacPartOfSpeech
+  mulberryFile?: string
+}
+
+export const QUICKFIRES: AacQuickFire[] = [
+  { id: 'qf-yes', label: 'Yes', emoji: '👍', partOfSpeech: 'social' },
+  { id: 'qf-no', label: 'No', emoji: '👎', partOfSpeech: 'social' },
+  { id: 'qf-please', label: 'Please', emoji: '🙏', partOfSpeech: 'social' },
+  { id: 'qf-thanks', label: 'Thank you', emoji: '💜', partOfSpeech: 'social' },
+  { id: 'qf-hi', label: 'Hi', emoji: '👋', partOfSpeech: 'social' },
+  { id: 'qf-bye', label: 'Bye', emoji: '🖐️', partOfSpeech: 'social' },
+  { id: 'qf-sorry', label: 'Sorry', emoji: '😔', partOfSpeech: 'social' },
+  { id: 'qf-dont-know', label: "I don't know", emoji: '🤷', partOfSpeech: 'social' },
+  { id: 'qf-wait', label: 'Wait', emoji: '⏳', partOfSpeech: 'verb' },
+  { id: 'qf-excuse', label: 'Excuse me', emoji: '🙋', partOfSpeech: 'social' },
+  { id: 'qf-my-turn', label: 'My turn', emoji: '👆', partOfSpeech: 'pronoun' },
+  { id: 'qf-break', label: 'I need a break', emoji: '⏸️', partOfSpeech: 'verb' },
+  { id: 'qf-help-me', label: 'Help me', emoji: '🤝', partOfSpeech: 'social' },
+  { id: 'qf-stop-it', label: 'Stop it', emoji: '✋', partOfSpeech: 'verb' },
+  { id: 'qf-done', label: "I'm done", emoji: '✅', partOfSpeech: 'adjective' },
+  { id: 'qf-like', label: 'I like it', emoji: '💛', partOfSpeech: 'verb' },
+]

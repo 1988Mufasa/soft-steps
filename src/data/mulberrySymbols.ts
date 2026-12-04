@@ -101,7 +101,8 @@ let cachedIndex: MulberryIndex | null = null
 let cachedLookup: Record<string, string> | null = null
 
 export function mulberryUrl(file: string) {
-  return `${MULBERRY_BASE}/${encodeURIComponent(file)}`
+  // Keep literal commas: many static hosts do not decode %2C when resolving files.
+  return `${MULBERRY_BASE}/${encodeURIComponent(file).replace(/%2C/gi, ',')}`
 }
 
 export function normalizeMulberryKey(raw: string) {

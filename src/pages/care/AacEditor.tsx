@@ -53,9 +53,10 @@ const POS_OPTIONS: { id: AacPartOfSpeech; label: string }[] = [
   { id: 'pronoun', label: 'Yellow · people / pronouns' },
   { id: 'verb', label: 'Green · verbs / actions' },
   { id: 'noun', label: 'Orange · nouns' },
-  { id: 'adjective', label: 'Blue · feelings / adjectives' },
-  { id: 'social', label: 'Pink–purple · social / quick responses' },
-  { id: 'misc', label: 'Gray · other' },
+  { id: 'adjective', label: 'Orange · descriptors / feelings' },
+  { id: 'social', label: 'White · social / quick responses' },
+  { id: 'misc', label: 'White · other' },
+  { id: 'folder', label: 'Pink · folders / word lists' },
 ]
 
 /**
