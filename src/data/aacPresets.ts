@@ -556,7 +556,7 @@ function matchesBoardContext(
  *   I (yellow)    want (green)  all done (orange)  All Word Lists (pink)
  *   help (white)  open (green)  more (orange)      Personal (pink)
  *   potty (green) go (green)    eat (green, >)     no (white)
- *   Stop (green)  play (green)  Actions (green)    chewy (white)
+ *   Stop (green)  play (green)  Actions (pink folder) chewy (white)
  */
 export const PRESET_BUTTONS: AacButton[] = [
   // —— Core Words page (fixed slots) ——
@@ -592,7 +592,7 @@ export const PRESET_BUTTONS: AacButton[] = [
     mulberryFile: 'traffic_lights.svg',
   }),
   core('play', 'Play', '🧩', 3, 1, 'verb', 'developing', undefined, { opens: 'folder:family' }),
-  core('actions-folder', 'Actions', '➕', 3, 2, 'verb', 'expanded', undefined, {
+  core('actions-folder', 'Actions', '➕', 3, 2, 'folder', 'expanded', undefined, {
     folderTile: true,
     opens: 'folder:actions',
     mulberryFile: 'add.svg',

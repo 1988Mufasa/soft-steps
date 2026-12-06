@@ -40,11 +40,12 @@ Run on a real **iPhone** and **Android** device before TestFlight / Play Interna
 - [ ] Caregiver onboarding banner dismisses once
 
 ## AAC Talk board
-- [ ] Setup: pick Ages 3–4 / 5–7 / 8–12 and a recommended grid (2×2–2×3 / 3×4 / 4×6)
-- [ ] Starter shows Want, Help, More, All Done, Yes, No in top-left fixed cells
-- [ ] Grow to 5–7 then 8–12 — earlier words stay in the same cells; folders appear
-- [ ] Sentence strip: tap words → icons line up → Speak / Backspace / Clear all
-- [ ] Fitzgerald colors (yellow/green/blue/pink–purple) on core words
+- [ ] Talk main screen (landscape tablet): top bar + Speak | strip | Clear + left orange nav (Back / Core Words / QuickFires / Topics) + fixed 4×4 grid, no page scroll
+- [ ] Core Words rows: I / want / all done / All Word Lists; help / open / more / Personal; potty / go / eat / no; Stop / play / Actions / chewy
+- [ ] Fitzgerald colors: yellow pronoun, green verbs, orange nouns/descriptors, pink folders (All Word Lists, Personal, Actions), white social/misc
+- [ ] QuickFires + Topics (Learn / Phrases / Body check / Big grid / About me) reachable; folder taps auto-return to Core Words
+- [ ] Sentence strip: tap words → icons line up → Speak / Clear; motor-planning slots stay fixed
+- [ ] Calm Light + Sensory Dark themes both readable with Mulberry symbols
 - [ ] Hold Edit 3s → PIN → photos / signs / voice / stage change
 - [ ] About Me + Guided Access guide work
 - [ ] Adult Communication Lock: padlock hides Home/Edit/About; hold 4s → PIN or spelled numbers

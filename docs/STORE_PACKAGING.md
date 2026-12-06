@@ -61,3 +61,30 @@
 - [ ] Printable board backup
 - [ ] Voice banking + session notes (on-device only)
 - [ ] Device status chip (battery when supported)
+
+
+## Mac Terminal (web preview — no cloud ports)
+
+```bash
+git clone https://github.com/1988Mufasa/soft-steps.git
+cd soft-steps
+git checkout cursor/aac-first-home-5418
+chmod +x scripts/run-local.sh
+./scripts/run-local.sh
+```
+
+Healthy boot prints Vite ready + `Local: http://127.0.0.1:5173/`. Open that URL in Safari/Chrome. Leave Terminal open. If it fails, paste the **full** Terminal output.
+
+## Capacitor on Mac (you sign — cloud cannot)
+
+**iOS (Xcode + Apple Developer):**
+```bash
+npm run mobile:ios
+```
+Opens `ios/App/App.xcworkspace`. In Xcode: pick your Team, set signing for target **App**, bump Version/Build, Product → Archive → Distribute App → App Store Connect / TestFlight. Smoke-test Talk board offline on a device.
+
+**Android (Android Studio):**
+```bash
+npm run mobile:android
+```
+Opens `android/`. Set `applicationId` / signing, Build → Generate Signed Bundle (AAB), upload to Play Console Internal testing. Smoke-test Talk board offline.

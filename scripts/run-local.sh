@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Soft Steps — run on your Mac Terminal (not the cloud agent).
+# Usage (from the repo root):  chmod +x scripts/run-local.sh && ./scripts/run-local.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 echo "== Soft Steps local runner =="
 echo "folder: $(pwd)"
 echo "branch: $(git branch --show-current 2>/dev/null || echo unknown)"
+echo "time:   $(date)"
 
 if ! command -v node >/dev/null 2>&1; then
   echo ""
@@ -28,9 +30,20 @@ if [ "$NODE_MAJOR" -lt 18 ]; then
   exit 1
 fi
 
+if [ ! -f package.json ]; then
+  echo "ERROR: package.json not found. Are you inside the soft-steps folder?"
+  echo "Expected to be at the repo root that contains package.json and scripts/."
+  exit 1
+fi
+
 if [ ! -d node_modules ] || [ ! -f node_modules/vite/package.json ]; then
   echo "Installing dependencies (first run can take a minute)…"
-  npm install
+  if ! npm install; then
+    echo ""
+    echo "ERROR: npm install failed. Copy EVERYTHING from this Terminal window"
+    echo "(from the first == Soft Steps local runner == line down) and paste it back."
+    exit 1
+  fi
 fi
 
 # Free the port if a stale Vite is stuck
@@ -44,7 +57,13 @@ if command -v lsof >/dev/null 2>&1; then
   fi
 fi
 
+echo ""
 echo "Starting Soft Steps…"
-echo "When you see Local: http://127.0.0.1:5173/  — open that link in Safari/Chrome."
-echo "(Leave this Terminal window open while you use the app.)"
+echo "Healthy boot looks like:"
+echo "  VITE v…  ready in …ms"
+echo "  ➜  Local:   http://127.0.0.1:5173/"
+echo "Open that Local URL in Safari or Chrome."
+echo "Leave this Terminal window open while you use the app."
+echo "If it fails: select ALL Terminal text from this run and paste it back."
+echo ""
 exec npm run dev -- --host 127.0.0.1 --port 5173
