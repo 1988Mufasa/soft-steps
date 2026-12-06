@@ -37,7 +37,7 @@ export function Privacy() {
         </ul>
         <p>
           Soft Steps does not create child accounts on our servers and does not collect AAC taps or
-          vocabulary use in the cloud. Learning data stays in this browser or app install unless
+          vocabulary use in the cloud. AAC and profile data stays in this browser or app install unless
           you export a backup file yourself.
         </p>
       </article>

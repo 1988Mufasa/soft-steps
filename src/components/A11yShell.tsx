@@ -3,26 +3,15 @@ import { useLocation } from 'react-router-dom'
 
 const TITLE_FOR_PATH: Record<string, string> = {
   '/': 'Talk board',
-  '/hub': 'More tools',
   '/meltdown': 'Quiet calm',
   '/calm': 'Calm toolkit',
-  '/check-in': 'AAC and check-in',
+  '/check-in': 'Feelings check-in',
   '/feelings': 'Feelings',
   '/schedule': 'First Then routine',
   '/schedule/board': 'First Then board',
   '/schedule/builder': 'Routine builder',
   '/stories': 'Social stories',
-  '/videos': 'Learning videos',
   '/talk/edit': 'AAC editor',
-  '/friends': 'Social cues',
-  '/interest': 'Interest rewards',
-  '/abc': 'ABCs',
-  '/shapes': 'Shapes',
-  '/colors': 'Colors',
-  '/numbers': 'Numbers',
-  '/signs': 'Sign language',
-  '/foods': 'Pictures',
-  '/online': 'Extra games',
   '/parent': 'Grown-up unlock',
   '/parent/dashboard': 'Grown-up controls',
   '/privacy': 'Privacy',
@@ -30,12 +19,11 @@ const TITLE_FOR_PATH: Record<string, string> = {
 
 function titleFor(pathname: string) {
   if (TITLE_FOR_PATH[pathname]) return TITLE_FOR_PATH[pathname]
-  if (pathname.startsWith('/online/')) return 'Extra game'
-  return 'Soft Steps'
+  return 'Soft Steps AAC'
 }
 
 /**
- * Skip link + VoiceOver route announcements for the app shell.
+ * Skip link + VoiceOver route announcements for the AAC app shell.
  */
 export function A11yShell({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()

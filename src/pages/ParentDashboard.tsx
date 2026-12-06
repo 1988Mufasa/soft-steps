@@ -13,16 +13,11 @@ import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage
 import type {
   AgeBand,
   CareModuleId,
-  InterestTheme,
   KidProfile,
-  ModuleId,
-  OnlineActivityId,
 } from '../types'
 import {
   DEFAULT_HOME,
-  DEFAULT_INTEREST_CHECKLIST,
   ROUTINE_HOUR_PRESETS,
-  SAMPLE_STORIES,
 } from '../types'
 import {
   buildBackupPayload,
@@ -37,40 +32,15 @@ import {
 } from '../utils/backup'
 import { buildWeekInsightsText } from '../utils/insights'
 
-const MODULE_LABELS: { id: ModuleId; label: string }[] = [
-  { id: 'abc', label: 'ABCs' },
-  { id: 'shapes', label: 'Shapes' },
-  { id: 'colors', label: 'Colors' },
-  { id: 'numbers', label: 'Numbers' },
-  { id: 'signs', label: 'Sign language' },
-  { id: 'foods', label: 'Pictures (foods, animals, body, objects)' },
-]
-
 const CARE_LABELS: { id: CareModuleId; label: string }[] = [
+  { id: 'talk', label: 'Talk AAC (main board + editor)' },
+  { id: 'schedule', label: 'First / Then (communication support)' },
+  { id: 'checkin', label: 'Feelings / body check-in' },
+  { id: 'feelings', label: 'Quick feelings check-in' },
   { id: 'calm', label: 'Calm toolkit / Meltdown Mode' },
-  { id: 'checkin', label: 'AAC Communication & Emotion Check-Ins' },
-  { id: 'feelings', label: 'Feelings check-in (quick)' },
-  { id: 'schedule', label: 'First / Then routines' },
-  { id: 'stories', label: 'Social stories' },
-  { id: 'videos', label: 'Learning videos' },
-  { id: 'talk', label: 'Talk AAC (full board + editor)' },
-  { id: 'friends', label: 'Social cues' },
-  { id: 'interest', label: 'Interest rewards' },
+  { id: 'stories', label: 'Social stories (optional)' },
 ]
 
-const ONLINE_LABELS: { id: OnlineActivityId; label: string }[] = [
-  { id: 'mix-quiz', label: 'Mix quiz (offline)' },
-  { id: 'gentle-timer', label: 'Gentle timer (offline)' },
-  { id: 'multi-match', label: 'Multi-step match (offline)' },
-]
-
-const INTERESTS: { id: InterestTheme; label: string }[] = [
-  { id: 'trains', label: 'Trains' },
-  { id: 'dinosaurs', label: 'Dinosaurs' },
-  { id: 'animals', label: 'Animals' },
-  { id: 'space', label: 'Space' },
-  { id: 'patterns', label: 'Math patterns' },
-]
 
 const PROFILE_EMOJIS = ['🧒', '👧', '👦', '🧑', '🦊', '🐻', '⭐', '🌈']
 
@@ -84,10 +54,7 @@ export function ParentDashboard() {
     settings,
     progress,
     updateSettings,
-    setEnabledModule,
     setEnabledCareModule,
-    setEnabledOnlineActivity,
-    resetProgress,
     changePin,
     activeProfile,
     switchProfile,
@@ -98,7 +65,6 @@ export function ParentDashboard() {
   const [newPin, setNewPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
   const [saved, setSaved] = useState('')
-  const [confirmReset, setConfirmReset] = useState(false)
   const [gaStatus, setGaStatus] = useState<GuidedAccessStatus | null>(null)
   const [showGaGuide, setShowGaGuide] = useState(false)
   const [showTherapistGuide, setShowTherapistGuide] = useState(false)
@@ -407,7 +373,7 @@ export function ParentDashboard() {
 
         <article className="dash-card">
           <h2>Kid profiles</h2>
-          <p className="fine-print">Siblings get their own age band, favorites, and practice progress.</p>
+          <p className="fine-print">Siblings get their own AAC board prefs, age band, and check-in history.</p>
           <div className="toggle-row wrap">
             {settings.profiles.map((p) => (
               <button
@@ -480,17 +446,11 @@ export function ParentDashboard() {
             </li>
             <li>
               <strong>{settings.routinePrefs.tokensEarned}</strong>
-              <span>reward tokens</span>
+              <span>First/Then stars</span>
             </li>
             <li>
               <strong>{checkIns.length}</strong>
               <span>saved check-ins</span>
-            </li>
-            <li>
-              <strong>
-                {Math.max(0, ...MODULE_LABELS.map((m) => progress[m.id].bestStreak))}
-              </strong>
-              <span>best practice streak</span>
             </li>
             <li>
               <strong>{settings.customAacCards.length}</strong>
@@ -508,7 +468,7 @@ export function ParentDashboard() {
               })}
             </p>
           ) : (
-            <p className="fine-print">No routines finished yet — kids use Talk → Learn → First / Then.</p>
+            <p className="fine-print">No routines finished yet — open Talk → Topics → First / Then.</p>
           )}
           <div className="confirm-row">
             <button type="button" className="btn btn-secondary" onClick={exportInsights}>
@@ -520,7 +480,7 @@ export function ParentDashboard() {
           </div>
           <h3>Recent AAC check-ins</h3>
           {checkIns.length === 0 ? (
-            <p>No check-ins yet. Kids can use Talk → Learn → Feelings board.</p>
+            <p>No check-ins yet. Open Talk → Topics → Feelings.</p>
           ) : (
             <ul className="checkin-history">
               {checkIns.slice(0, 5).map((c) => (
@@ -541,26 +501,6 @@ export function ParentDashboard() {
               ))}
             </ul>
           )}
-          <h3>Practice streaks</h3>
-          <ul className="progress-list">
-            {MODULE_LABELS.map((m) => {
-              const p = progress[m.id]
-              return (
-                <li key={m.id}>
-                  <strong>{m.label}</strong>
-                  <span>
-                    ★ {p.bestStreak} · {p.correct}/{p.attempts || 0} correct
-                    {p.lastPlayedAt
-                      ? ` · ${new Date(p.lastPlayedAt).toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                        })}`
-                      : ''}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
         </article>
 
         <article className="dash-card">
@@ -659,25 +599,11 @@ export function ParentDashboard() {
         </article>
 
         <article className="dash-card">
-          <h2>Practice modules</h2>
-          <ul className="module-toggles">
-            {MODULE_LABELS.map((m) => (
-              <li key={m.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={settings.enabledModules[m.id]}
-                    onChange={(e) => setEnabledModule(m.id, e.target.checked)}
-                  />
-                  {m.label}
-                </label>
-              </li>
-            ))}
-          </ul>
-        </article>
-
-        <article className="dash-card">
-          <h2>Care & routines</h2>
+          <h2>AAC supports</h2>
+          <p className="fine-print">
+            Soft Steps is an AAC communication device. Toggle only communication and regulation
+            supports kids can open from Talk → Topics. Learning games are not part of this app.
+          </p>
           <ul className="module-toggles">
             {CARE_LABELS.map((m) => (
               <li key={m.id}>
@@ -688,36 +614,6 @@ export function ParentDashboard() {
                     onChange={(e) => setEnabledCareModule(m.id, e.target.checked)}
                   />
                   {m.label}
-                </label>
-              </li>
-            ))}
-          </ul>
-        </article>
-
-        <article className="dash-card">
-          <h2>Extra games (offline)</h2>
-          <p className="fine-print">
-            Mix quiz, timer, and multi-match run on this device — Soft Steps does not need Wi‑Fi.
-          </p>
-          <label className="check-line">
-            <input
-              type="checkbox"
-              checked={settings.onlineExtrasEnabled}
-              onChange={(e) => updateSettings({ onlineExtrasEnabled: e.target.checked })}
-            />
-            Enable extra games
-          </label>
-          <ul className="module-toggles">
-            {ONLINE_LABELS.map((a) => (
-              <li key={a.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={settings.enabledOnlineActivities[a.id]}
-                    disabled={!settings.onlineExtrasEnabled}
-                    onChange={(e) => setEnabledOnlineActivity(a.id, e.target.checked)}
-                  />
-                  {a.label}
                 </label>
               </li>
             ))}
@@ -906,45 +802,6 @@ export function ParentDashboard() {
           />
         </article>
 
-        <article className="dash-card">
-          <h2>Special interest</h2>
-          <div className="toggle-row wrap">
-            {INTERESTS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`chip ${settings.interestTheme === t.id ? 'is-active' : ''}`}
-                onClick={() => {
-                  updateSettings({
-                    interestTheme: t.id,
-                    interestChecklist: DEFAULT_INTEREST_CHECKLIST.map((c) => ({ ...c })),
-                  })
-                  setSaved(`Interest set to ${t.label}.`)
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => {
-              updateSettings({
-                stories: SAMPLE_STORIES.map((s) => ({
-                  ...s,
-                  pages: s.pages.map((p) => ({ ...p })),
-                })),
-              })
-              setSaved('Sample social stories restored.')
-            }}
-          >
-            Reset sample stories
-          </button>
-          <p className="fine-print">
-            Create brand-new stories with photos in What to expect → + New story.
-          </p>
-        </article>
 
         <article className="dash-card">
           <h2>Session limit</h2>
@@ -976,48 +833,6 @@ export function ParentDashboard() {
           </button>
         </article>
 
-        <article className="dash-card">
-          <h2>Practice progress</h2>
-          <p className="fine-print">
-            Showing progress for {activeProfile?.emoji} {activeProfile?.name ?? 'this kid'}.
-          </p>
-          <ul className="progress-list">
-            {MODULE_LABELS.map((m) => {
-              const p = progress[m.id]
-              const rate = p.attempts ? Math.round((p.correct / p.attempts) * 100) : 0
-              return (
-                <li key={m.id}>
-                  <strong>{m.label}</strong>
-                  <span>
-                    {p.correct}/{p.attempts} correct ({rate}%) · best streak {p.bestStreak}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-          {!confirmReset ? (
-            <button type="button" className="btn btn-ghost" onClick={() => setConfirmReset(true)}>
-              Reset practice progress…
-            </button>
-          ) : (
-            <div className="confirm-row">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  resetProgress()
-                  setConfirmReset(false)
-                  setSaved('Practice progress cleared for this profile.')
-                }}
-              >
-                Yes, reset
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={() => setConfirmReset(false)}>
-                Cancel
-              </button>
-            </div>
-          )}
-        </article>
 
         <article className="dash-card">
           <h2>Change PIN</h2>
@@ -1082,7 +897,7 @@ export function ParentDashboard() {
         <article className="dash-card security-card">
           <h2>Adult Communication Lock</h2>
           <p className="fine-print">
-            When locked, Talk hides Edit and grown-up chrome so only communication tiles, Learn, and the
+            When locked, Talk hides Edit and grown-up chrome so only communication tiles and the
             sentence strip stay interactive. Unlock requires a 4-second padlock hold, then PIN or
             spelled numbers.
           </p>
@@ -1506,7 +1321,7 @@ export function ParentDashboard() {
         <article className="dash-card security-card">
           <h2>Security & privacy</h2>
           <p>
-            Soft Steps has no in-app purchases and never collects payments. Learning data stays on
+            Soft Steps has no in-app purchases and never collects payments. AAC and profile data stays on
             this device unless you export a backup yourself.
           </p>
           <button

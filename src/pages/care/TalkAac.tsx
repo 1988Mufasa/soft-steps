@@ -12,7 +12,6 @@ import { AacBoardLock } from '../../components/AacBoardLock'
 import { AacBodyCheck } from '../../components/AacBodyCheck'
 import { AacDeviceStatus } from '../../components/AacDeviceStatus'
 import { AacFirstThenBar } from '../../components/AacFirstThenBar'
-import { AacLearnPanel } from '../../components/AacLearnPanel'
 import { AacPhrasesBar } from '../../components/AacPhrasesBar'
 import { AacScanController } from '../../components/AacScanController'
 import { AacScriptsPanel } from '../../components/AacScriptsPanel'
@@ -51,8 +50,8 @@ import { isParentSessionValid } from '../../security/parentSession'
 import { AacSetup } from './AacSetup'
 
 /**
- * Primary Soft Steps interface — age-adaptive AAC board.
- * Learning games open from the Learn panel on this board.
+ * Soft Steps primary interface — AAC communication board for autistic / non-verbal kids.
+ * Topics stay communication & regulation only (no learning games).
  */
 export function TalkAac() {
   const navigate = useNavigate()
@@ -438,7 +437,7 @@ export function TalkAac() {
     : (PAGE_TITLES[page as keyof typeof PAGE_TITLES] ?? 'Core Words')
   const visibleCore = coreButtons.filter((b) => !b.masked && !(b.folderTile && !targetAvailable(b.opens)))
   const scanButtons = page === 'core' ? visibleCore : folderId ? folderButtons : []
-  const topicSection = ['topics', 'scripts', 'learn', 'big'].includes(page)
+  const topicSection = ['topics', 'scripts', 'big'].includes(page)
 
   return (
     <section
@@ -927,12 +926,12 @@ export function TalkAac() {
                 />
               ) : null}
               <PageTile
-                label="Learn"
-                emoji="🎮"
+                label="First / Then"
+                emoji="1️⃣"
                 tone="folder"
                 badge
                 theme={prefs.sensoryTheme}
-                onClick={() => goTo('learn')}
+                onClick={() => navigate('/schedule/board')}
               />
               {prefs.bodyCheckEnabled ? (
                 <PageTile
@@ -944,6 +943,22 @@ export function TalkAac() {
                   onClick={() => setBodyOpen(true)}
                 />
               ) : null}
+              <PageTile
+                label="Feelings"
+                emoji="💛"
+                tone="folder"
+                badge
+                theme={prefs.sensoryTheme}
+                onClick={() => navigate('/check-in')}
+              />
+              <PageTile
+                label="Calm"
+                emoji="🫧"
+                tone="folder"
+                badge
+                theme={prefs.sensoryTheme}
+                onClick={() => navigate('/calm')}
+              />
               <PageTile
                 label="Big grid"
                 emoji="🔲"
@@ -970,10 +985,6 @@ export function TalkAac() {
                   onClick={ringAttention}
                 />
               ) : null}
-            </div>
-          ) : page === 'learn' ? (
-            <div className="aac-page-scroll">
-              <AacLearnPanel />
             </div>
           ) : page === 'scripts' ? (
             <div className="aac-page-scroll">
@@ -1098,7 +1109,6 @@ type BoardPage =
   | 'quickfires'
   | 'topics'
   | 'scripts'
-  | 'learn'
   | 'big'
   | 'search'
   | `folder:${string}`
@@ -1109,7 +1119,6 @@ const PAGE_TITLES = {
   quickfires: 'QuickFires',
   topics: 'Topics',
   scripts: 'Phrases',
-  learn: 'Learn',
   big: 'Big Grid',
   search: 'Find a word',
 } as const

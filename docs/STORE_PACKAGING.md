@@ -23,13 +23,13 @@
 4. Confirm OS prompts; Soft Steps does not upload media to Soft Steps servers  
 
 ## Store listing blurbs (draft)
-**Subtitle:** Calm autism-friendly learning offline  
+**Subtitle:** Autism AAC communication device  
 
-**Description (short):** Soft Steps helps kids practice ABCs, signs, foods, routines, AAC communication, and social stories with sensory-friendly controls. Talk AAC works 100% offline — no account, no in-app purchases, no cloud tracking of taps. Grown-ups unlock editing with a PIN.
+**Description (short):** Soft Steps is an AAC communication device for autistic and non-verbal kids ages 3–12. Fixed-position Talk board, Mulberry symbols, First–Then, feelings check-in, and calm supports — 100% offline. No learning-games hub, no account, no IAP. Grown-ups unlock setup with a PIN.
 
-**Description (long — AAC / COPPA trust angle):** Soft Steps includes a full AAC talk board for non-verbal communicators: fixed button positions for motor planning, core + fringe vocabulary, Fitzgerald Key colors, sentence strip, real photo & voice uploads, and an About Me emergency message. Speech uses on-device text-to-speech (works offline). Soft Steps is 100% offline after install: Talk AAC, practice games, routines, check-ins, social stories, learning videos, and extra games all run on the device. Soft Steps does not create child accounts, does not collect payments, does not send AAC usage to the cloud, and does not embed YouTube Kids — which keeps COPPA compliance simpler for families and schools.
+**Description (long — AAC / COPPA trust angle):** Soft Steps is built as an AAC device, not a learning app. The Talk board uses fixed motor-planning slots, Fitzgerald Key colors, Mulberry symbols, folders, QuickFires, phrases/scripts, First–Then, body/feelings check-in, and calm tools. Speech is on-device TTS. Soft Steps is 100% offline after install. It does not create child accounts, does not collect payments, does not send AAC usage to the cloud, and does not embed YouTube Kids.
 
-**Keywords:** autism, AAC, non-verbal, social stories, first then, calm, offline learning, ASL practice, COPPA
+**Keywords:** autism, AAC, non-verbal, communication board, first then, calm, offline AAC, COPPA
 
 ## Build notes
 - Web PWA: `npm run build`  

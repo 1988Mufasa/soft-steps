@@ -1,6 +1,8 @@
 # Soft Steps
 
-AAC-first calm learning app (React / Vite / Capacitor). Talk board is the kid home screen.
+**Autism AAC communication device** for non-verbal kids ages 3–12 (React / Vite / Capacitor).
+
+Kids always land on the Talk board. There is no learning-games hub.
 
 ## Run on your Mac
 
@@ -12,18 +14,19 @@ chmod +x scripts/run-local.sh
 ./scripts/run-local.sh
 ```
 
-Healthy boot: Vite ready + `Local: http://127.0.0.1:5173/`. Leave Terminal open. On failure, paste the full Terminal output.
+Healthy boot: Vite ready + `Local: http://127.0.0.1:5173/`.
 
-## Talk main screen (reference layout)
+## What Soft Steps is
 
-- Landscape tablet-first, fixed full-screen, no page scroll
-- Top bar: Back / Home / Search · centered title · toggles + ⋯ menu + lock
-- Speak | sentence strip | Clear
-- Left orange nav: Back, Core Words, QuickFires, Topics
-- Fixed 4×4 Fitzgerald grid (pink folders including **Actions**, orange nouns/descriptors, green verbs, yellow pronoun, white social/misc)
-- Motor-planning slots, mask/stage, cooldown, Model mode, parental gate, Learn from Topics, Calm Light / Sensory Dark
+- Talk AAC: Core Words 4×4, Speak / strip / Clear, QuickFires, Topics, folders, Mulberry symbols
+- Communication supports: Phrases/scripts, First–Then, Body check, Feelings check-in, Calm / Meltdown, Big grid, About me, Model mode, mask/unmask, word forms
+- Grown-ups: PIN gate, AAC setup (age/grid), sensory themes, profiles, export/backup, board lock
+- Offline after install — no child accounts, no IAP
+
+## What Soft Steps is not
+
+- Not a school / learning-games app (ABCs, shapes, colors, numbers, foods games, sign lessons, videos, extra games, interest rewards are unlinked)
 
 ## Native shells
 
-- `npm run mobile:ios` / `npm run mobile:android` (Capacitor sync + open IDE)
-- You must sign in Xcode / Android Studio — see `docs/STORE_PACKAGING.md`
+- `npm run mobile:ios` / `npm run mobile:android` — you sign in Xcode / Android Studio (`docs/STORE_PACKAGING.md`)

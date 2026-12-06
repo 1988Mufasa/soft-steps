@@ -49,7 +49,7 @@ export function AppShellBanner() {
   return (
     <aside className="app-shell-banner" role="region" aria-label="Install Soft Steps as an app">
       <div>
-        <strong>Soft Steps is an app</strong>
+        <strong>Soft Steps is your AAC device</strong>
         <p>
           {iosHint && !deferred
             ? 'On iPhone/iPad: Share → Add to Home Screen, then open from the icon for a full-screen AAC board.'

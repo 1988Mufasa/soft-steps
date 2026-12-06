@@ -16,10 +16,10 @@ Run on a real **iPhone** and **Android** device before TestFlight / Play Interna
 - [ ] Routine builder requires PIN (no math/hold shortcut)
 
 ## Core kid path
-- [ ] Today’s path: First / Then → practice → Calm
-- [ ] Weekly theme banner links work (foods kind / story / videos)
-- [ ] Quiet calm / Meltdown Mode opens
-- [ ] Quiet mode (Grown-ups) mutes celebrations + softens motion/colors
+- [ ] App opens on Talk AAC (not a learning hub)
+- [ ] Topics: Phrases, First/Then, Body check, Feelings, Calm — no Learn games folder
+- [ ] Quiet calm / Meltdown Mode opens from regulation path
+- [ ] Quiet mode (Grown-ups) softens motion/colors; celebrations muted by default
 
 ## Photos & storage
 - [ ] Story photo, AAC photo, routine step photo — camera or library
@@ -28,10 +28,8 @@ Run on a real **iPhone** and **Android** device before TestFlight / Play Interna
 - [ ] Restore keeps current device PIN
 
 ## Videos & offline
-- [ ] Offline topic lessons play without Wi‑Fi
-- [ ] Learning videos: offline topic lessons only (no YouTube Kids)
-- [ ] Airplane mode: Home, Talk, Extra games (mix/timer/match) all usable
-- [ ] Extra games hub never blocks for “needs Wi‑Fi” / no sync demo
+- [ ] Airplane mode: Talk board, folders, First–Then, check-in, calm all usable offline
+- [ ] No learning-games hub / videos / extra games reachable from kid UI
 - [ ] No billing / purchase screens anywhere in the app
 
 ## Profiles & content
