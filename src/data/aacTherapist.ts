@@ -1,3 +1,4 @@
+import { PLACE_FRINGE_PACKS, TIME_FRINGE_PACKS } from './aacContextPacks'
 /**
  * Therapist / SLP features for Soft Steps as an AAC device.
  * Context suggestions, GLP gestalts, prosody, partner routines, regulation,
@@ -25,6 +26,8 @@ export type AacContextSuggestion = {
   emoji: string
   /** Optional link into an existing fringe button id when present */
   buttonId?: string
+  /** Built-in Mulberry SVG filename when available */
+  mulberryFile?: string
 }
 
 export type AacGestalt = {
@@ -233,6 +236,18 @@ export const TIME_BUCKETS: {
   },
 ]
 
+
+
+// Built-in packs override thin defaults so place chips always have rich fringe out of the box.
+for (const place of AAC_PLACES) {
+  const pack = PLACE_FRINGE_PACKS[place.id]
+  if (pack?.length) place.suggestions = pack
+}
+for (const bucket of TIME_BUCKETS) {
+  const pack = TIME_FRINGE_PACKS[bucket.id]
+  if (pack?.length) bucket.suggestions = pack
+}
+
 export function timeBucketFor(now = new Date()): (typeof TIME_BUCKETS)[number] {
   const h = now.getHours()
   for (const b of TIME_BUCKETS) {
@@ -347,28 +362,33 @@ export function buildContextSuggestions(opts: {
   limit?: number
 }): { bucket: (typeof TIME_BUCKETS)[number]; suggestions: RankedContextSuggestion[] } {
   const bucket = timeBucketFor(opts.now)
-  const limit = opts.limit ?? 12
+  const limit = opts.limit ?? (opts.placeId ? 18 : 12)
   const byId = new Map<string, RankedContextSuggestion>()
 
-  const add = (s: AacContextSuggestion, score: number, reason: string) => {
-    const key = s.buttonId || s.id
+  const add = (sug: AacContextSuggestion, score: number, reason: string) => {
+    const key = sug.buttonId || sug.id
     const prev = byId.get(key)
     if (prev) {
       prev.score += score
       if (!prev.reasons.includes(reason)) prev.reasons.push(reason)
+      if (!prev.mulberryFile && sug.mulberryFile) prev.mulberryFile = sug.mulberryFile
       return
     }
-    byId.set(key, { ...s, score, reasons: [reason] })
+    byId.set(key, { ...sug, score, reasons: [reason] })
   }
 
-  for (const s of bucket.suggestions) add(s, 3, `time:${bucket.id}`)
+  // Time pack always contributes
+  for (const item of TIME_FRINGE_PACKS[bucket.id] ?? bucket.suggestions) {
+    add(item, opts.placeId ? 2 : 4, `time:${bucket.id}`)
+  }
 
+  // Place pack — primary source when a place is active (no custom programming required)
   if (opts.placeId) {
-    const place = AAC_PLACES.find((p) => p.id === opts.placeId)
-    for (const s of place?.suggestions ?? []) add(s, 5, `place:${opts.placeId}`)
+    const pack = PLACE_FRINGE_PACKS[opts.placeId] ?? AAC_PLACES.find((p) => p.id === opts.placeId)?.suggestions ?? []
+    for (const item of pack) add(item, 10, `place:${opts.placeId}`)
   } else if (bucket.placeHint) {
-    const place = AAC_PLACES.find((p) => p.id === bucket.placeHint)
-    for (const s of (place?.suggestions ?? []).slice(0, 3)) add(s, 2, `time-hint:${bucket.placeHint}`)
+    const pack = PLACE_FRINGE_PACKS[bucket.placeHint] ?? []
+    for (const item of pack.slice(0, 6)) add(item, 3, `time-hint:${bucket.placeHint}`)
   }
 
   for (const hit of scoreFringeAgainstPartner(opts.partnerUtterance, opts.fringe)) {

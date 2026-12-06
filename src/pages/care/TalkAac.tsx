@@ -406,6 +406,7 @@ export function TalkAac() {
       partOfSpeech: 'noun',
       order: 0,
       source: 'custom',
+      mulberryFile: s.mulberryFile,
     }
     activate(btn)
   }

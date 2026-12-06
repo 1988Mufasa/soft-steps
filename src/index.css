@@ -6395,3 +6395,26 @@ html[data-soft-audio='true'] .game-celebration-title {
   background: #1b3a24;
   border-color: #66bb6a;
 }
+
+.aac-context-suggest {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+.aac-context-suggest.is-place-pack {
+  background: #fff3e0;
+  border-color: #fb8c00;
+}
+.aac-context-symbol {
+  width: 1.35rem;
+  height: 1.35rem;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+.aac-comm.aac-main.theme-sensory-dark .aac-context-suggest.is-place-pack {
+  background: #3a2e1a;
+  border-color: #ffa726;
+}
+.aac-comm.aac-main.theme-sensory-dark .aac-context-symbol {
+  filter: invert(1) hue-rotate(180deg);
+}

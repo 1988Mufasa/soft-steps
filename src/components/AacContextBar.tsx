@@ -18,6 +18,7 @@ import {
   haversineMeters,
   type SoftStepsCoords,
 } from '../native/geolocation'
+import { mulberryUrl } from '../data/mulberrySymbols'
 
 type Props = {
   activePlace: AacPlaceId | null
@@ -289,17 +290,23 @@ export function AacContextBar({
         ) : (
           suggestions.map((s) => {
             const boosted = s.reasons.some((r) => r.startsWith('partner'))
+            const fromPlace = s.reasons.some((r) => r.startsWith('place:'))
+            const src = s.mulberryFile ? mulberryUrl(s.mulberryFile) : undefined
             return (
               <button
                 key={s.id}
                 type="button"
                 role="listitem"
-                className={`aac-context-suggest ${boosted ? 'is-boosted' : ''}`}
+                className={`aac-context-suggest ${boosted ? 'is-boosted' : ''} ${fromPlace ? 'is-place-pack' : ''}`}
                 onClick={() => onPickSuggestion(s)}
                 aria-label={s.speak}
                 title={s.reasons.join(', ')}
               >
-                <span aria-hidden="true">{s.emoji}</span>
+                {src ? (
+                  <img className="aac-context-symbol" src={src} alt="" />
+                ) : (
+                  <span aria-hidden="true">{s.emoji}</span>
+                )}
                 {s.label}
                 {boosted ? <em className="aac-boost-tag">partner</em> : null}
               </button>
