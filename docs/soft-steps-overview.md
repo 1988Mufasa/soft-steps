@@ -19,9 +19,10 @@ Healthy boot: Vite ready + `Local: http://127.0.0.1:5173/`.
 ## What Soft Steps is
 
 - Talk AAC: Core Words 4×4, Speak / strip / Clear, QuickFires, Topics, folders, Mulberry symbols
+- Therapist tools: Context bar (place/time fringe), GLP chunks + prosody, Partner Mode, Regulation Mode, Speech→AAC map, Access settings
 - Communication supports: Phrases/scripts, First–Then, Body check, Feelings check-in, Calm / Meltdown, Big grid, About me, Model mode, mask/unmask, word forms
-- Grown-ups: PIN gate, AAC setup (age/grid), sensory themes, profiles, export/backup, board lock
-- Offline after install — no child accounts, no IAP
+- Grown-ups: PIN gate, AAC setup (age/grid), sensory themes, profiles, board share file export/import, board lock
+- Offline after install — no child accounts, no IAP, no realtime cloud collab
 
 ## What Soft Steps is not
 

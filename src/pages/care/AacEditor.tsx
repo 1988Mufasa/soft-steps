@@ -289,7 +289,7 @@ export function AacEditor() {
 
   const exportBoard = () => {
     downloadAacBoard(library)
-    setMsg('AAC board file downloaded — AirDrop or share with home devices.')
+    setMsg('Board share file downloaded — AirDrop to home/clinic. Soft Steps has no cloud accounts; realtime collab is a future gated feature.')
   }
 
   const printBoard = () => {
@@ -1053,7 +1053,7 @@ export function AacEditor() {
         <article className="dash-card">
           <h2>Export &amp; share board</h2>
           <p className="fine-print">
-            Program on a clinic iPad, then download this board file and AirDrop / share it to the
+            Soft Steps stays offline-first (no accounts / no realtime cloud). Download this encrypted-ready board file and AirDrop / share it to the
             home device — no rebuild from scratch.
           </p>
           <div className="confirm-row">

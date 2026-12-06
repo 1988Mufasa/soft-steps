@@ -208,6 +208,20 @@ export type AacPrefs = {
   scanningSpeedMs: 800 | 1200 | 1800
   /** Caregiver battery + offline status chip */
   showDeviceStatus: boolean
+  /** Context bar with place/time fringe suggestions (never moves core slots) */
+  contextBarEnabled: boolean
+  /** Active place chip for context suggestions */
+  activePlaceId: import('./aacTherapist').AacPlaceId | null
+  /** GLP prosody mood for TTS */
+  prosodyMood: import('./aacTherapist').AacProsodyMood
+  /** Show gestalt chunk bar */
+  gestaltBarEnabled: boolean
+  /** Low-stim regulation board overlay */
+  regulationMode: boolean
+  /** Partner coaching routine preset */
+  partnerRoutineId: import('./aacTherapist').AacPartnerRoutineId
+  /** Opt-in flag for future GPS place hints (never on by default) */
+  gpsContextEnabled: boolean
   /** Bumped when the default Talk page layout changes (one-time prefs migration). */
   layoutVersion: number
 }
@@ -289,6 +303,12 @@ export type AacLibrary = {
   partnerModelPath: string[]
   /** Voice-bank recordings keyed by button id (data URLs) */
   voiceBank: Record<string, string>
+  /** Gestalt Language Processor whole-phrase chunks */
+  gestalts: import('./aacTherapist').AacGestalt[]
+  /** Dysarthric / approximation → clear phrase map (on-device) */
+  speechMap: import('./aacTherapist').AacSpeechMapEntry[]
+  /** Optional last partner utterance for context (local only) */
+  lastPartnerUtterance: string
 }
 
 /** Fitzgerald Key fills — yellow pronouns, green verbs, orange nouns/descriptors, white social, pink lists. */
@@ -453,6 +473,13 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   scanningEnabled: false,
   scanningSpeedMs: 1200,
   showDeviceStatus: true,
+  contextBarEnabled: true,
+  activePlaceId: null,
+  prosodyMood: 'neutral',
+  gestaltBarEnabled: true,
+  regulationMode: false,
+  partnerRoutineId: 'custom',
+  gpsContextEnabled: false,
   layoutVersion: 2,
 }
 
@@ -707,6 +734,9 @@ export function createDefaultAacLibrary(): AacLibrary {
     sessionNotes: [],
     partnerModelPath: ['i', 'want'],
     voiceBank: {},
+    gestalts: [],
+    speechMap: [],
+    lastPartnerUtterance: '',
   }
 }
 
@@ -827,6 +857,20 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (typeof merged.scanningEnabled !== 'boolean') merged.scanningEnabled = false
   if (![800, 1200, 1800].includes(merged.scanningSpeedMs)) merged.scanningSpeedMs = 1200
   if (typeof merged.showDeviceStatus !== 'boolean') merged.showDeviceStatus = true
+  if (typeof merged.contextBarEnabled !== 'boolean') merged.contextBarEnabled = true
+  if (merged.activePlaceId != null) {
+    const places = ['home','school','park','zoo','meal','play','bedtime','community']
+    if (!places.includes(merged.activePlaceId)) merged.activePlaceId = null
+  } else {
+    merged.activePlaceId = null
+  }
+  const moods = ['neutral','excited','calm','frustrated','whisper']
+  if (!moods.includes(merged.prosodyMood)) merged.prosodyMood = 'neutral'
+  if (typeof merged.gestaltBarEnabled !== 'boolean') merged.gestaltBarEnabled = true
+  if (typeof merged.regulationMode !== 'boolean') merged.regulationMode = false
+  const routines = ['dinner','playtime','bedtime','custom']
+  if (!routines.includes(merged.partnerRoutineId)) merged.partnerRoutineId = 'custom'
+  if (typeof merged.gpsContextEnabled !== 'boolean') merged.gpsContextEnabled = false
   if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
     // One-time move to the fixed 4 x 4 Core Words page; stage is kept if a grown-up already set it.
     const neverConfigured = !saved?.setupComplete
@@ -968,6 +1012,10 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
     partnerModelPath: Array.isArray(saved.partnerModelPath)
       ? saved.partnerModelPath.filter((x): x is string => typeof x === 'string')
       : baseExtras.partnerModelPath,
+    gestalts: Array.isArray(saved.gestalts) ? saved.gestalts : baseExtras.gestalts,
+    speechMap: Array.isArray(saved.speechMap) ? saved.speechMap : baseExtras.speechMap,
+    lastPartnerUtterance:
+      typeof saved.lastPartnerUtterance === 'string' ? saved.lastPartnerUtterance : '',
     voiceBank:
       saved.voiceBank && typeof saved.voiceBank === 'object' ? { ...saved.voiceBank } : {},
   }

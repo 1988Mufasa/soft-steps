@@ -1,5 +1,6 @@
 import { softBubblePop, speakText } from './calmAudio'
 import type { AacButton, AacPrefs } from '../data/aacPresets'
+import { prosodyOverrides } from '../data/aacTherapist'
 
 let activeClip: HTMLAudioElement | null = null
 let boostCtx: AudioContext | null = null
@@ -16,11 +17,16 @@ function stopClip() {
 }
 
 function aacSpeakOpts(prefs: AacPrefs) {
+  const mood = prosodyOverrides(
+    prefs.prosodyMood ?? 'neutral',
+    prefs.speechPitch,
+    prefs.speechRate,
+  )
   return {
-    pitch: prefs.speechPitch,
-    rate: prefs.speechRate,
+    pitch: mood.pitch,
+    rate: mood.rate,
     forceFullVolume: prefs.classroomVolumeBoost,
-    volume: prefs.classroomVolumeBoost ? 1 : undefined,
+    volume: prefs.classroomVolumeBoost ? 1 : mood.volume,
   }
 }
 

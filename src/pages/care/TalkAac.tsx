@@ -12,9 +12,14 @@ import { AacBoardLock } from '../../components/AacBoardLock'
 import { AacBodyCheck } from '../../components/AacBodyCheck'
 import { AacDeviceStatus } from '../../components/AacDeviceStatus'
 import { AacFirstThenBar } from '../../components/AacFirstThenBar'
+import { AacAccessPanel } from '../../components/AacAccessPanel'
+import { AacContextBar } from '../../components/AacContextBar'
+import { AacGestaltBar } from '../../components/AacGestaltBar'
 import { AacPhrasesBar } from '../../components/AacPhrasesBar'
+import { AacRegulationBoard } from '../../components/AacRegulationBoard'
 import { AacScanController } from '../../components/AacScanController'
 import { AacScriptsPanel } from '../../components/AacScriptsPanel'
+import { AacSpeechMapPanel } from '../../components/AacSpeechMapPanel'
 import { AacWordFormsPopover } from '../../components/AacWordFormsPopover'
 import { AppShellBanner } from '../../components/AppShellBanner'
 import { ParentalGateModal } from '../../components/ParentalGateModal'
@@ -44,6 +49,16 @@ import {
 } from '../../data/aacPresets'
 import type { BodyCheckItem } from '../../data/aacBodyCheck'
 import { wordFormsFor } from '../../data/aacWordForms'
+import {
+  PARTNER_ROUTINES,
+  prosodyOverrides,
+  uidTherapist,
+  type AacContextSuggestion,
+  type AacGestalt,
+  type AacPlaceId,
+  type AacProsodyMood,
+  type AacSpeechMapEntry,
+} from '../../data/aacTherapist'
 import { useAacTouch } from '../../hooks/useAacTouch'
 import { useApp } from '../../store/AppContext'
 import { isParentSessionValid } from '../../security/parentSession'
@@ -67,6 +82,25 @@ export function TalkAac() {
   const folderId = page.startsWith('folder:') ? page.slice('folder:'.length) : null
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchText, setSearchText] = useState('')
+  const [speechMapOpen, setSpeechMapOpen] = useState(false)
+  const [accessOpen, setAccessOpen] = useState(false)
+  const [partnerGate, setPartnerGate] = useState<'enter' | 'exit' | null>(null)
+  const ttsOpts = () => {
+    const mood = prosodyOverrides(prefs.prosodyMood ?? 'neutral', prefs.speechPitch, prefs.speechRate)
+    return {
+      pitch: mood.pitch,
+      rate: mood.rate,
+      forceFullVolume: prefs.classroomVolumeBoost,
+      volume: prefs.classroomVolumeBoost ? 1 : mood.volume,
+    }
+  }
+
+  const partnerRoutine = PARTNER_ROUTINES.find((r) => r.id === prefs.partnerRoutineId)
+  const partnerPath =
+    prefs.partnerRoutineId === 'custom' || !partnerRoutine?.path.length
+      ? library.partnerModelPath
+      : partnerRoutine.path
+
   const goTop = (next: BoardPage) => setStack(next === 'core' ? ['core'] : ['core', next])
   const goTo = (next: BoardPage) =>
     setStack((s) => (next === 'core' ? ['core'] : s[s.length - 1] === next ? s : [...s, next].slice(-8)))
@@ -211,8 +245,8 @@ export function TalkAac() {
 
     const spoken = (speakOverride || btn.speak || btn.label).trim()
     flashGlow(btn.id, spoken)
-    if (prefs.partnerModelEnabled && library.partnerModelPath.length) {
-      const path = library.partnerModelPath
+    if (prefs.partnerModelEnabled && partnerPath.length) {
+      const path = partnerPath
       if (btn.id === path[partnerStep]) {
         setPartnerStep((s) => Math.min(s + 1, path.length))
       }
@@ -222,12 +256,7 @@ export function TalkAac() {
       banked && !btn.audioDataUrl ? { ...btn, audioDataUrl: banked } : btn
     if (prefs.speakOnTap || prefs.audioLabels || prefs.modelMode) {
       if (speakOverride) {
-        speakCalm(spoken, settings.sensory.soundOn, {
-          pitch: prefs.speechPitch,
-          rate: prefs.speechRate,
-          forceFullVolume: prefs.classroomVolumeBoost,
-          volume: prefs.classroomVolumeBoost ? 1 : undefined,
-        })
+        speakCalm(spoken, settings.sensory.soundOn, ttsOpts())
       } else {
         speakAacButton(
           speakOverride
@@ -292,12 +321,7 @@ export function TalkAac() {
   }
 
   const speakPhrase = (phrase: AacSavedPhrase) => {
-    speakCalm(phrase.speak, settings.sensory.soundOn, {
-      pitch: prefs.speechPitch,
-      rate: prefs.speechRate,
-      forceFullVolume: prefs.classroomVolumeBoost,
-      volume: prefs.classroomVolumeBoost ? 1 : undefined,
-    })
+    speakCalm(phrase.speak, settings.sensory.soundOn, ttsOpts())
   }
 
   const saveCurrentPhrase = () => {
@@ -345,16 +369,94 @@ export function TalkAac() {
       source: 'custom',
     }
     flashGlow(btn.id, item.speak)
-    speakCalm(item.speak, settings.sensory.soundOn, {
-      pitch: prefs.speechPitch,
-      rate: prefs.speechRate,
-      forceFullVolume: prefs.classroomVolumeBoost,
-      volume: prefs.classroomVolumeBoost ? 1 : undefined,
-    })
+    speakCalm(item.speak, settings.sensory.soundOn, ttsOpts())
     if (!prefs.modelMode && prefs.messageBar) {
       setMessage((m) => [...m, btn].slice(-16))
     }
     setBodyOpen(false)
+  }
+
+
+  const activateSuggestion = (s: AacContextSuggestion) => {
+    if (s.buttonId) {
+      const existing = library.buttons.find((b) => b.id === s.buttonId)
+      if (existing) {
+        activate(existing)
+        return
+      }
+    }
+    const btn: AacButton = {
+      id: s.id,
+      label: s.label,
+      speak: s.speak,
+      emoji: s.emoji,
+      categoryId: 'family',
+      partOfSpeech: 'noun',
+      order: 0,
+      source: 'custom',
+    }
+    activate(btn)
+  }
+
+  const speakGestalt = (g: AacGestalt) => {
+    speakCalm(g.speak, settings.sensory.soundOn, ttsOpts())
+  }
+
+  const addGestaltToStrip = (g: AacGestalt) => {
+    if (prefs.modelMode) {
+      speakGestalt(g)
+      return
+    }
+    const chip: AacButton = {
+      id: g.id,
+      label: g.label,
+      speak: g.speak,
+      emoji: g.emoji,
+      categoryId: 'core',
+      partOfSpeech: 'social',
+      order: 0,
+      source: 'custom',
+    }
+    setMessage((m) => [...m, chip].slice(-16))
+    speakGestalt(g)
+  }
+
+  const saveStripAsGestalt = () => {
+    if (!message.length) return
+    const speak = message.map((b) => b.speak || b.label).join(' ')
+    const label = speak.length > 28 ? `${speak.slice(0, 26)}…` : speak
+    const g: AacGestalt = {
+      id: uidTherapist('g'),
+      label,
+      speak,
+      emoji: message[0]?.emoji || '💬',
+      words: message.map((b) => b.label),
+      savedAt: Date.now(),
+    }
+    updateSettings({
+      aacLibrary: { ...library, gestalts: [g, ...library.gestalts].slice(0, 32) },
+    })
+  }
+
+  const onSpeechMatched = (entry: AacSpeechMapEntry) => {
+    speakCalm(entry.say, settings.sensory.soundOn, ttsOpts())
+    if (entry.buttonId) {
+      const btn = library.buttons.find((b) => b.id === entry.buttonId)
+      if (btn) flashGlow(btn.id, entry.say)
+    }
+    if (!prefs.modelMode && prefs.messageBar) {
+      const chip: AacButton = {
+        id: `sm-${entry.id}`,
+        label: entry.say,
+        speak: entry.say,
+        emoji: entry.emoji,
+        categoryId: 'core',
+        partOfSpeech: 'social',
+        order: 0,
+        source: 'custom',
+      }
+      setMessage((m) => [...m, chip].slice(-16))
+    }
   }
 
   const speakMessage = () => {
@@ -417,6 +519,26 @@ export function TalkAac() {
           </div>
         </header>
         <AacSetup />
+      </section>
+    )
+  }
+
+  if (prefs.regulationMode) {
+    return (
+      <section
+        className={`care-page aac-comm aac-main aac-regulation-wrap theme-${prefs.sensoryTheme}`}
+        data-aac-theme={prefs.sensoryTheme}
+      >
+        <AacRegulationBoard
+          onActivate={(sug) => {
+            activateSuggestion(sug)
+          }}
+          onExit={() => patchPrefs({ regulationMode: false })}
+          onOpenCalm={() => {
+            patchPrefs({ regulationMode: false })
+            navigate('/calm')
+          }}
+        />
       </section>
     )
   }
@@ -535,6 +657,25 @@ export function TalkAac() {
               </button>
               <button
                 type="button"
+                className={`aac-top-btn aac-top-chip ${prefs.partnerModelEnabled ? 'is-active' : ''}`}
+                onClick={() =>
+                  setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
+                }
+                aria-pressed={prefs.partnerModelEnabled}
+                title="Partner Mode — adult modeling path (parental gate)"
+              >
+                Partner
+              </button>
+              <button
+                type="button"
+                className="aac-top-btn aac-top-chip"
+                onClick={() => patchPrefs({ regulationMode: true })}
+                title="Regulation Mode — low-stim self-advocacy board"
+              >
+                Regulate
+              </button>
+              <button
+                type="button"
                 className={`aac-top-btn ${menuOpen ? 'is-active' : ''}`}
                 onClick={() => setMenuOpen((v) => !v)}
                 aria-expanded={menuOpen}
@@ -625,6 +766,64 @@ export function TalkAac() {
                 <span aria-hidden="true">✏️</span>{' '}
                 {editHold > 0 ? `Hold… ${editHold}/3` : 'Edit board (hold 3s)'}
               </button>
+              <div className="aac-context-switcher" role="group" aria-label="Partner routine">
+                <p className="fine-print">Partner routine path</p>
+                {PARTNER_ROUTINES.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className={`chip ${prefs.partnerRoutineId === r.id ? 'is-active' : ''}`}
+                    onClick={() => {
+                      patchPrefs({ partnerRoutineId: r.id })
+                      setPartnerStep(0)
+                    }}
+                  >
+                    {r.emoji} {r.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ contextBarEnabled: !prefs.contextBarEnabled })
+                }}
+              >
+                <span aria-hidden="true">📍</span>{' '}
+                {prefs.contextBarEnabled ? 'Hide context bar' : 'Show context bar'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ gestaltBarEnabled: !prefs.gestaltBarEnabled })
+                }}
+              >
+                <span aria-hidden="true">🧩</span>{' '}
+                {prefs.gestaltBarEnabled ? 'Hide chunks / voice' : 'Show chunks / voice'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setSpeechMapOpen(true)
+                }}
+              >
+                <span aria-hidden="true">🗣️</span> Speech → AAC map
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setAccessOpen(true)
+                }}
+              >
+                <span aria-hidden="true">♿</span> Access settings
+              </button>
               <button
                 type="button"
                 role="menuitem"
@@ -671,6 +870,57 @@ export function TalkAac() {
               aacLibrary: { ...library, firstThen },
             })
           }}
+        />
+      ) : null}
+
+      {prefs.partnerModelEnabled && partnerRoutine ? (
+        <p className="aac-partner-prompt" role="status">
+          <strong>
+            Partner Mode · {partnerRoutine.emoji} {partnerRoutine.label}
+          </strong>
+          {' — '}
+          {partnerRoutine.prompt}
+          {partnerPath.length
+            ? ` · next: ${partnerPath[Math.min(partnerStep, partnerPath.length - 1)]}`
+            : ''}
+        </p>
+      ) : null}
+
+      {prefs.gestaltBarEnabled && !locked ? (
+        <AacGestaltBar
+          gestalts={library.gestalts}
+          prosodyMood={prefs.prosodyMood}
+          theme={prefs.sensoryTheme}
+          canEdit={isParentSessionValid()}
+          stripHasWords={message.length > 0}
+          onProsody={(mood: AacProsodyMood) => patchPrefs({ prosodyMood: mood })}
+          onSpeakGestalt={speakGestalt}
+          onAddToStrip={addGestaltToStrip}
+          onSaveStripAsGestalt={saveStripAsGestalt}
+          onDelete={(id) =>
+            updateSettings({
+              aacLibrary: {
+                ...library,
+                gestalts: library.gestalts.filter((g) => g.id !== id),
+              },
+            })
+          }
+        />
+      ) : null}
+
+      {prefs.contextBarEnabled ? (
+        <AacContextBar
+          activePlace={prefs.activePlaceId}
+          partnerUtterance={library.lastPartnerUtterance}
+          theme={prefs.sensoryTheme}
+          canEditPartner={!locked && isParentSessionValid()}
+          onSelectPlace={(id: AacPlaceId | null) => patchPrefs({ activePlaceId: id })}
+          onPartnerUtterance={(text) =>
+            updateSettings({
+              aacLibrary: { ...library, lastPartnerUtterance: text },
+            })
+          }
+          onPickSuggestion={activateSuggestion}
         />
       ) : null}
 
@@ -849,7 +1099,7 @@ export function TalkAac() {
                     glowing={glowId === btn.id}
                     scanHighlight={scanHighlightId === btn.id}
                     partnerHighlight={Boolean(
-                      prefs.partnerModelEnabled && library.partnerModelPath[partnerStep] === btn.id,
+                      prefs.partnerModelEnabled && partnerPath[partnerStep] === btn.id,
                     )}
                     cooldownCalm={cooldownTileId === btn.id}
                     badge={linked}
@@ -991,12 +1241,7 @@ export function TalkAac() {
               <AacScriptsPanel
                 customScripts={library.customScripts}
                 onSpeakLine={(line: AacScriptLine) => {
-                  speakCalm(line.speak, settings.sensory.soundOn, {
-                    pitch: prefs.speechPitch,
-                    rate: prefs.speechRate,
-                    forceFullVolume: prefs.classroomVolumeBoost,
-                    volume: prefs.classroomVolumeBoost ? 1 : undefined,
-                  })
+                  speakCalm(line.speak, settings.sensory.soundOn, ttsOpts())
                   if (!prefs.modelMode && prefs.messageBar) {
                     const chip: AacButton = {
                       id: `script-${line.id}`,
@@ -1085,6 +1330,45 @@ export function TalkAac() {
             activate(formsFor, form, Boolean(folderId))
           }}
           onClose={() => setFormsFor(null)}
+        />
+      ) : null}
+
+
+      {speechMapOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacSpeechMapPanel
+            map={library.speechMap.length ? library.speechMap : []}
+            onChange={(speechMap) => updateSettings({ aacLibrary: { ...library, speechMap } })}
+            onMatched={onSpeechMatched}
+            onClose={() => setSpeechMapOpen(false)}
+          />
+        </div>
+      ) : null}
+
+      {accessOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacAccessPanel
+            prefs={prefs}
+            onChange={(patch) => patchPrefs(patch)}
+            onClose={() => setAccessOpen(false)}
+          />
+        </div>
+      ) : null}
+
+      {partnerGate ? (
+        <ParentalGateModal
+          title={partnerGate === 'enter' ? 'Enter Partner Mode' : 'Exit Partner Mode'}
+          blurb="Partner Mode highlights a modeling path for adults. Grown-ups confirm to change it."
+          onCancel={() => setPartnerGate(null)}
+          onVerified={() => {
+            const entering = partnerGate === 'enter'
+            patchPrefs({
+              partnerModelEnabled: entering,
+              modelMode: entering ? true : prefs.modelMode,
+            })
+            setPartnerStep(0)
+            setPartnerGate(null)
+          }}
         />
       ) : null}
 

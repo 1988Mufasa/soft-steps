@@ -1,0 +1,295 @@
+/**
+ * Therapist / SLP features for Soft Steps as an AAC device.
+ * Context suggestions, GLP gestalts, prosody, partner routines, regulation,
+ * speech maps, and access stubs. Core motor-planning slots stay fixed.
+ */
+
+export type AacPlaceId =
+  | 'home'
+  | 'school'
+  | 'park'
+  | 'zoo'
+  | 'meal'
+  | 'play'
+  | 'bedtime'
+  | 'community'
+
+export type AacProsodyMood = 'neutral' | 'excited' | 'calm' | 'frustrated' | 'whisper'
+
+export type AacPartnerRoutineId = 'dinner' | 'playtime' | 'bedtime' | 'custom'
+
+export type AacContextSuggestion = {
+  id: string
+  label: string
+  speak: string
+  emoji: string
+  /** Optional link into an existing fringe button id when present */
+  buttonId?: string
+}
+
+export type AacGestalt = {
+  id: string
+  label: string
+  /** Spoken as one unit (gestalt language) */
+  speak: string
+  emoji: string
+  /** Optional word labels for trim/mix UI */
+  words: string[]
+  savedAt: number
+}
+
+export type AacSpeechMapEntry = {
+  id: string
+  /** Kid / partner approximation heard or typed */
+  hear: string
+  /** Clear target phrase spoken by Soft Steps */
+  say: string
+  emoji: string
+  /** Optional board button id to glow */
+  buttonId?: string
+}
+
+export const AAC_PLACES: {
+  id: AacPlaceId
+  label: string
+  emoji: string
+  suggestions: AacContextSuggestion[]
+}[] = [
+  {
+    id: 'home',
+    label: 'Home',
+    emoji: '🏠',
+    suggestions: [
+      { id: 'home-mom', label: 'Mom', speak: 'Mom', emoji: '👩', buttonId: 'mom' },
+      { id: 'home-dad', label: 'Dad', speak: 'Dad', emoji: '👨', buttonId: 'dad' },
+      { id: 'home-tv', label: 'TV', speak: 'TV', emoji: '📺' },
+      { id: 'home-bed', label: 'Bed', speak: 'bed', emoji: '🛏️' },
+      { id: 'home-outside', label: 'Outside', speak: 'outside', emoji: '🌳' },
+    ],
+  },
+  {
+    id: 'school',
+    label: 'School',
+    emoji: '🏫',
+    suggestions: [
+      { id: 'sch-teacher', label: 'Teacher', speak: 'teacher', emoji: '👩‍🏫', buttonId: 'teacher' },
+      { id: 'sch-friend', label: 'Friend', speak: 'friend', emoji: '🙂', buttonId: 'friend' },
+      { id: 'sch-work', label: 'Work', speak: 'work', emoji: '📗' },
+      { id: 'sch-recess', label: 'Recess', speak: 'recess', emoji: '⛹️' },
+      { id: 'sch-line', label: 'Line up', speak: 'line up', emoji: '🧍' },
+    ],
+  },
+  {
+    id: 'park',
+    label: 'Park',
+    emoji: '🏞️',
+    suggestions: [
+      { id: 'park-swing', label: 'Swing', speak: 'swing', emoji: '🪑' },
+      { id: 'park-slide', label: 'Slide', speak: 'slide', emoji: '🛝' },
+      { id: 'park-run', label: 'Run', speak: 'run', emoji: '🏃' },
+      { id: 'park-ball', label: 'Ball', speak: 'ball', emoji: '⚽' },
+    ],
+  },
+  {
+    id: 'zoo',
+    label: 'Zoo',
+    emoji: '🦁',
+    suggestions: [
+      { id: 'zoo-lion', label: 'Lion', speak: 'lion', emoji: '🦁' },
+      { id: 'zoo-monkey', label: 'Monkey', speak: 'monkey', emoji: '🐵' },
+      { id: 'zoo-look', label: 'Look', speak: 'look', emoji: '👀', buttonId: 'look' },
+      { id: 'zoo-big', label: 'Big', speak: 'big', emoji: '🐘' },
+    ],
+  },
+  {
+    id: 'meal',
+    label: 'Meal',
+    emoji: '🍽️',
+    suggestions: [
+      { id: 'meal-water', label: 'Water', speak: 'water', emoji: '💧', buttonId: 'water' },
+      { id: 'meal-snack', label: 'Snack', speak: 'snack', emoji: '🍪', buttonId: 'snack' },
+      { id: 'meal-more', label: 'More', speak: 'more', emoji: '➕', buttonId: 'more' },
+      { id: 'meal-done', label: 'All done', speak: 'all done', emoji: '✅', buttonId: 'alldone' },
+      { id: 'meal-apple', label: 'Apple', speak: 'apple', emoji: '🍎', buttonId: 'apple' },
+    ],
+  },
+  {
+    id: 'play',
+    label: 'Play',
+    emoji: '🧸',
+    suggestions: [
+      { id: 'play-toy', label: 'Toy', speak: 'toy', emoji: '🧸' },
+      { id: 'play-blocks', label: 'Blocks', speak: 'blocks', emoji: '🧱' },
+      { id: 'play-music', label: 'Music', speak: 'music', emoji: '🎵' },
+      { id: 'play-again', label: 'Again', speak: 'again', emoji: '🔁' },
+    ],
+  },
+  {
+    id: 'bedtime',
+    label: 'Bedtime',
+    emoji: '🌙',
+    suggestions: [
+      { id: 'bed-sleep', label: 'Sleep', speak: 'sleep', emoji: '😴' },
+      { id: 'bed-book', label: 'Book', speak: 'book', emoji: '📖' },
+      { id: 'bed-hug', label: 'Hug', speak: 'hug', emoji: '🤗' },
+      { id: 'bed-light', label: 'Light off', speak: 'lights off', emoji: '💡' },
+    ],
+  },
+  {
+    id: 'community',
+    label: 'Out',
+    emoji: '🏪',
+    suggestions: [
+      { id: 'out-store', label: 'Store', speak: 'store', emoji: '🛒' },
+      { id: 'out-car', label: 'Car', speak: 'car', emoji: '🚗' },
+      { id: 'out-wait', label: 'Wait', speak: 'wait', emoji: '⏳', buttonId: 'wait' },
+      { id: 'out-bathroom', label: 'Bathroom', speak: 'bathroom', emoji: '🚻', buttonId: 'bathroom' },
+    ],
+  },
+]
+
+/** Time-of-day fringe suggestions (local clock only — no network). */
+export function timeOfDaySuggestions(now = new Date()): AacContextSuggestion[] {
+  const h = now.getHours()
+  if (h >= 5 && h < 11) {
+    return [
+      { id: 'tod-breakfast', label: 'Breakfast', speak: 'breakfast', emoji: '🥣' },
+      { id: 'tod-morning', label: 'Good morning', speak: 'Good morning', emoji: '🌅' },
+      { id: 'tod-ready', label: 'Ready', speak: 'I am ready', emoji: '✅' },
+    ]
+  }
+  if (h >= 11 && h < 14) {
+    return [
+      { id: 'tod-lunch', label: 'Lunch', speak: 'lunch', emoji: '🥪' },
+      { id: 'tod-hungry', label: 'Hungry', speak: 'I am hungry', emoji: '😋', buttonId: 'hungry' },
+    ]
+  }
+  if (h >= 14 && h < 18) {
+    return [
+      { id: 'tod-snack', label: 'Snack', speak: 'snack', emoji: '🍪', buttonId: 'snack' },
+      { id: 'tod-play', label: 'Play', speak: 'play', emoji: '🧩', buttonId: 'play' },
+      { id: 'tod-outside', label: 'Outside', speak: 'outside', emoji: '🌳' },
+    ]
+  }
+  return [
+    { id: 'tod-dinner', label: 'Dinner', speak: 'dinner', emoji: '🍽️' },
+    { id: 'tod-bath', label: 'Bath', speak: 'bath', emoji: '🛁' },
+    { id: 'tod-sleep', label: 'Sleep', speak: 'sleep', emoji: '😴' },
+  ]
+}
+
+export const PROSODY_MOODS: {
+  id: AacProsodyMood
+  label: string
+  emoji: string
+  /** Multipliers applied on top of board speechPitch / speechRate */
+  pitchMul: number
+  rateMul: number
+  volume: number
+  blurb: string
+}[] = [
+  { id: 'neutral', label: 'Neutral', emoji: '😐', pitchMul: 1, rateMul: 1, volume: 1, blurb: 'Default voice' },
+  { id: 'excited', label: 'Excited', emoji: '🤩', pitchMul: 1.18, rateMul: 1.12, volume: 1, blurb: 'Higher & faster' },
+  { id: 'calm', label: 'Calm', emoji: '😌', pitchMul: 0.92, rateMul: 0.82, volume: 0.85, blurb: 'Softer & slower' },
+  {
+    id: 'frustrated',
+    label: 'Frustrated',
+    emoji: '😣',
+    pitchMul: 0.85,
+    rateMul: 0.95,
+    volume: 1,
+    blurb: 'Lower pitch',
+  },
+  {
+    id: 'whisper',
+    label: 'Whisper',
+    emoji: '🤫',
+    pitchMul: 1.05,
+    rateMul: 0.88,
+    volume: 0.35,
+    blurb: 'Quiet volume',
+  },
+]
+
+export function prosodyOverrides(
+  mood: AacProsodyMood,
+  basePitch: number,
+  baseRate: number,
+): { pitch: number; rate: number; volume: number } {
+  const m = PROSODY_MOODS.find((x) => x.id === mood) ?? PROSODY_MOODS[0]
+  return {
+    pitch: Math.min(1.8, Math.max(0.5, basePitch * m.pitchMul)),
+    rate: Math.min(1.4, Math.max(0.5, baseRate * m.rateMul)),
+    volume: m.volume,
+  }
+}
+
+export const REGULATION_BUTTONS: AacContextSuggestion[] = [
+  { id: 'reg-loud', label: 'Too loud', speak: 'It is too loud', emoji: '🔊' },
+  { id: 'reg-break', label: 'Need a break', speak: 'I need a break', emoji: '⏸️' },
+  { id: 'reg-done', label: 'All done', speak: 'All done', emoji: '✅', buttonId: 'alldone' },
+  { id: 'reg-help', label: 'Help', speak: 'Help', emoji: '🆘', buttonId: 'help' },
+  { id: 'reg-stop', label: 'Stop', speak: 'Stop', emoji: '🛑', buttonId: 'stop' },
+]
+
+export const PARTNER_ROUTINES: {
+  id: AacPartnerRoutineId
+  label: string
+  emoji: string
+  prompt: string
+  /** Core / fringe button ids to highlight in order */
+  path: string[]
+}[] = [
+  {
+    id: 'dinner',
+    label: 'Dinner',
+    emoji: '🍽️',
+    prompt: 'Model: I + want + (food). Wait, then reinforce.',
+    path: ['i', 'want', 'eat', 'more'],
+  },
+  {
+    id: 'playtime',
+    label: 'Playtime',
+    emoji: '🧸',
+    prompt: 'Model: I + want + play. Pause for the child’s turn.',
+    path: ['i', 'want', 'play', 'more'],
+  },
+  {
+    id: 'bedtime',
+    label: 'Bedtime',
+    emoji: '🌙',
+    prompt: 'Model: help / all done / stop — keep it calm and slow.',
+    path: ['help', 'alldone', 'stop', 'more'],
+  },
+  {
+    id: 'custom',
+    label: 'Custom path',
+    emoji: '⭐',
+    prompt: 'Uses the partner path set in Edit (Grown-ups).',
+    path: [],
+  },
+]
+
+export const DEFAULT_SPEECH_MAP: AacSpeechMapEntry[] = [
+  { id: 'sm-wa', hear: 'wa', say: 'I want', emoji: '🙌', buttonId: 'want' },
+  { id: 'sm-hep', hear: 'hep', say: 'Help', emoji: '🆘', buttonId: 'help' },
+  { id: 'sm-mo', hear: 'mo', say: 'More', emoji: '➕', buttonId: 'more' },
+  { id: 'sm-no', hear: 'nn', say: 'No', emoji: '✖️', buttonId: 'no' },
+]
+
+export function matchSpeechMap(
+  heard: string,
+  map: AacSpeechMapEntry[],
+): AacSpeechMapEntry | null {
+  const n = heard.trim().toLowerCase().replace(/[^a-z0-9\s']/g, ' ').replace(/\s+/g, ' ')
+  if (!n) return null
+  const exact = map.find((e) => e.hear.trim().toLowerCase() === n)
+  if (exact) return exact
+  const starts = map.find((e) => n.startsWith(e.hear.trim().toLowerCase()) || e.hear.trim().toLowerCase().startsWith(n))
+  if (starts) return starts
+  return map.find((e) => n.includes(e.hear.trim().toLowerCase())) ?? null
+}
+
+export function uidTherapist(prefix: string) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
+}

@@ -6114,3 +6114,210 @@ html[data-soft-audio='true'] .game-celebration-title {
   box-shadow: none;
   white-space: nowrap;
 }
+
+/* —— Therapist AAC: context, gestalts, regulation, speech map —— */
+.aac-context-bar,
+.aac-gestalt-bar {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.55rem 0.45rem;
+  border-bottom: 1px solid rgba(40, 60, 80, 0.12);
+  background: rgba(255, 255, 255, 0.55);
+}
+.aac-comm.aac-main.theme-sensory-dark .aac-context-bar,
+.aac-comm.aac-main.theme-sensory-dark .aac-gestalt-bar {
+  background: rgba(20, 22, 28, 0.72);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+.aac-context-places,
+.aac-prosody-row,
+.aac-gestalt-row,
+.aac-context-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin-bottom: 0.3rem;
+}
+.aac-context-chip,
+.aac-prosody-chip,
+.aac-context-suggest,
+.aac-gestalt-speak,
+.aac-gestalt-save {
+  border: 1px solid rgba(40, 60, 80, 0.22);
+  background: #fff;
+  border-radius: 10px;
+  padding: 0.28rem 0.55rem;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.aac-context-chip.is-active,
+.aac-prosody-chip.is-active {
+  outline: 2px solid #3661b0;
+  background: #e8f0ff;
+}
+.aac-context-suggest {
+  background: #fff7eb;
+  border-color: #e08b33;
+}
+.aac-context-partner {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.aac-context-partner input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(40, 60, 80, 0.2);
+  padding: 0.3rem 0.45rem;
+  font: inherit;
+}
+.aac-context-partner-ro,
+.aac-context-note,
+.aac-partner-prompt {
+  margin: 0.15rem 0 0;
+  font-size: 0.7rem;
+  opacity: 0.85;
+}
+.aac-partner-prompt {
+  padding: 0.35rem 0.75rem;
+  background: #fff3cd;
+  border-bottom: 1px solid #e0c36a;
+  font-size: 0.78rem;
+}
+.aac-comm.aac-main.theme-sensory-dark .aac-partner-prompt {
+  background: #3a3420;
+  border-bottom-color: #8a7a3a;
+  color: #fff;
+}
+.aac-gestalt-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex: 1;
+}
+.aac-gestalt-item {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(40, 60, 80, 0.2);
+}
+.aac-gestalt-speak {
+  border: 0;
+  border-radius: 0;
+  background: #f3e8ff;
+}
+.aac-gestalt-add,
+.aac-gestalt-del {
+  border: 0;
+  background: rgba(40, 60, 80, 0.08);
+  padding: 0 0.4rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.aac-regulation-wrap {
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+}
+.aac-regulation {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 920px;
+  margin: 0 auto;
+  width: 100%;
+}
+.aac-regulation-head h2 {
+  margin: 0 0 0.35rem;
+}
+.aac-regulation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.aac-regulation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  flex: 1;
+}
+.aac-regulation-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 120px;
+  border-radius: 18px;
+  border: 3px solid #90a4ae;
+  background: #eceff1;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.15rem;
+  cursor: pointer;
+  color: #263238;
+}
+.aac-regulation-emoji {
+  font-size: 2.4rem;
+}
+.aac-overlay-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(10, 14, 22, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.aac-speech-map,
+.aac-access-panel {
+  width: min(560px, 100%);
+  max-height: min(90vh, 720px);
+  overflow: auto;
+  background: #fff;
+  border-radius: 16px;
+  padding: 1rem 1.1rem 1.25rem;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+}
+.aac-speech-map-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.aac-speech-map-head h2 {
+  margin: 0;
+}
+.aac-speech-map-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+}
+.aac-speech-map-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid rgba(40, 60, 80, 0.1);
+}
+.aac-top-right .aac-top-chip {
+  font-size: 0.72rem;
+  padding: 0.2rem 0.45rem;
+}
+@media (max-width: 900px) {
+  .aac-top-right .aac-top-chip {
+    display: none;
+  }
+  .aac-top-right .aac-top-chip.is-active {
+    display: inline-flex;
+  }
+}
