@@ -6418,3 +6418,138 @@ html[data-soft-audio='true'] .game-celebration-title {
 .aac-comm.aac-main.theme-sensory-dark .aac-context-symbol {
   filter: invert(1) hue-rotate(180deg);
 }
+
+/* —— Soft Steps AAC MVP: partner / regulate / mask / motor / age —— */
+.aac-comm.is-partner-coaching .aac-comm-card.is-partner-path {
+  /* Adults-only coaching cue — soft pulse, low kid distraction */
+  outline: 3px solid rgba(30, 136, 229, 0.55);
+  outline-offset: 1px;
+}
+.aac-comm-card.is-partner-upcoming {
+  outline: 2px dashed rgba(100, 181, 246, 0.55);
+  outline-offset: 0;
+  opacity: 0.92;
+}
+.aac-comm.is-partner-coaching .aac-partner-prompt {
+  font-size: 0.82rem;
+  opacity: 0.9;
+}
+
+.aac-regulate-fab {
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: max(0.85rem, env(safe-area-inset-bottom));
+  z-index: 45;
+  min-width: 5.5rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  border: 2px solid #546e7a;
+  background: #cfd8dc;
+  color: #263238;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px rgba(38, 50, 56, 0.28);
+  cursor: pointer;
+}
+.aac-regulate-fab:focus-visible {
+  outline: 3px solid #1e88e5;
+  outline-offset: 2px;
+}
+
+.aac-comm.aac-main {
+  padding-left: var(--aac-edge-pad, 0px);
+  padding-right: var(--aac-edge-pad, 0px);
+}
+.aac-comm.aac-main .aac-content {
+  padding-bottom: calc(0.5rem + var(--aac-edge-pad, 0px));
+}
+.aac-comm .aac-comm-emoji,
+.aac-comm .aac-comm-img {
+  transform: scale(var(--aac-symbol-scale, 1));
+  transform-origin: center;
+}
+.aac-comm .aac-comm-label {
+  font-size: calc(0.95rem * var(--aac-text-scale, 1));
+  line-height: 1.15;
+}
+
+.aac-comm.is-mask-paint {
+  cursor: cell;
+}
+.aac-comm.is-mask-paint .aac-comm-card.is-masked-dim {
+  opacity: 0.28;
+  filter: grayscale(0.85);
+}
+.aac-menu-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.aac-menu-slider input[type='range'] {
+  width: 100%;
+}
+
+.aac-regulation.is-dim {
+  background: linear-gradient(180deg, #eceff1 0%, #cfd8dc 100%);
+  border-radius: 1rem;
+  padding: 1rem;
+  color: #102027;
+}
+.aac-regulation-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #546e7a;
+}
+.aac-regulation.is-dim .aac-regulation-tile {
+  background: #fafafa;
+  border: 4px solid #102027;
+  color: #102027;
+  min-height: 7.5rem;
+  box-shadow: none;
+}
+.aac-regulation.is-dim .aac-regulation-emoji {
+  font-size: 2.8rem;
+  filter: none;
+}
+.aac-access-subhead {
+  margin: 1rem 0 0.35rem;
+  font-size: 1rem;
+}
+.aac-qr-share {
+  width: min(520px, 100%);
+  max-height: min(92vh, 760px);
+  overflow: auto;
+  background: #fff;
+  border-radius: 16px;
+  padding: 1rem 1.1rem 1.25rem;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+}
+.aac-gestalt-children {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0.15rem 0.35rem;
+}
+.aac-gestalt-child {
+  border: 2px solid #90a4ae;
+  background: #eceff1;
+  border-radius: 0.65rem;
+  padding: 0.25rem 0.55rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.aac-gestalt-video {
+  max-width: 100%;
+  max-height: 120px;
+  border-radius: 0.5rem;
+  margin-top: 0.35rem;
+}

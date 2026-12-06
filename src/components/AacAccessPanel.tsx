@@ -7,7 +7,8 @@ type Props = {
 }
 
 /**
- * Motor / access settings. Eye-gaze hardware is not available — documented stub only.
+ * Motor / access + age-growth settings. Eye-gaze hardware is not available — documented stub only.
+ * Core 4×4 slots never rearrange from anything in this panel.
  */
 export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
   return (
@@ -20,8 +21,22 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
       </header>
       <p className="fine-print">
         Soft Steps has no eye-tracker. Self-calibrating eye-gaze needs dedicated hardware later.
-        Use dwell, larger targets, and repeat delay for motor access today.
+        Use touch-exit, dwell, edge dead zones, and larger targets for motor access today. Core
+        motor-planning slots never auto-rearrange when you add words or update the app.
       </p>
+
+      <label className="field-label">
+        Touch activation
+        <select
+          value={prefs.touchTrigger}
+          onChange={(e) =>
+            onChange({ touchTrigger: e.target.value as AacPrefs['touchTrigger'] })
+          }
+        >
+          <option value="press">Press (activate on touch down)</option>
+          <option value="release">Touch-exit (activate on finger lift)</option>
+        </select>
+      </label>
 
       <label className="field-label">
         Dwell time (hover/hold to activate)
@@ -35,6 +50,24 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
           <option value={1200}>1.2 s</option>
         </select>
       </label>
+
+      <label className="field-label">
+        Edge / palm dead zone (keyguard-like)
+        <select
+          value={prefs.edgeDeadZonePx}
+          onChange={(e) =>
+            onChange({ edgeDeadZonePx: Number(e.target.value) as AacPrefs['edgeDeadZonePx'] })
+          }
+        >
+          <option value={0}>Off</option>
+          <option value={12}>12 px</option>
+          <option value={24}>24 px</option>
+          <option value={40}>40 px</option>
+        </select>
+      </label>
+      <p className="fine-print">
+        Adds padding around the board so palm rests near the bezel are less likely to fire tiles.
+      </p>
 
       <label className="check-line">
         <input
@@ -70,6 +103,46 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
         Switch scanning
       </label>
 
+      <h3 className="aac-access-subhead">Age growth (positions stay put)</h3>
+      <label className="field-label">
+        Symbol ↔ Text balance
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(prefs.symbolTextBalance * 100)}
+          onChange={(e) => onChange({ symbolTextBalance: Number(e.target.value) / 100 })}
+        />
+        <span className="fine-print">
+          Left: bigger symbols. Right: bigger text. Slots never move.
+        </span>
+      </label>
+
+      <label className="field-label">
+        Icons
+        <select
+          value={prefs.displayMode}
+          onChange={(e) =>
+            onChange({ displayMode: e.target.value as AacPrefs['displayMode'] })
+          }
+        >
+          <option value="auto">Auto (photo → Mulberry → emoji)</option>
+          <option value="mulberry">Mature preference (Mulberry symbols)</option>
+          <option value="emoji">Emoji</option>
+          <option value="photo">Photos when available</option>
+          <option value="sign">Sign photos when available</option>
+        </select>
+      </label>
+
+      <label className="check-line">
+        <input
+          type="checkbox"
+          checked={prefs.peerPacksEnabled}
+          onChange={(e) => onChange({ peerPacksEnabled: e.target.checked })}
+        />
+        Peer-friendly social packs (playground / gaming / reactions)
+      </label>
+
       <label className="check-line">
         <input
           type="checkbox"
@@ -85,7 +158,8 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
 
       <p className="aac-setup-hint" role="note">
         Eye-gaze calibration UI is reserved for a future hardware-capable build. Nothing here
-        simulates gaze tracking.
+        simulates gaze tracking. Video on gestalt buttons needs a device camera/mic permission;
+        some browsers only allow short WebM clips stored locally.
       </p>
     </div>
   )

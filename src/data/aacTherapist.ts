@@ -15,7 +15,7 @@ export type AacPlaceId =
   | 'bedtime'
   | 'community'
 
-export type AacProsodyMood = 'neutral' | 'excited' | 'calm' | 'frustrated' | 'whisper'
+export type AacProsodyMood = 'neutral' | 'excited' | 'calm' | 'frustrated' | 'mad' | 'whisper' | 'question'
 
 export type AacPartnerRoutineId = 'dinner' | 'playtime' | 'bedtime' | 'custom'
 
@@ -39,6 +39,12 @@ export type AacGestalt = {
   /** Optional word labels for trim/mix UI */
   words: string[]
   savedAt: number
+  /** Local recorded audio (data URL) — played instead of TTS when set */
+  audioDataUrl?: string
+  /** Optional short local video clip (data URL) */
+  videoDataUrl?: string
+  /** Visual mitigation: smaller chunk labels derived from the gestalt (original kept) */
+  childChunks?: string[]
 }
 
 export type AacSpeechMapEntry = {
@@ -422,6 +428,15 @@ export const PROSODY_MOODS: {
     blurb: 'Lower pitch',
   },
   {
+    id: 'mad',
+    label: 'Mad',
+    emoji: '😠',
+    pitchMul: 0.78,
+    rateMul: 1.05,
+    volume: 1,
+    blurb: 'Firm / lower',
+  },
+  {
     id: 'whisper',
     label: 'Whisper',
     emoji: '🤫',
@@ -429,6 +444,15 @@ export const PROSODY_MOODS: {
     rateMul: 0.88,
     volume: 0.35,
     blurb: 'Quiet volume',
+  },
+  {
+    id: 'question',
+    label: 'Question',
+    emoji: '❓',
+    pitchMul: 1.22,
+    rateMul: 0.95,
+    volume: 1,
+    blurb: 'Rising pitch',
   },
 ]
 
@@ -448,8 +472,9 @@ export function prosodyOverrides(
 export const REGULATION_BUTTONS: AacContextSuggestion[] = [
   { id: 'reg-loud', label: 'Too loud', speak: 'It is too loud', emoji: '🔊' },
   { id: 'reg-break', label: 'Need a break', speak: 'I need a break', emoji: '⏸️' },
-  { id: 'reg-done', label: 'All done', speak: 'All done', emoji: '✅', buttonId: 'alldone' },
   { id: 'reg-help', label: 'Help', speak: 'Help', emoji: '🆘', buttonId: 'help' },
+  { id: 'reg-dont-touch', label: "Don't touch", speak: "Don't touch", emoji: '🙅' },
+  { id: 'reg-done', label: 'All done', speak: 'All done', emoji: '✅', buttonId: 'alldone' },
   { id: 'reg-stop', label: 'Stop', speak: 'Stop', emoji: '🛑', buttonId: 'stop' },
 ]
 

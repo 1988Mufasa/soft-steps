@@ -145,8 +145,7 @@ export type AacPrefs = {
   /** Show Classroom Quick-Talk strip when a temporary lesson strip is loaded */
   quickTalkEnabled: boolean
   /**
-   * Show collapsible First–Then schedule bar on Talk.
-   * Default off so the board stays uncluttered until parents enable it.
+   * Show collapsible First–Then schedule bar on Talk (inside AAC UI, not a separate app).
    */
   firstThenBarEnabled: boolean
   /** Louder classroom TTS / clips (overrides soft-audio quieting for AAC) */
@@ -224,6 +223,14 @@ export type AacPrefs = {
   gpsContextEnabled: boolean
   /** When true, manual place chip wins over GPS auto-suggest until cleared */
   placeManualLock: boolean
+  /** Edge/palm dead zone in CSS px (keyguard-like gutters) */
+  edgeDeadZonePx: 0 | 12 | 24 | 40
+  /** 0 = big symbol / small text … 1 = small symbol / big text. Positions unchanged. */
+  symbolTextBalance: number
+  /** Swipe-to-mask mode for progressive vocabulary */
+  maskPaintMode: boolean
+  /** Show peer-social Topics packs (playground / gaming / reactions) */
+  peerPacksEnabled: boolean
   /** Bumped when the default Talk page layout changes (one-time prefs migration). */
   layoutVersion: number
 }
@@ -451,7 +458,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   aboutMeEnabled: true,
   aboutMeText: DEFAULT_ABOUT_ME,
   quickTalkEnabled: true,
-  firstThenBarEnabled: false,
+  firstThenBarEnabled: true,
   classroomVolumeBoost: false,
   strongTapHighlight: true,
   stage: 'expanded',
@@ -485,6 +492,10 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   partnerRoutineId: 'custom',
   gpsContextEnabled: false,
   placeManualLock: false,
+  edgeDeadZonePx: 0,
+  symbolTextBalance: 0.35,
+  maskPaintMode: false,
+  peerPacksEnabled: true,
   layoutVersion: 2,
 }
 
@@ -851,7 +862,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (typeof merged.attentionEnabled !== 'boolean') merged.attentionEnabled = true
   if (typeof merged.bodyCheckEnabled !== 'boolean') merged.bodyCheckEnabled = true
   if (typeof merged.quickTalkEnabled !== 'boolean') merged.quickTalkEnabled = true
-  if (typeof merged.firstThenBarEnabled !== 'boolean') merged.firstThenBarEnabled = false
+  if (typeof merged.firstThenBarEnabled !== 'boolean') merged.firstThenBarEnabled = true
   if (typeof merged.classroomVolumeBoost !== 'boolean') merged.classroomVolumeBoost = false
   if (typeof merged.strongTapHighlight !== 'boolean') merged.strongTapHighlight = true
   if (merged.sensoryTheme !== 'sensory-dark') merged.sensoryTheme = 'calm-light'
@@ -870,7 +881,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   } else {
     merged.activePlaceId = null
   }
-  const moods = ['neutral','excited','calm','frustrated','whisper']
+  const moods = ['neutral','excited','calm','frustrated','mad','whisper','question']
   if (!moods.includes(merged.prosodyMood)) merged.prosodyMood = 'neutral'
   if (typeof merged.gestaltBarEnabled !== 'boolean') merged.gestaltBarEnabled = true
   if (typeof merged.regulationMode !== 'boolean') merged.regulationMode = false
@@ -878,6 +889,14 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (!routines.includes(merged.partnerRoutineId)) merged.partnerRoutineId = 'custom'
   if (typeof merged.gpsContextEnabled !== 'boolean') merged.gpsContextEnabled = false
   if (typeof merged.placeManualLock !== 'boolean') merged.placeManualLock = false
+  if (![0, 12, 24, 40].includes(merged.edgeDeadZonePx as number)) merged.edgeDeadZonePx = 0
+  if (typeof merged.symbolTextBalance !== 'number' || Number.isNaN(merged.symbolTextBalance)) {
+    merged.symbolTextBalance = 0.35
+  } else {
+    merged.symbolTextBalance = Math.min(1, Math.max(0, merged.symbolTextBalance))
+  }
+  if (typeof merged.maskPaintMode !== 'boolean') merged.maskPaintMode = false
+  if (typeof merged.peerPacksEnabled !== 'boolean') merged.peerPacksEnabled = true
   if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
     // One-time move to the fixed 4 x 4 Core Words page; stage is kept if a grown-up already set it.
     const neverConfigured = !saved?.setupComplete

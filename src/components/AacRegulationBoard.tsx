@@ -7,15 +7,19 @@ type Props = {
 }
 
 /**
- * Low-stim self-advocacy board — few essential buttons, calm colors.
+ * Low-stim self-advocacy board — dim colors, decluttered, 4–6 high-contrast buttons.
  * Core motor-planning grid is hidden while this mode is on (not reordered).
  */
 export function AacRegulationBoard({ onActivate, onExit, onOpenCalm }: Props) {
   return (
-    <div className="aac-regulation" role="region" aria-label="Regulation mode">
+    <div className="aac-regulation is-dim" role="region" aria-label="Regulation mode">
       <header className="aac-regulation-head">
+        <p className="aac-regulation-kicker">Quiet corner</p>
         <h2>Regulation</h2>
-        <p>Quiet self-advocacy words. Core board is paused — not moved.</p>
+        <p>
+          High-contrast self-advocacy only. Core board is paused — slots stay exactly where they
+          were.
+        </p>
         <div className="aac-regulation-actions">
           <button type="button" className="btn btn-secondary" onClick={onOpenCalm}>
             Open Calm tools
