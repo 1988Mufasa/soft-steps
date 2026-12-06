@@ -145,7 +145,8 @@ export function AacContextBar({
         partnerUtterance,
         fringe: fringeWords,
         now,
-        limit: 12,
+        // Place packs are rich (zoo animals, meal foods…) — show more when a place is active
+        limit: activePlace ? 20 : 12,
       }),
     [activePlace, partnerUtterance, fringeWords, now],
   )
