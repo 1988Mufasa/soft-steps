@@ -76,8 +76,12 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
           checked={prefs.gpsContextEnabled}
           onChange={(e) => onChange({ gpsContextEnabled: e.target.checked })}
         />
-        Allow GPS place hints later (off = never ask; Soft Steps does not track location today)
+        GPS place detection (on-device only — matches saved favorite places; never uploaded)
       </label>
+      <p className="fine-print">
+        Grown-ups enable GPS from the Context bar (parental gate). Save “here as Home/School/…”
+        after enabling so Soft Steps can auto-suggest when you are nearby. No accounts, no cloud.
+      </p>
 
       <p className="aac-setup-hint" role="note">
         Eye-gaze calibration UI is reserved for a future hardware-capable build. Nothing here

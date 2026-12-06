@@ -55,7 +55,6 @@ import {
   uidTherapist,
   type AacContextSuggestion,
   type AacGestalt,
-  type AacPlaceId,
   type AacProsodyMood,
   type AacSpeechMapEntry,
 } from '../../data/aacTherapist'
@@ -85,6 +84,7 @@ export function TalkAac() {
   const [speechMapOpen, setSpeechMapOpen] = useState(false)
   const [accessOpen, setAccessOpen] = useState(false)
   const [partnerGate, setPartnerGate] = useState<'enter' | 'exit' | null>(null)
+  const [gpsGate, setGpsGate] = useState(false)
   const ttsOpts = () => {
     const mood = prosodyOverrides(prefs.prosodyMood ?? 'neutral', prefs.speechPitch, prefs.speechRate)
     return {
@@ -152,6 +152,18 @@ export function TalkAac() {
       })),
     [],
   )
+
+  const fringeWordsForContext = useMemo(() => {
+    return library.buttons
+      .filter((b) => b.categoryId !== 'core' && !b.folderTile && !b.masked)
+      .map((b) => ({
+        id: b.id,
+        label: b.label,
+        speak: b.speak,
+        emoji: b.emoji,
+        categoryId: String(b.categoryId),
+      }))
+  }, [library.buttons])
 
   const searchResults = useMemo(() => {
     const q = searchText.trim().toLowerCase()
@@ -787,11 +799,11 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  patchPrefs({ contextBarEnabled: !prefs.contextBarEnabled })
+                  setGpsGate(true)
                 }}
               >
                 <span aria-hidden="true">📍</span>{' '}
-                {prefs.contextBarEnabled ? 'Hide context bar' : 'Show context bar'}
+                {prefs.gpsContextEnabled ? 'GPS place detection is on' : 'Enable GPS places…'}
               </button>
               <button
                 type="button"
@@ -908,21 +920,33 @@ export function TalkAac() {
         />
       ) : null}
 
-      {prefs.contextBarEnabled ? (
-        <AacContextBar
-          activePlace={prefs.activePlaceId}
-          partnerUtterance={library.lastPartnerUtterance}
-          theme={prefs.sensoryTheme}
-          canEditPartner={!locked && isParentSessionValid()}
-          onSelectPlace={(id: AacPlaceId | null) => patchPrefs({ activePlaceId: id })}
-          onPartnerUtterance={(text) =>
-            updateSettings({
-              aacLibrary: { ...library, lastPartnerUtterance: text },
-            })
-          }
-          onPickSuggestion={activateSuggestion}
-        />
-      ) : null}
+      <AacContextBar
+        activePlace={prefs.activePlaceId}
+        placeManualLock={prefs.placeManualLock}
+        partnerUtterance={library.lastPartnerUtterance}
+        theme={prefs.sensoryTheme}
+        gpsEnabled={prefs.gpsContextEnabled}
+        favoritePlaces={library.favoritePlaces}
+        fringeWords={fringeWordsForContext}
+        canEditGrownUp={!locked && isParentSessionValid()}
+        onSelectPlace={(id, manual) =>
+          patchPrefs({
+            activePlaceId: id,
+            placeManualLock: manual && id != null,
+          })
+        }
+        onPartnerUtterance={(text) =>
+          updateSettings({
+            aacLibrary: { ...library, lastPartnerUtterance: text },
+          })
+        }
+        onPickSuggestion={activateSuggestion}
+        onRequestEnableGps={() => setGpsGate(true)}
+        onDisableGps={() => patchPrefs({ gpsContextEnabled: false })}
+        onSaveFavoritePlaces={(favoritePlaces) =>
+          updateSettings({ aacLibrary: { ...library, favoritePlaces } })
+        }
+      />
 
       {prefs.messageBar ? (
         <div className="aac-speakbar" aria-label="Sentence strip">
@@ -1353,6 +1377,18 @@ export function TalkAac() {
             onClose={() => setAccessOpen(false)}
           />
         </div>
+      ) : null}
+
+      {gpsGate ? (
+        <ParentalGateModal
+          title="Enable GPS place detection"
+          blurb="Location stays on this device to match favorite places. Soft Steps never uploads GPS or creates an account."
+          onCancel={() => setGpsGate(false)}
+          onVerified={() => {
+            patchPrefs({ gpsContextEnabled: true })
+            setGpsGate(false)
+          }}
+        />
       ) : null}
 
       {partnerGate ? (

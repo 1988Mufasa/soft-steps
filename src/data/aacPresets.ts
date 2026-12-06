@@ -220,8 +220,10 @@ export type AacPrefs = {
   regulationMode: boolean
   /** Partner coaching routine preset */
   partnerRoutineId: import('./aacTherapist').AacPartnerRoutineId
-  /** Opt-in flag for future GPS place hints (never on by default) */
+  /** Opt-in GPS place detection (off by default; on-device only, never uploaded) */
   gpsContextEnabled: boolean
+  /** When true, manual place chip wins over GPS auto-suggest until cleared */
+  placeManualLock: boolean
   /** Bumped when the default Talk page layout changes (one-time prefs migration). */
   layoutVersion: number
 }
@@ -309,6 +311,8 @@ export type AacLibrary = {
   speechMap: import('./aacTherapist').AacSpeechMapEntry[]
   /** Optional last partner utterance for context (local only) */
   lastPartnerUtterance: string
+  /** Grown-up saved places with lat/lng radii for local GPS matching */
+  favoritePlaces: import('./aacTherapist').AacFavoritePlace[]
 }
 
 /** Fitzgerald Key fills — yellow pronouns, green verbs, orange nouns/descriptors, white social, pink lists. */
@@ -480,6 +484,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   regulationMode: false,
   partnerRoutineId: 'custom',
   gpsContextEnabled: false,
+  placeManualLock: false,
   layoutVersion: 2,
 }
 
@@ -737,6 +742,7 @@ export function createDefaultAacLibrary(): AacLibrary {
     gestalts: [],
     speechMap: [],
     lastPartnerUtterance: '',
+    favoritePlaces: [],
   }
 }
 
@@ -871,6 +877,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   const routines = ['dinner','playtime','bedtime','custom']
   if (!routines.includes(merged.partnerRoutineId)) merged.partnerRoutineId = 'custom'
   if (typeof merged.gpsContextEnabled !== 'boolean') merged.gpsContextEnabled = false
+  if (typeof merged.placeManualLock !== 'boolean') merged.placeManualLock = false
   if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
     // One-time move to the fixed 4 x 4 Core Words page; stage is kept if a grown-up already set it.
     const neverConfigured = !saved?.setupComplete
@@ -1016,6 +1023,7 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
     speechMap: Array.isArray(saved.speechMap) ? saved.speechMap : baseExtras.speechMap,
     lastPartnerUtterance:
       typeof saved.lastPartnerUtterance === 'string' ? saved.lastPartnerUtterance : '',
+    favoritePlaces: Array.isArray(saved.favoritePlaces) ? saved.favoritePlaces : [],
     voiceBank:
       saved.voiceBank && typeof saved.voiceBank === 'object' ? { ...saved.voiceBank } : {},
   }

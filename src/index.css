@@ -6321,3 +6321,77 @@ html[data-soft-audio='true'] .game-celebration-title {
     display: inline-flex;
   }
 }
+
+.aac-context-bar.is-collapsed {
+  padding: 0.25rem 0.55rem;
+}
+.aac-context-show {
+  width: 100%;
+  text-align: left;
+  border: 1px dashed rgba(40, 60, 80, 0.35);
+  background: #fff8e7;
+  border-radius: 10px;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.aac-context-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+.aac-context-hide {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.aac-context-gps-pill {
+  background: #e3f2fd;
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.aac-context-partner-row,
+.aac-context-gps-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.25rem 0;
+}
+.aac-context-partner {
+  flex: 1 1 220px;
+}
+.aac-context-mic.is-listening {
+  outline: 2px solid #c62828;
+}
+.aac-context-suggest.is-boosted {
+  background: #e8f5e9;
+  border-color: #43a047;
+  box-shadow: 0 0 0 2px rgba(67, 160, 71, 0.25);
+}
+.aac-boost-tag {
+  font-style: normal;
+  font-size: 0.62rem;
+  margin-left: 0.25rem;
+  opacity: 0.75;
+}
+.aac-comm.aac-main.theme-sensory-dark .aac-context-show {
+  background: #3a3420;
+  color: #fff;
+  border-color: #8a7a3a;
+}
+.aac-comm.aac-main.theme-sensory-dark .aac-context-suggest.is-boosted {
+  background: #1b3a24;
+  border-color: #66bb6a;
+}
