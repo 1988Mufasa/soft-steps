@@ -37,13 +37,14 @@ Kids always land on Talk. There is no hub that markets learning modules.
 
 ## Talk board
 
-- Landscape tablet-first, fixed 4×4 Fitzgerald grid, no page scroll
-- Top bar + Speak | strip | Clear + left nav (Back / Core Words / QuickFires / Topics)
+- Landscape tablet-first, fixed 4×4 Fitzgerald grid — **fits the viewport with no page scroll** (tested 1024×768, 1366×1024, phone landscape)
+- First viewport = one calm board: Speak | strip | Clear + left nav (Back / Core Words / QuickFires / Topics) + core 4×4 + one Regulate corner FAB
+- **Collapsed by default** (⋯ / Quick-Edit / Admin): Context bar, First–Then, Tone/chunks, Model/Partner chips, device status, coaching banners
 - Topics (AAC only): Phrases, First/Then, Body check, Feelings, Calm, Big grid, About me, Excuse me — **no Learn games folder**
 - Motor-planning slots, mask/stage, Model mode, word forms, parental gate, board lock
 - Calm Light / Sensory Dark; Mulberry symbols offline
 
-Screenshots: `media/aac-device-core.png`, `media/aac-device-topics.png`, `media/aac-main-screen-calm-light.png`
+Screenshots: `media/aac-main-fit-screen.png`, `media/aac-main-decluttered.png`, `media/aac-device-core.png`, `media/aac-main-screen-calm-light.png`
 
 ## Removed vs kept (AAC device cut)
 

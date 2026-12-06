@@ -82,7 +82,8 @@ export function AacContextBar({
   const [gpsStatus, setGpsStatus] = useState('')
   const [gpsPlaceLabel, setGpsPlaceLabel] = useState<string | null>(null)
   const [listening, setListening] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  /** Start collapsed so Talk stays calm until an adult expands Context. */
+  const [collapsed, setCollapsed] = useState(true)
   const recogRef = useRef<Recog | null>(null)
 
   // Refresh clock / time bucket every minute

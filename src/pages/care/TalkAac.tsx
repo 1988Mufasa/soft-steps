@@ -25,7 +25,6 @@ import { AacScanController } from '../../components/AacScanController'
 import { AacScriptsPanel } from '../../components/AacScriptsPanel'
 import { AacSpeechMapPanel } from '../../components/AacSpeechMapPanel'
 import { AacWordFormsPopover } from '../../components/AacWordFormsPopover'
-import { AppShellBanner } from '../../components/AppShellBanner'
 import { ParentalGateModal } from '../../components/ParentalGateModal'
 import {
   phraseFromButtons,
@@ -738,11 +737,11 @@ export function TalkAac() {
         <h1 className="aac-top-title">
           <Icon name="target" />
           <span>{pageTitle}</span>
-          {!locked ? (
+          {!locked && (prefs.modelMode || prefs.partnerModelEnabled) ? (
             <em className="aac-top-sub">
-              {activeContextMeta.emoji} {activeContextMeta.label}
-              {prefs.modelMode ? ' · Model' : ''}
-              {activeProfile ? ` · ${activeProfile.emoji} ${activeProfile.name}` : ''}
+              {prefs.modelMode ? 'Model' : ''}
+              {prefs.modelMode && prefs.partnerModelEnabled ? ' · ' : ''}
+              {prefs.partnerModelEnabled ? 'Partner' : ''}
             </em>
           ) : null}
         </h1>
@@ -779,39 +778,6 @@ export function TalkAac() {
               >
                 <Icon name={prefs.sensoryTheme === 'sensory-dark' ? 'bulb' : 'moon'} />
               </button>
-              <button
-                type="button"
-                className={`aac-top-btn aac-top-chip ${prefs.modelMode ? 'is-active' : ''}`}
-                onClick={() => patchPrefs({ modelMode: !prefs.modelMode })}
-                aria-pressed={prefs.modelMode}
-                title="Modeling — taps glow without filling the sentence strip"
-              >
-                Model
-              </button>
-              <button
-                type="button"
-                className={`aac-top-btn aac-top-chip ${prefs.partnerModelEnabled ? 'is-active' : ''}`}
-                onClick={() =>
-                  setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
-                }
-                aria-pressed={prefs.partnerModelEnabled}
-                title="Partner Mode — adult modeling path (parental gate)"
-              >
-                Partner
-              </button>
-              <button
-                type="button"
-                className="aac-top-btn aac-top-chip"
-                onClick={() => patchPrefs({ regulationMode: true })}
-                title="Regulation Mode — low-stim self-advocacy board"
-              >
-                Regulate
-              </button>
-              {prefs.pauseDataLogging ? (
-                <span className="aac-top-btn aac-top-chip is-muted" title="Usage logging paused">
-                  Log off
-                </span>
-              ) : null}
               <button
                 type="button"
                 className={`aac-top-btn ${menuOpen ? 'is-active' : ''}`}
@@ -905,22 +871,24 @@ export function TalkAac() {
                 <span aria-hidden="true">✏️</span>{' '}
                 {editHold > 0 ? `Hold… ${editHold}/3` : 'Edit board (hold 3s)'}
               </button>
-              <div className="aac-context-switcher" role="group" aria-label="Partner routine">
-                <p className="fine-print">Partner routine path</p>
-                {PARTNER_ROUTINES.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    className={`chip ${prefs.partnerRoutineId === r.id ? 'is-active' : ''}`}
-                    onClick={() => {
-                      patchPrefs({ partnerRoutineId: r.id })
-                      setPartnerStep(0)
-                    }}
-                  >
-                    {r.emoji} {r.label}
-                  </button>
-                ))}
-              </div>
+              {prefs.partnerModelEnabled ? (
+                <div className="aac-context-switcher" role="group" aria-label="Partner routine">
+                  <p className="fine-print">Partner routine path</p>
+                  {PARTNER_ROUTINES.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      className={`chip ${prefs.partnerRoutineId === r.id ? 'is-active' : ''}`}
+                      onClick={() => {
+                        patchPrefs({ partnerRoutineId: r.id })
+                        setPartnerStep(0)
+                      }}
+                    >
+                      {r.emoji} {r.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <button
                 type="button"
                 role="menuitem"
@@ -931,6 +899,60 @@ export function TalkAac() {
               >
                 <span aria-hidden="true">📍</span>{' '}
                 {prefs.gpsContextEnabled ? 'GPS place detection is on' : 'Enable GPS places…'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ modelMode: !prefs.modelMode })
+                }}
+              >
+                <span aria-hidden="true">✨</span>{' '}
+                {prefs.modelMode ? 'Exit Model mode' : 'Model mode'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
+                }}
+              >
+                <span aria-hidden="true">🤝</span>{' '}
+                {prefs.partnerModelEnabled ? 'Exit Partner Mode' : 'Partner Mode…'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ regulationMode: true })
+                }}
+              >
+                <span aria-hidden="true">🛡️</span> Regulate corner
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ contextBarEnabled: !prefs.contextBarEnabled })
+                }}
+              >
+                <span aria-hidden="true">🗺️</span>{' '}
+                {prefs.contextBarEnabled ? 'Hide Context bar' : 'Show Context bar'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ showDeviceStatus: !prefs.showDeviceStatus })
+                }}
+              >
+                <span aria-hidden="true">📶</span>{' '}
+                {prefs.showDeviceStatus ? 'Hide device status' : 'Show device status'}
               </button>
               <button
                 type="button"
@@ -1082,7 +1104,6 @@ export function TalkAac() {
       </header>
 
       <div className="aac-main-toasts">
-        {!locked ? <AppShellBanner /> : null}
         {activeBanner ? (
           <div className="aac-active-banner" role="status" aria-live="polite">
             <span className="aac-active-banner-kicker">Tapped</span>
@@ -1115,13 +1136,11 @@ export function TalkAac() {
         />
       ) : null}
 
-      {coachingWords.length ? (
-        <p className="aac-coaching-banner" role="status">
+      {coachingWords.length && !locked && isParentSessionValid() ? (
+        <p className="aac-chrome-toast" role="status">
           <strong>
-            Coaching ·{' '}
-            {AAC_COACHING_PROMPTS.find((p) => p.id === prefs.coachingPromptId)?.title || 'Practice'}
+            {AAC_COACHING_PROMPTS.find((p) => p.id === prefs.coachingPromptId)?.emoji} Coaching
           </strong>
-          {' — '}highlighting target words for parents to model (~10 min).
           <button
             type="button"
             className="btn btn-ghost"
@@ -1132,16 +1151,16 @@ export function TalkAac() {
         </p>
       ) : null}
 
-      {prefs.partnerModelEnabled && partnerRoutine ? (
-        <p className="aac-partner-prompt" role="status">
+      {prefs.partnerModelEnabled && partnerRoutine && !locked && isParentSessionValid() ? (
+        <p className="aac-chrome-toast" role="status">
           <strong>
-            Partner Mode · {partnerRoutine.emoji} {partnerRoutine.label}
+            {partnerRoutine.emoji} Partner
           </strong>
-          {' — '}
-          {partnerRoutine.prompt}
-          {partnerPath.length
-            ? ` · next: ${partnerPath[Math.min(partnerStep, partnerPath.length - 1)]}`
-            : ''}
+          <span className="fine-print">
+            {partnerPath.length
+              ? partnerPath[Math.min(partnerStep, partnerPath.length - 1)]
+              : partnerRoutine.label}
+          </span>
         </p>
       ) : null}
 
@@ -1233,33 +1252,35 @@ export function TalkAac() {
         />
       ) : null}
 
-      <AacContextBar
-        activePlace={prefs.activePlaceId}
-        placeManualLock={prefs.placeManualLock}
-        partnerUtterance={library.lastPartnerUtterance}
-        theme={prefs.sensoryTheme}
-        gpsEnabled={prefs.gpsContextEnabled}
-        favoritePlaces={library.favoritePlaces}
-        fringeWords={fringeWordsForContext}
-        canEditGrownUp={!locked && isParentSessionValid()}
-        onSelectPlace={(id, manual) =>
-          patchPrefs({
-            activePlaceId: id,
-            placeManualLock: manual && id != null,
-          })
-        }
-        onPartnerUtterance={(text) =>
-          updateSettings({
-            aacLibrary: { ...library, lastPartnerUtterance: text },
-          })
-        }
-        onPickSuggestion={activateSuggestion}
-        onRequestEnableGps={() => setGpsGate(true)}
-        onDisableGps={() => patchPrefs({ gpsContextEnabled: false })}
-        onSaveFavoritePlaces={(favoritePlaces) =>
-          updateSettings({ aacLibrary: { ...library, favoritePlaces } })
-        }
-      />
+      {prefs.contextBarEnabled ? (
+        <AacContextBar
+          activePlace={prefs.activePlaceId}
+          placeManualLock={prefs.placeManualLock}
+          partnerUtterance={library.lastPartnerUtterance}
+          theme={prefs.sensoryTheme}
+          gpsEnabled={prefs.gpsContextEnabled}
+          favoritePlaces={library.favoritePlaces}
+          fringeWords={fringeWordsForContext}
+          canEditGrownUp={!locked && isParentSessionValid()}
+          onSelectPlace={(id, manual) =>
+            patchPrefs({
+              activePlaceId: id,
+              placeManualLock: manual && id != null,
+            })
+          }
+          onPartnerUtterance={(text) =>
+            updateSettings({
+              aacLibrary: { ...library, lastPartnerUtterance: text },
+            })
+          }
+          onPickSuggestion={activateSuggestion}
+          onRequestEnableGps={() => setGpsGate(true)}
+          onDisableGps={() => patchPrefs({ gpsContextEnabled: false })}
+          onSaveFavoritePlaces={(favoritePlaces) =>
+            updateSettings({ aacLibrary: { ...library, favoritePlaces } })
+          }
+        />
+      ) : null}
 
       {prefs.messageBar ? (
         <div className="aac-speakbar" aria-label="Sentence strip">

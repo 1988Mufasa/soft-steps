@@ -6700,3 +6700,113 @@ html[data-soft-audio='true'] .game-celebration-title {
   opacity: 0.7;
   font-size: 0.75rem;
 }
+
+/* —— Talk: no-scroll fit + decluttered chrome —— */
+.aac-comm.aac-main.is-decluttered,
+.aac-comm.aac-main {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+.aac-main .aac-gestalt-bar,
+.aac-main .aac-ft-wrap,
+.aac-main .aac-context-bar,
+.aac-main .aac-phrases-bar,
+.aac-main .aac-quick-talk,
+.aac-main .aac-scan-bar {
+  flex: 0 0 auto;
+  max-height: min(28vh, 220px);
+  overflow: auto;
+  margin: 0;
+}
+
+.aac-main .aac-context-bar.is-collapsed {
+  max-height: none;
+  overflow: hidden;
+}
+
+.aac-chrome-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0.2rem 0.55rem;
+  min-height: 0;
+  max-height: 2rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(255, 193, 7, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.aac-chrome-toast .btn {
+  padding: 0.1rem 0.45rem;
+  min-height: 0;
+  font-size: 0.72rem;
+}
+
+.aac-comm.aac-main .aac-content {
+  padding-bottom: 0;
+}
+
+.aac-comm.aac-main {
+  /* edge dead-zone pads sides without adding bottom scroll */
+  padding-bottom: max(var(--m-gap), env(safe-area-inset-bottom, 0px));
+}
+
+.aac-regulate-fab {
+  right: max(0.45rem, env(safe-area-inset-right));
+  bottom: max(0.45rem, env(safe-area-inset-bottom));
+  min-width: 4.6rem;
+  min-height: 2.35rem;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.85rem;
+  box-shadow: 0 3px 10px rgba(38, 50, 56, 0.22);
+  opacity: 0.92;
+}
+
+/* Compact top bar when many icons would crowd */
+.aac-top-title .aac-top-sub {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .aac-comm.aac-main {
+    --m-gap: 3px;
+  }
+  .aac-topbar {
+    min-height: 36px;
+    padding: 0 4px;
+  }
+  .aac-top-btn,
+  .aac-topbar .aac-attention-btn,
+  .aac-main .aac-lock-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .aac-speakbar {
+    height: clamp(48px, 16vh, 72px);
+  }
+  .aac-top-title {
+    font-size: 0.95rem;
+  }
+  .aac-regulate-fab {
+    min-width: 3.8rem;
+    min-height: 2rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (min-width: 1000px) and (min-height: 700px) {
+  .aac-comm.aac-main {
+    --m-gap: clamp(5px, 0.85vmin, 10px);
+  }
+  .aac-core-grid-main {
+    height: 100%;
+  }
+}

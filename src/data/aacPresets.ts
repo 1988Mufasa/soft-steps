@@ -477,7 +477,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   aboutMeEnabled: true,
   aboutMeText: DEFAULT_ABOUT_ME,
   quickTalkEnabled: true,
-  firstThenBarEnabled: true,
+  firstThenBarEnabled: false,
   classroomVolumeBoost: false,
   strongTapHighlight: true,
   stage: 'expanded',
@@ -502,11 +502,11 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   dwellMs: 0,
   scanningEnabled: false,
   scanningSpeedMs: 1200,
-  showDeviceStatus: true,
-  contextBarEnabled: true,
+  showDeviceStatus: false,
+  contextBarEnabled: false,
   activePlaceId: null,
   prosodyMood: 'neutral',
-  gestaltBarEnabled: true,
+  gestaltBarEnabled: false,
   regulationMode: false,
   partnerRoutineId: 'custom',
   gpsContextEnabled: false,
@@ -524,7 +524,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   includeAudioInQr: true,
   coachingPromptId: null,
   coachingStartedAt: null,
-  layoutVersion: 2,
+  layoutVersion: 3,
 }
 
 export const REPEAT_COOLDOWN_OPTIONS: { ms: AacPrefs['repeatCooldownMs']; label: string }[] = [
@@ -891,7 +891,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (typeof merged.attentionEnabled !== 'boolean') merged.attentionEnabled = true
   if (typeof merged.bodyCheckEnabled !== 'boolean') merged.bodyCheckEnabled = true
   if (typeof merged.quickTalkEnabled !== 'boolean') merged.quickTalkEnabled = true
-  if (typeof merged.firstThenBarEnabled !== 'boolean') merged.firstThenBarEnabled = true
+  if (typeof merged.firstThenBarEnabled !== 'boolean') merged.firstThenBarEnabled = false
   if (typeof merged.classroomVolumeBoost !== 'boolean') merged.classroomVolumeBoost = false
   if (typeof merged.strongTapHighlight !== 'boolean') merged.strongTapHighlight = true
   if (merged.sensoryTheme !== 'sensory-dark') merged.sensoryTheme = 'calm-light'
@@ -902,8 +902,8 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (![0, 500, 800, 1200].includes(merged.dwellMs)) merged.dwellMs = 0
   if (typeof merged.scanningEnabled !== 'boolean') merged.scanningEnabled = false
   if (![800, 1200, 1800].includes(merged.scanningSpeedMs)) merged.scanningSpeedMs = 1200
-  if (typeof merged.showDeviceStatus !== 'boolean') merged.showDeviceStatus = true
-  if (typeof merged.contextBarEnabled !== 'boolean') merged.contextBarEnabled = true
+  if (typeof merged.showDeviceStatus !== 'boolean') merged.showDeviceStatus = false
+  if (typeof merged.contextBarEnabled !== 'boolean') merged.contextBarEnabled = false
   if (merged.activePlaceId != null) {
     const places = ['home','school','park','zoo','meal','play','bedtime','community']
     if (!places.includes(merged.activePlaceId)) merged.activePlaceId = null
@@ -912,7 +912,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   }
   const moods = ['neutral','excited','calm','frustrated','mad','whisper','question']
   if (!moods.includes(merged.prosodyMood)) merged.prosodyMood = 'neutral'
-  if (typeof merged.gestaltBarEnabled !== 'boolean') merged.gestaltBarEnabled = true
+  if (typeof merged.gestaltBarEnabled !== 'boolean') merged.gestaltBarEnabled = false
   if (typeof merged.regulationMode !== 'boolean') merged.regulationMode = false
   const routines = ['dinner','playtime','bedtime','custom']
   if (!routines.includes(merged.partnerRoutineId)) merged.partnerRoutineId = 'custom'
@@ -942,8 +942,9 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
     merged.coachingStartedAt = null
   }
   if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
-    // One-time move to the fixed 4 x 4 Core Words page; stage is kept if a grown-up already set it.
+    // One-time migrations — never rearrange core motor-planning slots.
     const neverConfigured = !saved?.setupComplete
+    const from = typeof merged.layoutVersion === 'number' ? merged.layoutVersion : 0
     merged.gridLayout = '4x4'
     merged.showFolders = neverConfigured ? true : merged.showFolders
     if (neverConfigured) {
@@ -951,6 +952,17 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
       merged.ageRange = '8-12'
       merged.largeButtons = false
       merged.highContrast = false
+    }
+    // v3: calm Talk first viewport — hide adult chrome by default (features stay in ⋯ / Quick-Edit).
+    if (from < 3) {
+      merged.firstThenBarEnabled = false
+      merged.gestaltBarEnabled = false
+      merged.contextBarEnabled = false
+      merged.showDeviceStatus = false
+      merged.maskPaintMode = false
+      // Clear transient coaching chrome on migrate
+      merged.coachingPromptId = null
+      merged.coachingStartedAt = null
     }
     merged.layoutVersion = DEFAULT_AAC_PREFS.layoutVersion
   }

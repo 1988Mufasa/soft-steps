@@ -66,6 +66,40 @@ export function AacQuickEditPanel({
         </select>
       </label>
 
+      <h3 className="aac-access-subhead">Talk chrome (hidden by default)</h3>
+      <label className="check-line">
+        <input
+          type="checkbox"
+          checked={prefs.contextBarEnabled}
+          onChange={(e) => onChange({ contextBarEnabled: e.target.checked })}
+        />
+        Context bar
+      </label>
+      <label className="check-line">
+        <input
+          type="checkbox"
+          checked={prefs.firstThenBarEnabled}
+          onChange={(e) => onChange({ firstThenBarEnabled: e.target.checked })}
+        />
+        First–Then bar
+      </label>
+      <label className="check-line">
+        <input
+          type="checkbox"
+          checked={prefs.gestaltBarEnabled}
+          onChange={(e) => onChange({ gestaltBarEnabled: e.target.checked })}
+        />
+        Tone / chunks (GLP)
+      </label>
+      <label className="check-line">
+        <input
+          type="checkbox"
+          checked={prefs.showDeviceStatus}
+          onChange={(e) => onChange({ showDeviceStatus: e.target.checked })}
+        />
+        Device status chip
+      </label>
+
       <label className="check-line">
         <input
           type="checkbox"
