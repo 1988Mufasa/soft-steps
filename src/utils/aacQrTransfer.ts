@@ -34,13 +34,14 @@ export type SoftStepsQrChunk = {
 export function buildFolderTransfer(
   category: AacCategory,
   buttons: AacButton[],
+  opts?: { includeAudio?: boolean },
 ): SoftStepsFolderTransfer {
-  // Strip bulky media for QR size — photos/voice stay on device; share structure + labels
+  // Photos always stay on-device. Short audio may ride along when it still fits QR budget.
   const slim = buttons.map((b) => ({
     ...b,
     photoDataUrl: undefined,
     signPhotoDataUrl: undefined,
-    audioDataUrl: undefined,
+    audioDataUrl: opts?.includeAudio ? b.audioDataUrl : undefined,
   }))
   return {
     kind: AAC_FOLDER_QR_KIND,
@@ -53,6 +54,25 @@ export function buildFolderTransfer(
       buttons: slim,
     },
   }
+}
+
+/** Drop audio if the chunked payload would exceed a practical multi-QR budget. */
+export function buildFolderTransferFitting(
+  category: AacCategory,
+  buttons: AacButton[],
+  includeAudio: boolean,
+  maxChunks = 8,
+): { transfer: SoftStepsFolderTransfer; audioIncluded: boolean; chunks: number } {
+  const tryAudio = includeAudio
+  let transfer = buildFolderTransfer(category, buttons, { includeAudio: tryAudio })
+  let chunks = chunkTransferPayload(transfer)
+  let audioIncluded = tryAudio
+  if (tryAudio && chunks.length > maxChunks) {
+    transfer = buildFolderTransfer(category, buttons, { includeAudio: false })
+    chunks = chunkTransferPayload(transfer)
+    audioIncluded = false
+  }
+  return { transfer, audioIncluded, chunks: chunks.length }
 }
 
 export function chunkTransferPayload(transfer: SoftStepsFolderTransfer): SoftStepsQrChunk[] {
@@ -117,4 +137,4 @@ export function assembleChunks(chunks: SoftStepsQrChunk[]): SoftStepsFolderTrans
 }
 
 export const AAC_QR_LIMITS_NOTE =
-  'Single QR fits a small custom folder (labels/symbols, no photos/voice). Larger folders split into numbered multi-QR pages — scan in order. Soft Steps never uploads; for very large boards use the JSON board file share in Edit instead.'
+  'Single QR fits a small custom folder (labels/symbols). Short audio may be included when it still fits; photos never ride in QR. Larger folders split into numbered multi-QR pages (scan in order). Soft Steps never uploads; for very large boards or long clips use the JSON board backup in Full Admin / Edit.'

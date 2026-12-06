@@ -3,7 +3,7 @@ import type { AacButton, AacCategory, AacLibrary } from '../data/aacPresets'
 import {
   AAC_QR_LIMITS_NOTE,
   assembleChunks,
-  buildFolderTransfer,
+  buildFolderTransferFitting,
   chunkTransferPayload,
   parseQrText,
   qrDataUrlForChunk,
@@ -15,6 +15,7 @@ type Props = {
   library: AacLibrary
   categories: AacCategory[]
   buttonsFor: (categoryId: string) => AacButton[]
+  includeAudio?: boolean
   onImport: (transfer: SoftStepsFolderTransfer) => void
   onClose: () => void
 }
@@ -22,7 +23,14 @@ type Props = {
 /**
  * Offline QR share for a custom/folder board — no login, no cloud.
  */
-export function AacQrSharePanel({ library: _library, categories, buttonsFor, onImport, onClose }: Props) {
+export function AacQrSharePanel({
+  library: _library,
+  categories,
+  buttonsFor,
+  includeAudio = false,
+  onImport,
+  onClose,
+}: Props) {
   const custom = useMemo(
     () => categories.filter((c) => c.source === 'custom' || c.id.startsWith('custom')),
     [categories],
@@ -44,8 +52,12 @@ export function AacQrSharePanel({ library: _library, categories, buttonsFor, onI
         setQrUrls([])
         return
       }
-      const transfer = buildFolderTransfer(category, buttonsFor(category.id))
-      const chunks = chunkTransferPayload(transfer)
+      const fitted = buildFolderTransferFitting(
+        category,
+        buttonsFor(category.id),
+        includeAudio,
+      )
+      const chunks = chunkTransferPayload(fitted.transfer)
       const urls: string[] = []
       for (const ch of chunks) {
         urls.push(await qrDataUrlForChunk(ch))
@@ -53,10 +65,15 @@ export function AacQrSharePanel({ library: _library, categories, buttonsFor, onI
       if (!cancelled) {
         setQrUrls(urls)
         setChunkIndex(0)
+        const audioNote = includeAudio
+          ? fitted.audioIncluded
+            ? ' Short audio included.'
+            : ' Audio stripped — too large for QR (use JSON backup).'
+          : ''
         setStatus(
-          chunks.length === 1
+          (chunks.length === 1
             ? 'One QR — parent scans with Camera / QR scanner.'
-            : `${chunks.length} QR pages — scan in order (${chunks.length} total).`,
+            : `${chunks.length} QR pages — scan in order (${chunks.length} total).`) + audioNote,
         )
       }
     }
@@ -64,9 +81,9 @@ export function AacQrSharePanel({ library: _library, categories, buttonsFor, onI
     return () => {
       cancelled = true
     }
-    // Intentionally key off folder id — buttonsFor is stable enough for export snapshots
+    // Intentionally key off folder id + audio flag
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category?.id])
+  }, [category?.id, includeAudio])
 
   const ingestText = (raw: string) => {
     const parsed = parseQrText(raw.trim())

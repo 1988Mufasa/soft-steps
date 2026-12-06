@@ -18,6 +18,8 @@ type Props = {
   onUpdateGestalt: (g: AacGestalt) => void
   onProsody: (mood: AacProsodyMood) => void
   onAddChunkToStrip: (label: string) => void
+  /** GLP Script-to-Chunk: create linked subfolder while keeping original script */
+  onScriptToChunkFolder?: (g: AacGestalt, words: string[]) => void
   stripHasWords: boolean
 }
 
@@ -40,6 +42,7 @@ export function AacGestaltBar({
   onUpdateGestalt,
   onProsody,
   onAddChunkToStrip,
+  onScriptToChunkFolder,
   stripHasWords,
 }: Props) {
   const [recId, setRecId] = useState<string | null>(null)
@@ -110,7 +113,7 @@ export function AacGestaltBar({
     media.current = null
   }
 
-  const splitVisual = (g: AacGestalt) => {
+  const splitVisual = (g: AacGestalt, makeFolder = false) => {
     const words =
       g.words?.length > 1
         ? g.words
@@ -120,6 +123,7 @@ export function AacGestaltBar({
             .filter(Boolean)
     if (words.length < 2) return
     onUpdateGestalt({ ...g, childChunks: words })
+    if (makeFolder) onScriptToChunkFolder?.(g, words)
   }
 
   const kidTones = PROSODY_MOODS.filter((m) => KID_TONES.includes(m.id) || m.id === 'neutral' || m.id === 'calm' || m.id === 'frustrated')
@@ -211,10 +215,18 @@ export function AacGestaltBar({
                       <button
                         type="button"
                         className="aac-gestalt-add"
-                        onClick={() => splitVisual(g)}
+                        onClick={() => splitVisual(g, false)}
                         title="Show smaller visual chunks (keeps original)"
                       >
                         ✂
+                      </button>
+                      <button
+                        type="button"
+                        className="aac-gestalt-add"
+                        onClick={() => splitVisual(g, true)}
+                        title="Script-to-Chunk: linked subfolder (keeps original script)"
+                      >
+                        📁
                       </button>
                       <button
                         type="button"

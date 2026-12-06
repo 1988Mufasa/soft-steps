@@ -94,13 +94,29 @@ Core 4×4 motor-planning slots **never auto-rearrange** on updates, new words, p
 | **Motor access** | Touch-exit (activate on lift), dwell, edge/palm dead zones (12/24/40px), tremor cooldown, scanning. Access panel documents eye-gaze as future hardware. | Access panel + edge pad CSS |
 | **Age 3–13** | Symbol↔Text slider (slots unchanged). Mature icon preference = Mulberry display mode. Peer packs on Topics: Playground banter, Gaming, Funny reactions (bruh / no way / my turn…) | `media/aac-mvp-peer-packs-topics.png`, `media/aac-mvp-peer-playground.png` |
 
+## AAC MVP wave 2 — gatekeeper, roles, data, team sync
+
+| Feature | MVP behavior | Screenshot |
+|---------|--------------|------------|
+| **Kid-safe lock** | Adjustable hold (3/5/8s) + optional **two opposite corners** + math/spelled challenge with **easy/medium/hard** difficulty (default hard) | `media/aac-mvp-admin-gatekeeper.png` |
+| **Two-tier grown-up UI** | **Quick-Edit** overlay on Talk (mask presets, coaching, pause log, Snap & Add). **Full Admin** portal tabs: Reports, Gatekeeper, Motor, Team sync, Customize | `media/aac-mvp-quick-edit.png`, `media/aac-mvp-admin-reports.png` |
+| **Mask Mode + presets** | Eye icons + tap/drag; presets: Starter Core 8–12, GLP Stage 1, Sensory/Meltdown, Clear. **Ghost** vs **Blank** hidden tiles | `media/aac-mvp-mask-mode-eyes.png` |
+| **Snap & Add** | 3-step: type → Mulberry auto or camera photo → TTS emotion / mic record. Fringe only — core never moves | `media/aac-mvp-snap-add.png` |
+| **Script-to-Chunk** | ✂ visual split keeps original; 📁 creates linked custom subfolder of chunk words | GLP bar on Talk |
+| **Motor sandbox** | Live preview: press vs release, dwell, repeat lockout, edge dead-zone padding | `media/aac-mvp-motor-sandbox.png` |
+| **Affirming data** | Partner/Model presses logged as `partner` vs `child`; scripts/chunks/singles; search-miss + unmask-need; regulation by hour. **Pause data logging** on Talk. Local **IEP PDF** 30/90 day (jsPDF, download only) | Admin → Reports |
+| **QR + audio** | Optional short audio in QR when it still fits (else stripped + multi-QR). Photos never in QR | Team sync / QR panel |
+| **Weekly coaching** | Bath / Snack / Playground / Bedtime prompts highlight target words ~10 min for parents | `media/aac-mvp-coaching-bath.png` |
+
 ### Hardware / browser limits (documented in UI)
 
 - **No eye-gaze** hardware or fake calibration.
 - **Web Speech** prosody is device-voice limited (pitch/rate/volume only).
 - **QR camera import** needs Chrome/Edge `BarcodeDetector` + camera permission; otherwise paste QR JSON.
 - **Video on gestalts** needs mic/camera permission; some browsers only store short WebM locally; large data URLs can fill device storage — keep clips short.
-- **QR size**: labels/symbols only (~900 chars/chunk); photos & voice bank stay on-device and are not embedded in QR.
+- **QR size**: ~900 chars/chunk; short audio only when under multi-QR budget (≤8 pages); photos never embedded — use JSON backup for large boards.
+- **IEP PDF** generated fully on-device; Soft Steps does not email or upload it.
+- Dual-corner unlock needs two simultaneous touches (tablet / multi-touch); mouse desktop can still use padlock hold + challenge.
 - No cloud accounts, no upload.
 
 ### Deferred
@@ -109,6 +125,7 @@ Core 4×4 motor-planning slots **never auto-rearrange** on updates, new words, p
 - Real eye-gaze calibration / hardware
 - Local Wi‑Fi / Nearby Share for oversized boards (use multi-QR or JSON file today)
 - Cloud ML personalization of dysarthric speech
+- Server-side IEP delivery / insurance portals
 
 ## Saved branch / PR
 

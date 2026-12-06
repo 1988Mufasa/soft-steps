@@ -17,6 +17,9 @@ import { AacContextBar } from '../../components/AacContextBar'
 import { AacGestaltBar } from '../../components/AacGestaltBar'
 import { AacPhrasesBar } from '../../components/AacPhrasesBar'
 import { AacQrSharePanel } from '../../components/AacQrSharePanel'
+import { AacQuickEditPanel } from '../../components/AacQuickEditPanel'
+import { AacAdminPortal } from '../../components/AacAdminPortal'
+import { AacSnapAddWizard } from '../../components/AacSnapAddWizard'
 import { AacRegulationBoard } from '../../components/AacRegulationBoard'
 import { AacScanController } from '../../components/AacScanController'
 import { AacScriptsPanel } from '../../components/AacScriptsPanel'
@@ -51,6 +54,9 @@ import {
 import type { BodyCheckItem } from '../../data/aacBodyCheck'
 import { wordFormsFor } from '../../data/aacWordForms'
 import { PEER_SOCIAL_PACKS } from '../../data/aacPeerPacks'
+import { applyMaskPreset, type AacMaskPresetId } from '../../data/aacMaskPresets'
+import { activeCoachingWordIds, AAC_COACHING_PROMPTS } from '../../data/aacCoaching'
+import { appendUsageEvent, type AacUsageEvent } from '../../data/aacUsage'
 import {
   PARTNER_ROUTINES,
   prosodyOverrides,
@@ -62,7 +68,7 @@ import {
 } from '../../data/aacTherapist'
 import { useAacTouch } from '../../hooks/useAacTouch'
 import { useApp } from '../../store/AppContext'
-import { isParentSessionValid } from '../../security/parentSession'
+import { isParentSessionValid, openParentSession } from '../../security/parentSession'
 import { AacSetup } from './AacSetup'
 
 /**
@@ -89,6 +95,10 @@ export function TalkAac() {
   const [gpsGate, setGpsGate] = useState(false)
   const [qrShareOpen, setQrShareOpen] = useState(false)
   const [peerPackId, setPeerPackId] = useState<string | null>(null)
+  const [quickEditOpen, setQuickEditOpen] = useState(false)
+  const [adminOpen, setAdminOpen] = useState(false)
+  const [snapAddOpen, setSnapAddOpen] = useState(false)
+  const [quickEditGate, setQuickEditGate] = useState(false)
   const maskPaintRef = useRef(false)
   const paintMaskIfDragging = (btnId: string) => {
     if (!prefs.maskPaintMode || !maskPaintRef.current) return
@@ -118,6 +128,54 @@ export function TalkAac() {
     prefs.partnerRoutineId === 'custom' || !partnerRoutine?.path.length
       ? library.partnerModelPath
       : partnerRoutine.path
+  const coachingWords = useMemo(
+    () => activeCoachingWordIds(prefs.coachingPromptId, prefs.coachingStartedAt),
+    [prefs.coachingPromptId, prefs.coachingStartedAt],
+  )
+
+  const logUsage = (
+    kind: AacUsageEvent['kind'],
+    label: string,
+    buttonId?: string,
+  ) => {
+    if (prefs.pauseDataLogging) return
+    const actor: AacUsageEvent['actor'] =
+      prefs.partnerModelEnabled || prefs.modelMode ? 'partner' : 'child'
+    updateSettings({
+      aacLibrary: {
+        ...library,
+        usageLog: appendUsageEvent(library.usageLog, {
+          kind,
+          actor,
+          label,
+          buttonId,
+        }),
+      },
+    })
+  }
+
+  const startCoaching = (promptId: string) => {
+    patchPrefs({ coachingPromptId: promptId, coachingStartedAt: Date.now() })
+  }
+
+  const applyMask = (id: AacMaskPresetId) => {
+    updateSettings({
+      aacLibrary: {
+        ...library,
+        buttons: applyMaskPreset(library, id),
+      },
+    })
+  }
+
+  const exportBackup = () => {
+    const blob = new Blob([JSON.stringify(library, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `soft-steps-aac-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+  }
 
   const goTop = (next: BoardPage) => setStack(next === 'core' ? ['core'] : ['core', next])
   const goTo = (next: BoardPage) =>
@@ -197,6 +255,24 @@ export function TalkAac() {
       return b.label.toLowerCase().includes(q) || (b.speak ?? '').toLowerCase().includes(q)
     })
   }, [searchText, coreButtons, fringe, library])
+
+  useEffect(() => {
+    const q = searchText.trim()
+    if (q.length < 2 || searchResults.length) return
+    const t = window.setTimeout(() => {
+      logUsage('search-miss', q)
+      // Also note masked matches as unmask needs
+      const maskedHit = library.buttons.find(
+        (b) =>
+          b.masked &&
+          (b.label.toLowerCase().includes(q.toLowerCase()) ||
+            (b.speak ?? '').toLowerCase().includes(q.toLowerCase())),
+      )
+      if (maskedHit) logUsage('unmask-need', maskedHit.label, maskedHit.id)
+    }, 900)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText, searchResults.length])
 
   useEffect(() => {
     if (!locked) return
@@ -286,6 +362,11 @@ export function TalkAac() {
 
     const spoken = (speakOverride || btn.speak || btn.label).trim()
     flashGlow(btn.id, spoken)
+    logUsage(
+      prefs.regulationMode ? 'regulation' : 'single',
+      spoken,
+      btn.id,
+    )
     if (prefs.partnerModelEnabled && partnerPath.length) {
       const path = partnerPath
       if (btn.id === path[partnerStep]) {
@@ -441,6 +522,7 @@ export function TalkAac() {
   }
 
   const speakGestalt = (g: AacGestalt) => {
+    logUsage(g.childChunks?.length ? 'chunk' : 'script', g.speak, g.id)
     speakCalm(g.speak, settings.sensory.soundOn, ttsOpts())
   }
 
@@ -611,7 +693,7 @@ export function TalkAac() {
         prefs.strongTapHighlight ? 'is-strong-highlight' : ''
       } ${prefs.classroomVolumeBoost ? 'is-volume-boost' : ''} ${
         prefs.partnerModelEnabled ? 'is-partner-coaching' : ''
-      } ${prefs.maskPaintMode ? 'is-mask-paint' : ''} context-${prefs.activeBoardContext}`}
+      } ${prefs.maskPaintMode ? 'is-mask-paint' : ''} ${coachingWords.length ? 'is-coaching' : ''} context-${prefs.activeBoardContext}`}
       data-aac-theme={prefs.sensoryTheme}
       style={
         {
@@ -725,6 +807,11 @@ export function TalkAac() {
               >
                 Regulate
               </button>
+              {prefs.pauseDataLogging ? (
+                <span className="aac-top-btn aac-top-chip is-muted" title="Usage logging paused">
+                  Log off
+                </span>
+              ) : null}
               <button
                 type="button"
                 className={`aac-top-btn ${menuOpen ? 'is-active' : ''}`}
@@ -738,6 +825,7 @@ export function TalkAac() {
           ) : null}
           <AacBoardLock
             locked={locked}
+            prefs={prefs}
             onLock={() => setBoardLocked(true)}
             onUnlock={() => setBoardLocked(false)}
           />
@@ -872,11 +960,41 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
+                  if (isParentSessionValid()) setQuickEditOpen(true)
+                  else setQuickEditGate(true)
+                }}
+              >
+                <span aria-hidden="true">⚡</span> Quick-Edit…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  if (isParentSessionValid()) setAdminOpen(true)
+                  else setQuickEditGate(true)
+                }}
+              >
+                <span aria-hidden="true">🛠️</span> Full Admin…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
                   patchPrefs({ maskPaintMode: !prefs.maskPaintMode })
                 }}
               >
-                <span aria-hidden="true">🖌️</span>{' '}
-                {prefs.maskPaintMode ? 'Done masking' : 'Swipe-mask vocabulary'}
+                <span aria-hidden="true">👁️</span>{' '}
+                {prefs.maskPaintMode ? 'Done Mask Mode' : 'Mask Mode (eye / drag)'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => patchPrefs({ pauseDataLogging: !prefs.pauseDataLogging })}
+              >
+                <span aria-hidden="true">📊</span>{' '}
+                {prefs.pauseDataLogging ? 'Resume data logging' : 'Pause data logging'}
               </button>
               <button
                 type="button"
@@ -997,6 +1115,23 @@ export function TalkAac() {
         />
       ) : null}
 
+      {coachingWords.length ? (
+        <p className="aac-coaching-banner" role="status">
+          <strong>
+            Coaching ·{' '}
+            {AAC_COACHING_PROMPTS.find((p) => p.id === prefs.coachingPromptId)?.title || 'Practice'}
+          </strong>
+          {' — '}highlighting target words for parents to model (~10 min).
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => patchPrefs({ coachingPromptId: null, coachingStartedAt: null })}
+          >
+            End
+          </button>
+        </p>
+      ) : null}
+
       {prefs.partnerModelEnabled && partnerRoutine ? (
         <p className="aac-partner-prompt" role="status">
           <strong>
@@ -1031,6 +1166,44 @@ export function TalkAac() {
               },
             })
           }
+          onScriptToChunkFolder={(g, words) => {
+            const folderId = `custom-chunk-${g.id}`
+            const cat = {
+              id: folderId,
+              title: `${g.label} chunks`,
+              emoji: g.emoji || '🧩',
+              order: library.categories.length + 1,
+              source: 'custom' as const,
+            }
+            const buttons = words.map((w, i) => ({
+              id: `${folderId}-${i}`,
+              label: w,
+              speak: w,
+              emoji: '💬',
+              categoryId: folderId,
+              partOfSpeech: 'social' as const,
+              order: i,
+              source: 'custom' as const,
+            }))
+            updateSettings({
+              aacLibrary: {
+                ...library,
+                gestalts: library.gestalts.map((x) =>
+                  x.id === g.id ? { ...x, childChunks: words } : x,
+                ),
+                categories: [
+                  ...library.categories.filter((c) => c.id !== folderId),
+                  cat,
+                ],
+                buttons: [
+                  ...library.buttons.filter((b) => b.categoryId !== folderId),
+                  ...buttons,
+                ],
+              },
+            })
+            logUsage('chunk', g.label, g.id)
+            goTo(`folder:${folderId}`)
+          }}
           onAddChunkToStrip={(label) => {
             const chip: AacButton = {
               id: `chunk-${label}-${Date.now().toString(36)}`,
@@ -1255,13 +1428,34 @@ export function TalkAac() {
                 const blank =
                   (btn.masked && !prefs.maskPaintMode) || (btn.folderTile && !linked)
                 if (blank) {
-                  return btn.masked && !prefs.showMaskedSlots ? null : (
+                  if (btn.masked && !prefs.showMaskedSlots) return null
+                  return (
                     <div
                       key={btn.id}
-                      className="aac-comm-card is-masked-slot"
+                      className={`aac-comm-card is-masked-slot is-masked-${prefs.maskedSlotStyle || 'ghost'}`}
                       style={{ gridRow: (btn.row ?? 0) + 1, gridColumn: (btn.col ?? 0) + 1 }}
                       aria-hidden="true"
-                    />
+                    >
+                      {prefs.maskedSlotStyle === 'ghost' && prefs.maskPaintMode ? (
+                        <button
+                          type="button"
+                          className="aac-mask-eye"
+                          aria-label={`Unmask ${btn.label}`}
+                          onClick={() =>
+                            updateSettings({
+                              aacLibrary: {
+                                ...library,
+                                buttons: library.buttons.map((b) =>
+                                  b.id === btn.id ? { ...b, masked: false } : b,
+                                ),
+                              },
+                            })
+                          }
+                        >
+                          👁️
+                        </button>
+                      ) : null}
+                    </div>
                   )
                 }
                 return (
@@ -1281,9 +1475,23 @@ export function TalkAac() {
                           .slice(partnerStep + 1, partnerStep + 5)
                           .includes(btn.id),
                     )}
+                    coachingHighlight={coachingWords.includes(btn.id)}
                     onMaskSwipe={
                       prefs.maskPaintMode
                         ? () => paintMaskIfDragging(btn.id)
+                        : undefined
+                    }
+                    onToggleMask={
+                      prefs.maskPaintMode
+                        ? () =>
+                            updateSettings({
+                              aacLibrary: {
+                                ...library,
+                                buttons: library.buttons.map((b) =>
+                                  b.id === btn.id ? { ...b, masked: !b.masked } : b,
+                                ),
+                              },
+                            })
                         : undefined
                     }
                     cooldownCalm={cooldownTileId === btn.id}
@@ -1580,12 +1788,91 @@ export function TalkAac() {
         </button>
       ) : null}
 
+      {quickEditOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacQuickEditPanel
+            prefs={prefs}
+            onChange={patchPrefs}
+            onApplyMaskPreset={applyMask}
+            onOpenSnapAdd={() => {
+              setQuickEditOpen(false)
+              setSnapAddOpen(true)
+            }}
+            onOpenAdmin={() => {
+              setQuickEditOpen(false)
+              setAdminOpen(true)
+            }}
+            onStartCoaching={(id) => {
+              startCoaching(id)
+              setQuickEditOpen(false)
+            }}
+            onClose={() => setQuickEditOpen(false)}
+          />
+        </div>
+      ) : null}
+
+      {adminOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacAdminPortal
+            library={library}
+            prefs={prefs}
+            childLabel={activeProfile?.name || 'My kid'}
+            usageLog={library.usageLog || []}
+            onChangePrefs={patchPrefs}
+            onExportBackup={exportBackup}
+            onOpenEditor={() => {
+              setAdminOpen(false)
+              navigate('/talk/edit')
+            }}
+            onStartCoaching={(id) => {
+              startCoaching(id)
+              setAdminOpen(false)
+            }}
+            onClose={() => setAdminOpen(false)}
+          />
+        </div>
+      ) : null}
+
+      {snapAddOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacSnapAddWizard
+            prefs={prefs}
+            soundOn={settings.sensory.soundOn}
+            onClose={() => setSnapAddOpen(false)}
+            onSave={(btn) => {
+              updateSettings({
+                aacLibrary: {
+                  ...library,
+                  buttons: [...library.buttons, { ...btn, source: 'custom', order: btn.order ?? 900 }],
+                },
+              })
+              setSnapAddOpen(false)
+            }}
+          />
+        </div>
+      ) : null}
+
+      {quickEditGate ? (
+        <ParentalGateModal
+          difficulty={prefs.unlockChallengeDifficulty}
+          title="Grown-up Quick-Edit"
+          blurb="Unlock Quick-Edit / Full Admin for this session."
+          onCancel={() => setQuickEditGate(false)}
+          onVerified={() => {
+            openParentSession()
+            setQuickEditGate(false)
+            setQuickEditOpen(true)
+          }}
+        />
+      ) : null}
+
       {qrShareOpen ? (
         <div className="aac-overlay-scrim">
           <AacQrSharePanel
             library={library}
             categories={library.categories}
             buttonsFor={(id) => buttonsForCategory(library, id)}
+            includeAudio={prefs.includeAudioInQr}
             onClose={() => setQrShareOpen(false)}
             onImport={(transfer) => {
               const id = transfer.folder.id.startsWith('custom')
@@ -1844,9 +2131,11 @@ function AacWordButton({
   scanHighlight,
   partnerHighlight,
   partnerUpcoming,
+  coachingHighlight,
   cooldownCalm,
   badge,
   onMaskSwipe,
+  onToggleMask,
 }: {
   btn: AacButton
   prefs: AacPrefs
@@ -1858,11 +2147,13 @@ function AacWordButton({
   scanHighlight?: boolean
   partnerHighlight?: boolean
   partnerUpcoming?: boolean
+  coachingHighlight?: boolean
   /** Same-tile repeat cooldown — suppress bounce while cooling down. */
   cooldownCalm?: boolean
   /** Small arrow badge — this tile also opens another board page. */
   badge?: boolean
   onMaskSwipe?: () => void
+  onToggleMask?: () => void
 }) {
   const visual = resolveAacVisual(btn, prefs.displayMode)
   const forms = btn.forms?.length ? btn.forms : wordFormsFor(btn.id, btn.label)
@@ -1908,9 +2199,11 @@ function AacWordButton({
         scanHighlight ? 'is-scan-highlight' : ''
       } ${partnerHighlight ? 'is-partner-path' : ''} ${
         partnerUpcoming ? 'is-partner-upcoming' : ''
-      } ${cooldownCalm ? 'is-cooldown-calm' : ''} ${
-        btn.folderTile ? 'is-folder-tile' : ''
-      } ${btn.masked ? 'is-masked-dim' : ''}`}
+      } ${coachingHighlight ? 'is-coaching-target' : ''} ${
+        cooldownCalm ? 'is-cooldown-calm' : ''
+      } ${btn.folderTile ? 'is-folder-tile' : ''} ${
+        btn.masked ? 'is-masked-dim' : ''
+      }`}
       role="listitem"
       style={style}
       aria-label={btn.speak || btn.label}
@@ -1927,6 +2220,20 @@ function AacWordButton({
         <span className="aac-tile-badge" aria-hidden="true">
           →
         </span>
+      ) : null}
+      {prefs.maskPaintMode && onToggleMask ? (
+        <button
+          type="button"
+          className="aac-mask-eye"
+          aria-label={btn.masked ? `Unmask ${btn.label}` : `Mask ${btn.label}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleMask()
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {btn.masked ? '👁️‍🗨️' : '👁️'}
+        </button>
       ) : null}
       {prefs.showLabels || prefs.audioLabels ? (
         <span className="aac-comm-label">{btn.label}</span>

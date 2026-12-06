@@ -231,6 +231,23 @@ export type AacPrefs = {
   maskPaintMode: boolean
   /** Show peer-social Topics packs (playground / gaming / reactions) */
   peerPacksEnabled: boolean
+  /** Ghost outline vs blank cell for masked core tiles */
+  maskedSlotStyle: 'ghost' | 'blank'
+  /** Pause affirming usage logging on Talk */
+  pauseDataLogging: boolean
+  /** Kid-safe unlock hold duration */
+  unlockHoldMs: 3000 | 5000 | 8000
+  /** Require two opposite corner holds after padlock */
+  unlockRequireCorners: boolean
+  /** Require math/spelled challenge after hold path */
+  unlockRequireChallenge: boolean
+  unlockChallengeDifficulty: 'easy' | 'medium' | 'hard'
+  /** Include short audio clips in QR when payload still fits */
+  includeAudioInQr: boolean
+  /** Active SLP weekly coaching prompt id */
+  coachingPromptId: string | null
+  /** When coaching highlight started (epoch ms) */
+  coachingStartedAt: number | null
   /** Bumped when the default Talk page layout changes (one-time prefs migration). */
   layoutVersion: number
 }
@@ -320,6 +337,8 @@ export type AacLibrary = {
   lastPartnerUtterance: string
   /** Grown-up saved places with lat/lng radii for local GPS matching */
   favoritePlaces: import('./aacTherapist').AacFavoritePlace[]
+  /** Affirming local usage log (pause anytime) */
+  usageLog: import('./aacUsage').AacUsageEvent[]
 }
 
 /** Fitzgerald Key fills — yellow pronouns, green verbs, orange nouns/descriptors, white social, pink lists. */
@@ -496,6 +515,15 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   symbolTextBalance: 0.35,
   maskPaintMode: false,
   peerPacksEnabled: true,
+  maskedSlotStyle: 'ghost',
+  pauseDataLogging: false,
+  unlockHoldMs: 5000,
+  unlockRequireCorners: true,
+  unlockRequireChallenge: true,
+  unlockChallengeDifficulty: 'hard',
+  includeAudioInQr: true,
+  coachingPromptId: null,
+  coachingStartedAt: null,
   layoutVersion: 2,
 }
 
@@ -754,6 +782,7 @@ export function createDefaultAacLibrary(): AacLibrary {
     speechMap: [],
     lastPartnerUtterance: '',
     favoritePlaces: [],
+    usageLog: [],
   }
 }
 
@@ -897,6 +926,21 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   }
   if (typeof merged.maskPaintMode !== 'boolean') merged.maskPaintMode = false
   if (typeof merged.peerPacksEnabled !== 'boolean') merged.peerPacksEnabled = true
+  if (merged.maskedSlotStyle !== 'blank') merged.maskedSlotStyle = 'ghost'
+  if (typeof merged.pauseDataLogging !== 'boolean') merged.pauseDataLogging = false
+  if (![3000, 5000, 8000].includes(merged.unlockHoldMs as number)) merged.unlockHoldMs = 5000
+  if (typeof merged.unlockRequireCorners !== 'boolean') merged.unlockRequireCorners = true
+  if (typeof merged.unlockRequireChallenge !== 'boolean') merged.unlockRequireChallenge = true
+  if (!['easy', 'medium', 'hard'].includes(merged.unlockChallengeDifficulty as string)) {
+    merged.unlockChallengeDifficulty = 'hard'
+  }
+  if (typeof merged.includeAudioInQr !== 'boolean') merged.includeAudioInQr = true
+  if (merged.coachingPromptId != null && typeof merged.coachingPromptId !== 'string') {
+    merged.coachingPromptId = null
+  }
+  if (merged.coachingStartedAt != null && typeof merged.coachingStartedAt !== 'number') {
+    merged.coachingStartedAt = null
+  }
   if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
     // One-time move to the fixed 4 x 4 Core Words page; stage is kept if a grown-up already set it.
     const neverConfigured = !saved?.setupComplete
@@ -1035,6 +1079,9 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
     recentPhrases: Array.isArray(saved.recentPhrases) ? saved.recentPhrases : baseExtras.recentPhrases,
     customScripts: Array.isArray(saved.customScripts) ? saved.customScripts : baseExtras.customScripts,
     sessionNotes: Array.isArray(saved.sessionNotes) ? saved.sessionNotes : baseExtras.sessionNotes,
+    usageLog: Array.isArray((saved as AacLibrary).usageLog)
+      ? ((saved as AacLibrary).usageLog as import('./aacUsage').AacUsageEvent[])
+      : baseExtras.usageLog,
     partnerModelPath: Array.isArray(saved.partnerModelPath)
       ? saved.partnerModelPath.filter((x): x is string => typeof x === 'string')
       : baseExtras.partnerModelPath,
