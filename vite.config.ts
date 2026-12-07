@@ -10,7 +10,7 @@ function securityHeaders(): Plugin {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
     res.setHeader(
       'Permissions-Policy',
-      'camera=(self), microphone=(self), geolocation=(), payment=()',
+      'camera=(self), microphone=(self), geolocation=(self), payment=()',
     )
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
     next()
@@ -37,13 +37,15 @@ export default defineConfig({
         name: 'Soft Steps',
         short_name: 'Soft Steps',
         description:
-          'Calm autism-friendly learning: ABCs, signs, foods, routines, AAC Talk, and social stories — 100% offline after install.',
+          'Autism AAC communication device for ages 3–12 — Talk board, Mulberry symbols, First–Then, and calm supports. 100% offline after install.',
         theme_color: '#3661B0',
-        background_color: '#F7F7F2',
+        background_color: '#F5F6F8',
         display: 'standalone',
+        display_override: ['standalone', 'fullscreen', 'minimal-ui'],
         orientation: 'any',
         start_url: '/',
         scope: '/',
+        id: '/',
         lang: 'en',
         categories: ['education', 'kids', 'lifestyle'],
         icons: [
@@ -68,17 +70,19 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Precache app shell + fonts so calm / First-Then / AAC stay offline after install
-        globPatterns: ['**/*.{js,css,html,ico,svg,png,woff2,woff,webmanifest}'],
+        // Precache app shell + fonts. Mulberry SVGs (~3.4k) are runtime-cached on use
+        // so the service worker install stays lean; Capacitor ships the full set offline.
+        globPatterns: ['**/*.{js,css,html,ico,png,woff2,woff,webmanifest}', 'symbols/*.{json,txt,csv}'],
+        globIgnores: ['**/symbols/mulberry/**'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/.*/i,
+            urlPattern: /\/symbols\/mulberry\/.*\.svg$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'cdn-cache',
-              expiration: { maxEntries: 48, maxAgeSeconds: 60 * 60 * 24 * 60 },
+              cacheName: 'mulberry-symbols',
+              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },
           {
@@ -93,10 +97,24 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        enabled: true,
+        enabled: false,
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // Keep Talk shell lean — heavy grown-up tools load on demand.
+          groups: [
+            { name: 'jspdf', test: /node_modules\/jspdf/ },
+            { name: 'qrcode', test: /node_modules\/qrcode/ },
+            { name: 'html2canvas', test: /node_modules\/html2canvas/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     host: '127.0.0.1',
     port: 5173,

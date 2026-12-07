@@ -91,14 +91,63 @@ export function ensureVoicesLoaded(): Promise<VoiceOption[]> {
   })
 }
 
-export function resolveVoice(): SpeechSynthesisVoice | null {
+export type VoiceAgeBand = 'young' | 'child' | 'teen'
+
+/** Best-effort age-band pick — true “aging” needs OS voice packs Soft Steps cannot install. */
+export function pickVoiceForBand(
+  band: VoiceAgeBand,
+  langPrefix = 'en',
+): SpeechSynthesisVoice | null {
+  if (!('speechSynthesis' in window)) return null
+  const voices = window.speechSynthesis.getVoices()
+  if (!voices.length) return null
+  const lang = langPrefix.toLowerCase().slice(0, 2)
+  const scored = voices
+    .map((v) => {
+      const name = `${v.name} ${v.lang}`.toLowerCase()
+      let score = 0
+      if (v.lang.toLowerCase().startsWith(lang)) score += 40
+      if (band === 'young' && /child|kid|junior|girl/.test(name)) score += 50
+      if (band === 'child' && /child|kid|junior|samantha|karen|zoe|ava/.test(name)) score += 40
+      if (band === 'teen' && /teen|young|neural|natural|premium|aria|jenny/.test(name)) score += 45
+      if (band === 'teen' && /child|kid|junior/.test(name)) score -= 20
+      if (/premium|enhanced|neural|natural/.test(name)) score += 20
+      return { v, score }
+    })
+    .sort((a, b) => b.score - a.score)
+  return scored[0]?.v ?? voices[0]
+}
+
+export function resolveVoice(
+  langHint?: string,
+  voiceURIOverride?: string,
+): SpeechSynthesisVoice | null {
   if (!('speechSynthesis' in window)) return null
   const voices = window.speechSynthesis.getVoices()
   if (!voices.length) return null
 
+  if (voiceURIOverride) {
+    const hit = voices.find((v) => v.voiceURI === voiceURIOverride)
+    if (hit) return hit
+  }
+
   if (prefs.voiceURI) {
     const chosen = voices.find((v) => v.voiceURI === prefs.voiceURI)
-    if (chosen) return chosen
+    if (chosen) {
+      if (!langHint || chosen.lang.toLowerCase().startsWith(langHint.slice(0, 2).toLowerCase())) {
+        return chosen
+      }
+    }
+  }
+
+  if (langHint) {
+    const prefix = langHint.slice(0, 2).toLowerCase()
+    const ranked = listSpeechVoices().filter((o) => o.lang.toLowerCase().startsWith(prefix))
+    if (ranked[0]) {
+      return voices.find((v) => v.voiceURI === ranked[0].uri) || null
+    }
+    const any = voices.find((v) => v.lang.toLowerCase().startsWith(prefix))
+    if (any) return any
   }
 
   const ranked = listSpeechVoices()

@@ -1,28 +1,38 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { AdultUnlockGate } from './AdultUnlockGate'
-
-const HOLD_MS = 4000
-const CIRCUMFERENCE = 2 * Math.PI * 18
+import { ParentalGateModal } from './ParentalGateModal'
+import type { AacPrefs } from '../data/aacPresets'
 
 type Props = {
   locked: boolean
+  prefs: Pick<
+    AacPrefs,
+    | 'unlockHoldMs'
+    | 'unlockRequireCorners'
+    | 'unlockRequireChallenge'
+    | 'unlockChallengeDifficulty'
+  >
   onLock: () => void
   onUnlock: () => void
 }
 
 /**
- * Adult Communication Lock padlock.
- * - Unlocked: tap → lock immediately (hides Home / Edit).
- * - Locked: tap alone does nothing; hold 4s (progress ring) then AdultUnlockGate
- *   (PIN or spelled numbers) before unlocking.
+ * Adult Communication Lock.
+ * - Unlocked: tap → lock immediately.
+ * - Locked: adjustable hold (padlock and/or two opposite corners) then optional hard challenge.
  */
-export function AacBoardLock({ locked, onLock, onUnlock }: Props) {
+export function AacBoardLock({ locked, prefs, onLock, onUnlock }: Props) {
+  const holdMs = prefs.unlockHoldMs || 5000
   const [progress, setProgress] = useState(0)
   const [holding, setHolding] = useState(false)
   const [showGate, setShowGate] = useState(false)
+  const [cornerMode, setCornerMode] = useState(false)
+  const [corners, setCorners] = useState({ a: false, b: false })
+  const cornersRef = useRef({ a: false, b: false })
   const startRef = useRef(0)
   const rafRef = useRef<number | null>(null)
   const doneRef = useRef(false)
+  const cornerStart = useRef(0)
+  const cornerRaf = useRef<number | null>(null)
 
   const clearHold = () => {
     if (rafRef.current != null) cancelAnimationFrame(rafRef.current)
@@ -33,15 +43,27 @@ export function AacBoardLock({ locked, onLock, onUnlock }: Props) {
     setProgress(0)
   }
 
+  const finishHoldPath = () => {
+    if (prefs.unlockRequireChallenge) {
+      setShowGate(true)
+    } else {
+      onUnlock()
+    }
+  }
+
   const tick = () => {
     const elapsed = Date.now() - startRef.current
-    const p = Math.min(1, elapsed / HOLD_MS)
+    const p = Math.min(1, elapsed / holdMs)
     setProgress(p)
     if (p >= 1 && !doneRef.current) {
       doneRef.current = true
       clearHold()
-      // Hold alone is not enough — open adult verification
-      setShowGate(true)
+      if (prefs.unlockRequireCorners) {
+        setCornerMode(true)
+        setCorners({ a: false, b: false })
+        return
+      }
+      finishHoldPath()
       return
     }
     rafRef.current = requestAnimationFrame(tick)
@@ -54,7 +76,7 @@ export function AacBoardLock({ locked, onLock, onUnlock }: Props) {
       onLock()
       return
     }
-    // Locked: short taps do nothing — require a steady hold
+    // Padlock hold first; optional dual-corner + challenge follow via finishHoldPath.
     doneRef.current = false
     startRef.current = Date.now()
     setHolding(true)
@@ -71,6 +93,47 @@ export function AacBoardLock({ locked, onLock, onUnlock }: Props) {
     if (locked) clearHold()
   }
 
+  const clearCorner = () => {
+    if (cornerRaf.current != null) cancelAnimationFrame(cornerRaf.current)
+    cornerRaf.current = null
+    cornerStart.current = 0
+    setProgress(0)
+  }
+
+  const cornerTick = () => {
+    if (!cornersRef.current.a || !cornersRef.current.b) {
+      clearCorner()
+      return
+    }
+    if (!cornerStart.current) cornerStart.current = Date.now()
+    const p = Math.min(1, (Date.now() - cornerStart.current) / holdMs)
+    setProgress(p)
+    if (p >= 1) {
+      clearCorner()
+      setCornerMode(false)
+      setCorners({ a: false, b: false })
+      cornersRef.current = { a: false, b: false }
+      finishHoldPath()
+      return
+    }
+    cornerRaf.current = requestAnimationFrame(cornerTick)
+  }
+
+  const setCorner = (key: 'a' | 'b', down: boolean) => {
+    const next = { ...cornersRef.current, [key]: down }
+    cornersRef.current = next
+    setCorners(next)
+    if (next.a && next.b) {
+      if (cornerRaf.current == null) {
+        cornerStart.current = Date.now()
+        cornerRaf.current = requestAnimationFrame(cornerTick)
+      }
+    } else {
+      clearCorner()
+    }
+  }
+
+  const CIRCUMFERENCE = 2 * Math.PI * 18
   const dashOffset = CIRCUMFERENCE * (1 - progress)
 
   return (
@@ -86,10 +149,12 @@ export function AacBoardLock({ locked, onLock, onUnlock }: Props) {
           aria-pressed={locked}
           aria-label={
             locked
-              ? 'Adult Communication Lock on. Hold padlock 4 seconds, then verify PIN to unlock'
+              ? `Adult Communication Lock on. Hold padlock ${Math.round(holdMs / 1000)} seconds${
+                  prefs.unlockRequireCorners ? ', then two corners' : ''
+                }${prefs.unlockRequireChallenge ? ', then verify' : ''} to unlock`
               : 'Adult Communication Lock — hide Home and Edit'
           }
-          title={locked ? 'Hold 4s, then verify' : 'Lock board'}
+          title={locked ? `Hold ${Math.round(holdMs / 1000)}s` : 'Lock board'}
         >
           <svg className="aac-lock-ring" viewBox="0 0 44 44" aria-hidden="true">
             <circle className="aac-lock-track" cx="22" cy="22" r="18" />
@@ -119,8 +184,57 @@ export function AacBoardLock({ locked, onLock, onUnlock }: Props) {
         )}
       </div>
 
+      {cornerMode ? (
+        <div className="aac-corner-unlock" role="dialog" aria-label="Hold two corners to unlock">
+          <p>
+            Hold both opposite corners for {Math.round(holdMs / 1000)}s
+            {prefs.unlockRequireChallenge ? ', then answer the grown-up check' : ''}.
+          </p>
+          <button
+            type="button"
+            className={`aac-corner-target is-tl ${corners.a ? 'is-down' : ''}`}
+            onPointerDown={(e) => {
+              e.preventDefault()
+              setCorner('a', true)
+            }}
+            onPointerUp={() => setCorner('a', false)}
+            onPointerCancel={() => setCorner('a', false)}
+            onPointerLeave={() => setCorner('a', false)}
+            aria-label="Top-left unlock corner"
+          />
+          <button
+            type="button"
+            className={`aac-corner-target is-br ${corners.b ? 'is-down' : ''}`}
+            onPointerDown={(e) => {
+              e.preventDefault()
+              setCorner('b', true)
+            }}
+            onPointerUp={() => setCorner('b', false)}
+            onPointerCancel={() => setCorner('b', false)}
+            onPointerLeave={() => setCorner('b', false)}
+            aria-label="Bottom-right unlock corner"
+          />
+          <div className="aac-corner-progress" aria-hidden="true">
+            <div style={{ width: `${Math.round(progress * 100)}%` }} />
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              clearCorner()
+              setCornerMode(false)
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      ) : null}
+
       {showGate ? (
-        <AdultUnlockGate
+        <ParentalGateModal
+          difficulty={prefs.unlockChallengeDifficulty}
+          title="Grown-up unlock"
+          blurb="Kid-safe gate — answer to unlock Soft Steps admin tools."
           onVerified={() => {
             setShowGate(false)
             onUnlock()

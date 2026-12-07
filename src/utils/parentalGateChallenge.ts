@@ -1,6 +1,7 @@
 /**
  * Randomized adult challenges for Kids Category / Families parental gates.
  * Fresh challenge each open; wrong answers request a new one.
+ * Difficulty adjustable so bright kids cannot casually bypass.
  */
 
 export type ParentalChallenge = {
@@ -10,6 +11,8 @@ export type ParentalChallenge = {
   answer: string
   kind: 'words' | 'math'
 }
+
+export type ParentalChallengeDifficulty = 'easy' | 'medium' | 'hard'
 
 const ONES = [
   'Zero',
@@ -51,8 +54,29 @@ export function spellNumber(n: number): string {
   return one === 0 ? TENS[ten] : `${TENS[ten]}-${ONES[one]}`
 }
 
-function makeWordsChallenge(): ParentalChallenge {
-  // Mix of two-digit + single-digit so kids can’t mash one digit
+function makeWordsChallenge(difficulty: ParentalChallengeDifficulty): ParentalChallenge {
+  if (difficulty === 'easy') {
+    const a = randInt(2, 9)
+    const b = randInt(10, 19)
+    const nums = [a, b]
+    return {
+      kind: 'words',
+      prompt: `Enter the numbers: ${nums.map(spellNumber).join(', ')}`,
+      answer: nums.map(String).join(''),
+    }
+  }
+  if (difficulty === 'hard') {
+    const a = randInt(20, 59)
+    const b = randInt(20, 59)
+    const c = randInt(10, 39)
+    const d = randInt(3, 9)
+    const nums = [a, b, c, d]
+    return {
+      kind: 'words',
+      prompt: `Enter the numbers: ${nums.map(spellNumber).join(', ')}`,
+      answer: nums.map(String).join(''),
+    }
+  }
   const a = randInt(10, 29)
   const b = randInt(10, 39)
   const c = randInt(2, 9)
@@ -64,26 +88,40 @@ function makeWordsChallenge(): ParentalChallenge {
   }
 }
 
-function makeMathChallenge(): ParentalChallenge {
+function makeMathChallenge(difficulty: ParentalChallengeDifficulty): ParentalChallenge {
+  if (difficulty === 'easy') {
+    const a = randInt(3, 12)
+    const b = randInt(2, 9)
+    return { kind: 'math', prompt: `${a} + ${b} = ?`, answer: String(a + b) }
+  }
+  if (difficulty === 'hard') {
+    if (Math.random() < 0.5) {
+      const a = randInt(14, 39)
+      const b = randInt(11, 28)
+      const c = randInt(2, 9)
+      return {
+        kind: 'math',
+        prompt: `${a} + ${b} − ${c} = ?`,
+        answer: String(a + b - c),
+      }
+    }
+    const a = randInt(7, 14)
+    const b = randInt(6, 12)
+    return { kind: 'math', prompt: `${a} × ${b} = ?`, answer: String(a * b) }
+  }
   if (Math.random() < 0.55) {
     const a = randInt(11, 24)
     const b = randInt(4, 15)
-    return {
-      kind: 'math',
-      prompt: `${a} + ${b} = ?`,
-      answer: String(a + b),
-    }
+    return { kind: 'math', prompt: `${a} + ${b} = ?`, answer: String(a + b) }
   }
   const a = randInt(3, 9)
   const b = randInt(3, 9)
-  return {
-    kind: 'math',
-    prompt: `${a} × ${b} = ?`,
-    answer: String(a * b),
-  }
+  return { kind: 'math', prompt: `${a} × ${b} = ?`, answer: String(a * b) }
 }
 
 /** New randomized challenge — call on every open and every failed attempt. */
-export function createParentalChallenge(): ParentalChallenge {
-  return Math.random() < 0.5 ? makeWordsChallenge() : makeMathChallenge()
+export function createParentalChallenge(
+  difficulty: ParentalChallengeDifficulty = 'medium',
+): ParentalChallenge {
+  return Math.random() < 0.5 ? makeWordsChallenge(difficulty) : makeMathChallenge(difficulty)
 }

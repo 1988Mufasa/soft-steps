@@ -70,6 +70,10 @@ export type SpeakOverrides = {
   volume?: number
   /** Skip soft-audio quieting (noisy classroom AAC) */
   forceFullVolume?: boolean
+  /** BCP-47 hint for bilingual TTS (en / es) — OS voice packs limit quality */
+  lang?: string
+  /** Prefer a specific system voiceURI for this utterance */
+  voiceURI?: string
 }
 
 /**
@@ -86,7 +90,8 @@ export function speakText(text: string, soundOn: boolean, overrides?: SpeakOverr
     const prosody = styleToProsody(prefs.style)
     const { softAudio } = getAudioSensory()
     const u = new SpeechSynthesisUtterance(text)
-    const voice = resolveVoice()
+    if (overrides?.lang) u.lang = overrides.lang
+    const voice = resolveVoice(overrides?.lang, overrides?.voiceURI)
     if (voice) u.voice = voice
     const pitch = overrides?.pitch ?? prosody.pitch
     const rate = overrides?.rate ?? prosody.rate
@@ -111,6 +116,55 @@ export function speakText(text: string, soundOn: boolean, overrides?: SpeakOverr
   } catch {
     /* ignore */
   }
+}
+
+export type PhonicsProgress = {
+  word: string
+  letters: string[]
+  /** -1 = whole word; otherwise index being highlighted */
+  index: number
+  phase: 'letter' | 'word' | 'done'
+}
+
+/** Speak letters then the whole word (literacy bridge). OS letter names vary by voice. */
+export function speakPhonics(
+  word: string,
+  soundOn: boolean,
+  overrides?: SpeakOverrides,
+  onProgress?: (p: PhonicsProgress) => void,
+) {
+  if (!soundOn || !word.trim()) return
+  const display = word.trim()
+  const letters = display
+    .toLowerCase()
+    .replace(/[^a-záéíóúüñ]/gi, '')
+    .split('')
+  if (!letters.length) {
+    onProgress?.({ word: display, letters: [], index: -1, phase: 'word' })
+    speakText(display, soundOn, overrides)
+    window.setTimeout(
+      () => onProgress?.({ word: display, letters: [], index: -1, phase: 'done' }),
+      600,
+    )
+    return
+  }
+  const slow = { ...overrides, rate: Math.min(overrides?.rate ?? 0.85, 0.78) }
+  const stepMs = 220
+  letters.forEach((letter, i) => {
+    window.setTimeout(() => {
+      onProgress?.({ word: display, letters, index: i, phase: 'letter' })
+      speakText(letter, soundOn, slow)
+    }, i * stepMs)
+  })
+  const wordAt = letters.length * stepMs + 80
+  window.setTimeout(() => {
+    onProgress?.({ word: display, letters, index: -1, phase: 'word' })
+    speakText(display, soundOn, overrides)
+  }, wordAt)
+  window.setTimeout(
+    () => onProgress?.({ word: display, letters, index: -1, phase: 'done' }),
+    wordAt + 700,
+  )
 }
 
 /** Preview helper for Parent tools — always speaks a short sample. */

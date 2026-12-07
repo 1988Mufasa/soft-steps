@@ -66,5 +66,11 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Soft Steps uses the camera for Snap &amp; Add symbols and QR board sharing on this device only.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Soft Steps uses the microphone to record personal word voices and short gestalt clips stored on this device.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Soft Steps can optionally use on-device location to suggest Home/School place chips. Location is never uploaded.</string>
 </dict>
 </plist>

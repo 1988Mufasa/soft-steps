@@ -1,55 +1,291 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   speakAacButton,
-  speakAacSentence,
   speakAboutMe,
   speakAttention,
 } from '../../audio/aacSpeech'
-import { speakText as speakCalm } from '../../audio/calmAudio'
+import {
+  speakPhonics,
+  speakText as speakCalm,
+  type PhonicsProgress,
+} from '../../audio/calmAudio'
+import { pickVoiceForBand } from '../../audio/voices'
+import { AacBigGridOverlay } from '../../components/AacBigGridOverlay'
 import { AacBoardLock } from '../../components/AacBoardLock'
 import { AacBodyCheck } from '../../components/AacBodyCheck'
+import { AacDeviceStatus } from '../../components/AacDeviceStatus'
 import { AacFirstThenBar } from '../../components/AacFirstThenBar'
+import { AacAccessPanel } from '../../components/AacAccessPanel'
+import { AacContextBar } from '../../components/AacContextBar'
+import { AacGestaltBar } from '../../components/AacGestaltBar'
+import { AacPhrasesBar } from '../../components/AacPhrasesBar'
+import { AacQrSharePanel } from '../../components/AacQrSharePanel'
+import { AacQuickEditPanel } from '../../components/AacQuickEditPanel'
+import { AacSnapAddWizard } from '../../components/AacSnapAddWizard'
+
+const AacAdminPortal = lazy(() =>
+  import('../../components/AacAdminPortal').then((m) => ({ default: m.AacAdminPortal })),
+)
+import { AacFloorHoldBar } from '../../components/AacFloorHoldBar'
+import { AacVsdPanel } from '../../components/AacVsdPanel'
+import { AacRegulationBoard } from '../../components/AacRegulationBoard'
+import { AacScanController } from '../../components/AacScanController'
+import { AacScriptsPanel } from '../../components/AacScriptsPanel'
+import { AacSpeechMapPanel } from '../../components/AacSpeechMapPanel'
 import { AacWordFormsPopover } from '../../components/AacWordFormsPopover'
+import { ParentalGateModal } from '../../components/ParentalGateModal'
+import {
+  phraseFromButtons,
+  QUICKFIRES,
+  uid,
+  type AacSavedPhrase,
+  type AacScriptLine,
+} from '../../data/aacExtras'
 import {
   AAC_BOARD_CONTEXTS,
-  FITZGERALD_COLORS,
   buttonsForCategory,
   coreButtonsInViewport,
+  fitzgeraldTileStyle,
   fringeCategories,
   gridColumns,
   gridRows,
-  layoutMeta,
   resolveAacVisual,
   type AacBoardContextId,
+  type AacBoardTarget,
   type AacButton,
+  type AacCategory,
   type AacPrefs,
   type AacQuickTalkWord,
+  type AacSensoryTheme,
 } from '../../data/aacPresets'
 import type { BodyCheckItem } from '../../data/aacBodyCheck'
 import { wordFormsFor } from '../../data/aacWordForms'
+import { PEER_SOCIAL_PACKS } from '../../data/aacPeerPacks'
+import { applyMaskPreset, type AacMaskPresetId } from '../../data/aacMaskPresets'
+import {
+  resolveAacLabel,
+  type AacBoardLang,
+} from '../../data/aacI18n'
+import { AAC_REACTIONS, playReaction } from '../../data/aacReactions'
+import { activeCoachingWordIds, AAC_COACHING_PROMPTS } from '../../data/aacCoaching'
+import { appendUsageEvent, type AacUsageEvent } from '../../data/aacUsage'
+import {
+  PARTNER_ROUTINES,
+  prosodyOverrides,
+  uidTherapist,
+  type AacContextSuggestion,
+  type AacGestalt,
+  type AacProsodyMood,
+  type AacSpeechMapEntry,
+} from '../../data/aacTherapist'
 import { useAacTouch } from '../../hooks/useAacTouch'
 import { useApp } from '../../store/AppContext'
-import { isParentSessionValid } from '../../security/parentSession'
+import { isParentSessionValid, openParentSession } from '../../security/parentSession'
 import { AacSetup } from './AacSetup'
 
 /**
- * Age-adaptive AAC communicator — fixed slots, mask/unmask, model mode,
- * word-forms hold, attention bell, body check, Home/School contexts.
+ * Soft Steps primary interface — AAC communication board for autistic / non-verbal kids.
+ * Topics stay communication & regulation only (no learning games).
  */
 export function TalkAac() {
   const navigate = useNavigate()
-  const { settings, updateSettings } = useApp()
+  const { settings, updateSettings, activeProfile } = useApp()
   const library = settings.aacLibrary
   const prefs = library.prefs
   const locked = prefs.boardLocked
   const fringe = useMemo(() => fringeCategories(library), [library])
   const coreButtons = useMemo(() => coreButtonsInViewport(library), [library])
 
-  const [folderId, setFolderId] = useState<string | null>(null)
+  const [stack, setStack] = useState<BoardPage[]>(['core'])
+  const page = stack[stack.length - 1]
+  const folderId = page.startsWith('folder:') ? page.slice('folder:'.length) : null
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [searchText, setSearchText] = useState('')
+  const [speechMapOpen, setSpeechMapOpen] = useState(false)
+  const [accessOpen, setAccessOpen] = useState(false)
+  const [partnerGate, setPartnerGate] = useState<'enter' | 'exit' | null>(null)
+  const [gpsGate, setGpsGate] = useState(false)
+  const [qrShareOpen, setQrShareOpen] = useState(false)
+  const [peerPackId, setPeerPackId] = useState<string | null>(null)
+  const [quickEditOpen, setQuickEditOpen] = useState(false)
+  const [adminOpen, setAdminOpen] = useState(false)
+  const [snapAddOpen, setSnapAddOpen] = useState(false)
+  const [quickEditGate, setQuickEditGate] = useState(false)
+  const [gateTarget, setGateTarget] = useState<'quick' | 'admin'>('quick')
+  const [grownUpToolGate, setGrownUpToolGate] = useState<
+    null | 'mask' | 'qr' | 'access' | 'speech' | 'logging' | 'clear-masks'
+  >(null)
+  const [vsdOpen, setVsdOpen] = useState(false)
+  const [fatigueActive, setFatigueActive] = useState(false)
+  const [phonicsHl, setPhonicsHl] = useState<PhonicsProgress | null>(null)
+  const missBurst = useRef<{ at: number; n: number }>({ at: 0, n: 0 })
+  const maskPaintRef = useRef(false)
+  const paintMaskIfDragging = (btnId: string) => {
+    if (!prefs.maskPaintMode || !maskPaintRef.current) return
+    const btn = library.buttons.find((b) => b.id === btnId)
+    if (!btn || btn.masked) return
+    updateSettings({
+      aacLibrary: {
+        ...library,
+        buttons: library.buttons.map((b) =>
+          b.id === btnId ? { ...b, masked: true } : b,
+        ),
+      },
+    })
+  }
+
+  const fatigueOn =
+    prefs.fatigueAssistManual === true ||
+    (prefs.fatigueAssistManual == null && prefs.fatigueAssistAuto && fatigueActive)
+  const effectivePrefs: AacPrefs = fatigueOn
+    ? {
+        ...prefs,
+        // Widen targets + soft edge pad — never rearrange slots; never enable dwell from off.
+        edgeDeadZonePx: Math.max(prefs.edgeDeadZonePx, 24) as AacPrefs['edgeDeadZonePx'],
+        dwellMs: (prefs.dwellMs > 0 ? Math.max(prefs.dwellMs, 500) : 0) as AacPrefs['dwellMs'],
+        touchDelayMs: (prefs.touchDelayMs === 0 ? 200 : prefs.touchDelayMs) as AacPrefs['touchDelayMs'],
+        largeButtons: true,
+      }
+    : prefs
+
+  const boardLang: AacBoardLang = prefs.boardLang === 'es' ? 'es' : 'en'
+  const ttsLang = boardLang === 'es' ? 'es-ES' : 'en-US'
+  const ageVoice = () => pickVoiceForBand(prefs.voiceAgeBand, boardLang)?.voiceURI
+
+  const ttsOpts = (opts?: { babble?: boolean; full?: boolean }) => {
+    const mood = prosodyOverrides(prefs.prosodyMood ?? 'neutral', prefs.speechPitch, prefs.speechRate)
+    const babble = Boolean(opts?.babble ?? prefs.babbleMode) && !opts?.full
+    return {
+      pitch: mood.pitch,
+      rate: mood.rate,
+      forceFullVolume: Boolean(opts?.full) || prefs.classroomVolumeBoost,
+      volume:
+        opts?.full || prefs.classroomVolumeBoost
+          ? 1
+          : babble
+            ? Math.min(0.35, mood.volume)
+            : mood.volume,
+      lang: ttsLang,
+      voiceURI: ageVoice(),
+    }
+  }
+
+  const speakBoard = (
+    text: string,
+    opts?: { babble?: boolean; full?: boolean; phonics?: boolean },
+  ) => {
+    if (
+      opts?.phonics ||
+      (prefs.phonicsEnabled && !opts?.full && text.trim().split(/\s+/).length === 1)
+    ) {
+      speakPhonics(text, settings.sensory.soundOn, ttsOpts(opts), (p) => {
+        if (p.phase === 'done') setPhonicsHl(null)
+        else setPhonicsHl(p)
+      })
+      return
+    }
+    setPhonicsHl(null)
+    speakCalm(text, settings.sensory.soundOn, ttsOpts(opts))
+  }
+
+  const noteMiss = () => {
+    if (!prefs.fatigueAssistAuto || prefs.fatigueAssistManual === false) return
+    const now = Date.now()
+    if (now - missBurst.current.at > 20_000) missBurst.current = { at: now, n: 0 }
+    missBurst.current.n += 1
+    missBurst.current.at = now
+    if (missBurst.current.n >= 5) setFatigueActive(true)
+  }
+
+  const noteSuccessTap = () => {
+    if (!fatigueActive) return
+    missBurst.current = { at: Date.now(), n: Math.max(0, missBurst.current.n - 2) }
+    if (missBurst.current.n <= 0 && prefs.fatigueAssistManual == null) {
+      setFatigueActive(false)
+    }
+  }
+
+  const requireGrownUp = (tool: NonNullable<typeof grownUpToolGate>, run: () => void) => {
+    if (isParentSessionValid()) {
+      run()
+      return
+    }
+    setGrownUpToolGate(tool)
+  }
+
+  const partnerRoutine = PARTNER_ROUTINES.find((r) => r.id === prefs.partnerRoutineId)
+  const partnerPath =
+    prefs.partnerRoutineId === 'custom' || !partnerRoutine?.path.length
+      ? library.partnerModelPath
+      : partnerRoutine.path
+  const coachingWords = useMemo(
+    () => activeCoachingWordIds(prefs.coachingPromptId, prefs.coachingStartedAt),
+    [prefs.coachingPromptId, prefs.coachingStartedAt],
+  )
+
+  const logUsage = (
+    kind: AacUsageEvent['kind'],
+    label: string,
+    buttonId?: string,
+  ) => {
+    if (prefs.pauseDataLogging) return
+    const actor: AacUsageEvent['actor'] =
+      prefs.partnerModelEnabled || prefs.modelMode ? 'partner' : 'child'
+    updateSettings({
+      aacLibrary: {
+        ...library,
+        usageLog: appendUsageEvent(library.usageLog, {
+          kind,
+          actor,
+          label,
+          buttonId,
+        }),
+      },
+    })
+  }
+
+  const startCoaching = (promptId: string) => {
+    patchPrefs({ coachingPromptId: promptId, coachingStartedAt: Date.now() })
+  }
+
+  const applyMask = (id: AacMaskPresetId) => {
+    updateSettings({
+      aacLibrary: {
+        ...library,
+        buttons: applyMaskPreset(library, id),
+      },
+    })
+  }
+
+  const exportBackup = () => {
+    const blob = new Blob([JSON.stringify(library, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `soft-steps-aac-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+  }
+
+  const goTop = (next: BoardPage) => setStack(next === 'core' ? ['core'] : ['core', next])
+  const goTo = (next: BoardPage) =>
+    setStack((s) => (next === 'core' ? ['core'] : s[s.length - 1] === next ? s : [...s, next].slice(-8)))
+  const goBack = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s))
+  const [showParentGate, setShowParentGate] = useState(false)
   const [message, setMessage] = useState<AacButton[]>([])
   const [editHold, setEditHold] = useState(0)
   const [glowId, setGlowId] = useState<string | null>(null)
+  const [scanHighlightId, setScanHighlightId] = useState<string | null>(null)
+  const [partnerStep, setPartnerStep] = useState(0)
   const [formsFor, setFormsFor] = useState<AacButton | null>(null)
   const [bodyOpen, setBodyOpen] = useState(false)
   const [attentionPulse, setAttentionPulse] = useState(false)
@@ -77,6 +313,72 @@ export function TalkAac() {
   )
   const activeFolder = fringe.find((c) => c.id === folderId)
 
+  const quickfireButtons = useMemo<AacButton[]>(
+    () =>
+      QUICKFIRES.map((q) => ({
+        id: q.id,
+        label: q.label,
+        speak: q.speak,
+        emoji: q.emoji,
+        categoryId: 'quickfires',
+        partOfSpeech: q.partOfSpeech,
+        order: 0,
+        source: 'custom' as const,
+      })),
+    [],
+  )
+
+  const fringeWordsForContext = useMemo(() => {
+    return library.buttons
+      .filter((b) => b.categoryId !== 'core' && !b.folderTile && !b.masked)
+      .map((b) => ({
+        id: b.id,
+        label: b.label,
+        speak: b.speak,
+        emoji: b.emoji,
+        categoryId: String(b.categoryId),
+      }))
+  }, [library.buttons])
+
+  const searchResults = useMemo(() => {
+    const q = searchText.trim().toLowerCase()
+    if (!q) return []
+    const pool = [
+      ...coreButtons.filter((b) => !b.masked && !b.folderTile),
+      ...fringe.flatMap((c) => buttonsForCategory(library, c.id)),
+    ]
+    const seen = new Set<string>()
+    return pool.filter((b) => {
+      if (seen.has(b.id)) return false
+      seen.add(b.id)
+      const localized = resolveAacLabel(b, boardLang)
+      return (
+        b.label.toLowerCase().includes(q) ||
+        (b.speak ?? '').toLowerCase().includes(q) ||
+        localized.label.toLowerCase().includes(q) ||
+        localized.speak.toLowerCase().includes(q)
+      )
+    })
+  }, [searchText, coreButtons, fringe, library, boardLang])
+
+  useEffect(() => {
+    const q = searchText.trim()
+    if (q.length < 2 || searchResults.length) return
+    const t = window.setTimeout(() => {
+      logUsage('search-miss', q)
+      // Also note masked matches as unmask needs
+      const maskedHit = library.buttons.find(
+        (b) =>
+          b.masked &&
+          (b.label.toLowerCase().includes(q.toLowerCase()) ||
+            (b.speak ?? '').toLowerCase().includes(q.toLowerCase())),
+      )
+      if (maskedHit) logUsage('unmask-need', maskedHit.label, maskedHit.id)
+    }, 900)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText, searchResults.length])
+
   useEffect(() => {
     if (!locked) return
     const onPop = () => {
@@ -88,7 +390,7 @@ export function TalkAac() {
   }, [locked])
 
   useEffect(() => {
-    setFolderId(null)
+    setStack(['core'])
   }, [prefs.activeBoardContext])
 
   const setBoardLocked = (boardLocked: boolean) => {
@@ -127,8 +429,19 @@ export function TalkAac() {
     }
   }
 
-  const activate = (btn: AacButton, speakOverride?: string) => {
-    if (btn.masked) return
+  const activate = (btn: AacButton, speakOverride?: string, fromFolder = false): boolean => {
+    if (prefs.maskPaintMode) {
+      updateSettings({
+        aacLibrary: {
+          ...library,
+          buttons: library.buttons.map((b) =>
+            b.id === btn.id ? { ...b, masked: !b.masked } : b,
+          ),
+        },
+      })
+      return false
+    }
+    if (btn.masked) return false
 
     // Anti-stimming repeat cooldown — same tile only; other tiles stay instant.
     const cooldownMs = prefs.repeatCooldownMs
@@ -139,10 +452,11 @@ export function TalkAac() {
       lastTap.current.id === btn.id &&
       now - lastTap.current.at < cooldownMs
     ) {
-      // No TTS/custom audio, no sentence-strip duplicate, no glow/bounce.
-      return
+      // Anti-stim lockout — not a motor miss (Fatigue Assist uses short/abandoned taps).
+      return false
     }
     lastTap.current = { id: btn.id, at: now }
+    noteSuccessTap()
     if (cooldownMs > 0) {
       setCooldownTileId(btn.id)
       if (cooldownClearTimer.current != null) window.clearTimeout(cooldownClearTimer.current)
@@ -152,31 +466,107 @@ export function TalkAac() {
       }, cooldownMs)
     }
 
-    const spoken = (speakOverride || btn.speak || btn.label).trim()
+    const localized = resolveAacLabel(btn, boardLang)
+    const spoken = (speakOverride || localized.speak || localized.label).trim()
     flashGlow(btn.id, spoken)
-    if (prefs.speakOnTap || prefs.audioLabels || prefs.modelMode) {
-      if (speakOverride) {
-        speakCalm(spoken, settings.sensory.soundOn, {
-          pitch: prefs.speechPitch,
-          rate: prefs.speechRate,
-          forceFullVolume: prefs.classroomVolumeBoost,
-          volume: prefs.classroomVolumeBoost ? 1 : undefined,
-        })
-      } else {
-        speakAacButton(
-          speakOverride ? { ...btn, speak: speakOverride, label: speakOverride } : btn,
-          settings.sensory.soundOn,
-          prefs,
-        )
+    logUsage(
+      prefs.regulationMode ? 'regulation' : 'single',
+      spoken,
+      btn.id,
+    )
+    if (prefs.partnerModelEnabled && partnerPath.length) {
+      const path = partnerPath
+      if (btn.id === path[partnerStep]) {
+        setPartnerStep((s) => Math.min(s + 1, path.length))
       }
     }
-    if (prefs.modelMode) return
+    const banked = library.voiceBank[btn.id]
+    const voiceBtn: AacButton =
+      banked && !btn.audioDataUrl ? { ...btn, audioDataUrl: banked } : btn
+    if (prefs.speakOnTap || prefs.audioLabels || prefs.modelMode) {
+      const babble = prefs.babbleMode && !prefs.modelMode
+      // Phonics / explicit form override / ES label swap → TTS path (localized).
+      // Otherwise keep custom voice-bank clips; age-band + babble volume apply either way.
+      const usePhonics = prefs.phonicsEnabled && !babble && !speakOverride
+      const forceTts = Boolean(speakOverride) || usePhonics || boardLang === 'es'
+      if (forceTts) {
+        speakBoard(spoken, { babble, phonics: usePhonics })
+      } else {
+        speakAacButton(voiceBtn, settings.sensory.soundOn, prefs, {
+          babble,
+          text: spoken,
+          lang: ttsLang,
+          voiceURI: ageVoice(),
+        })
+      }
+    }
+    if (prefs.modelMode) {
+      if (fromFolder && prefs.autoReturnFromFolder) goTop('core')
+      return true
+    }
     if (prefs.messageBar) {
       const chip: AacButton = speakOverride
         ? { ...btn, label: speakOverride, speak: speakOverride, id: `${btn.id}-form-${speakOverride}` }
         : btn
       setMessage((m) => [...m, chip].slice(-16))
     }
+    // Standard AAC: return to core after a folder word so kids can keep building
+    if (fromFolder && prefs.autoReturnFromFolder) goTop('core')
+    return true
+  }
+
+  const targetAvailable = (target?: AacBoardTarget): boolean => {
+    if (!target) return false
+    if (target === 'lists') return prefs.showFolders && fringe.length > 0
+    return fringe.some((c) => `folder:${c.id}` === target)
+  }
+
+  const openTarget = (target: AacBoardTarget) => {
+    if (!targetAvailable(target)) return
+    goTo(target === 'lists' ? 'lists' : (target as BoardPage))
+  }
+
+  /** Tap on a Talk tile: speak + strip like a word, then optionally open its linked page. */
+  const activateTile = (btn: AacButton, fromFolder = false) => {
+    if (btn.masked) return
+    if (btn.folderTile) {
+      flashGlow(btn.id)
+      if (btn.opens) openTarget(btn.opens)
+      return
+    }
+    const ok = activate(btn, undefined, fromFolder)
+    if (ok && btn.opens && !fromFolder) openTarget(btn.opens)
+  }
+
+  const pushRecentFromMessage = (chips: AacButton[]) => {
+    const built = phraseFromButtons(chips)
+    if (!built) return
+    const entry: AacSavedPhrase = { ...built, id: uid('recent'), savedAt: Date.now() }
+    updateSettings({
+      aacLibrary: {
+        ...library,
+        recentPhrases: [entry, ...library.recentPhrases.filter((p) => p.speak !== entry.speak)].slice(
+          0,
+          12,
+        ),
+      },
+    })
+  }
+
+  const speakPhrase = (phrase: AacSavedPhrase) => {
+    speakCalm(phrase.speak, settings.sensory.soundOn, ttsOpts())
+  }
+
+  const saveCurrentPhrase = () => {
+    const built = phraseFromButtons(message)
+    if (!built) return
+    const entry: AacSavedPhrase = { ...built, id: uid('saved'), savedAt: Date.now() }
+    updateSettings({
+      aacLibrary: {
+        ...library,
+        savedPhrases: [entry, ...library.savedPhrases].slice(0, 24),
+      },
+    })
   }
 
   const activateQuickTalk = (word: AacQuickTalkWord) => {
@@ -212,24 +602,109 @@ export function TalkAac() {
       source: 'custom',
     }
     flashGlow(btn.id, item.speak)
-    speakCalm(item.speak, settings.sensory.soundOn, {
-      pitch: prefs.speechPitch,
-      rate: prefs.speechRate,
-      forceFullVolume: prefs.classroomVolumeBoost,
-      volume: prefs.classroomVolumeBoost ? 1 : undefined,
-    })
+    speakCalm(item.speak, settings.sensory.soundOn, ttsOpts())
     if (!prefs.modelMode && prefs.messageBar) {
       setMessage((m) => [...m, btn].slice(-16))
     }
     setBodyOpen(false)
   }
 
-  const speakMessage = () => {
-    if (!message.length || prefs.modelMode) return
-    speakAacSentence(message, settings.sensory.soundOn, prefs)
+
+  const activateSuggestion = (s: AacContextSuggestion) => {
+    if (s.buttonId) {
+      const existing = library.buttons.find((b) => b.id === s.buttonId)
+      if (existing) {
+        activate(existing)
+        return
+      }
+    }
+    const btn: AacButton = {
+      id: s.id,
+      label: s.label,
+      speak: s.speak,
+      emoji: s.emoji,
+      categoryId: 'family',
+      partOfSpeech: 'noun',
+      order: 0,
+      source: 'custom',
+      mulberryFile: s.mulberryFile,
+    }
+    activate(btn)
   }
 
-  const meta = layoutMeta(prefs.gridLayout)
+  const speakGestalt = (g: AacGestalt) => {
+    logUsage(g.childChunks?.length ? 'chunk' : 'script', g.speak, g.id)
+    speakCalm(g.speak, settings.sensory.soundOn, ttsOpts())
+  }
+
+  const addGestaltToStrip = (g: AacGestalt) => {
+    if (prefs.modelMode) {
+      speakGestalt(g)
+      return
+    }
+    const chip: AacButton = {
+      id: g.id,
+      label: g.label,
+      speak: g.speak,
+      emoji: g.emoji,
+      categoryId: 'core',
+      partOfSpeech: 'social',
+      order: 0,
+      source: 'custom',
+    }
+    setMessage((m) => [...m, chip].slice(-16))
+    speakGestalt(g)
+  }
+
+  const saveStripAsGestalt = () => {
+    if (!message.length) return
+    const parts = message.map((b) => resolveAacLabel(b, boardLang))
+    const speak = parts.map((p) => p.speak).join(' ')
+    const label = speak.length > 28 ? `${speak.slice(0, 26)}…` : speak
+    const g: AacGestalt = {
+      id: uidTherapist('g'),
+      label,
+      speak,
+      emoji: message[0]?.emoji || '💬',
+      words: parts.map((p) => p.label),
+      savedAt: Date.now(),
+    }
+    updateSettings({
+      aacLibrary: { ...library, gestalts: [g, ...library.gestalts].slice(0, 32) },
+    })
+  }
+
+  const onSpeechMatched = (entry: AacSpeechMapEntry) => {
+    speakCalm(entry.say, settings.sensory.soundOn, ttsOpts())
+    if (entry.buttonId) {
+      const btn = library.buttons.find((b) => b.id === entry.buttonId)
+      if (btn) flashGlow(btn.id, entry.say)
+    }
+    if (!prefs.modelMode && prefs.messageBar) {
+      const chip: AacButton = {
+        id: `sm-${entry.id}`,
+        label: entry.say,
+        speak: entry.say,
+        emoji: entry.emoji,
+        categoryId: 'core',
+        partOfSpeech: 'social',
+        order: 0,
+        source: 'custom',
+      }
+      setMessage((m) => [...m, chip].slice(-16))
+    }
+  }
+
+  const speakMessage = () => {
+    if (!message.length || prefs.modelMode) return
+    const text = message
+      .map((b) => resolveAacLabel(b, boardLang).speak)
+      .join(' ')
+    // Speak is always full room volume — even in Babble mode
+    speakBoard(text, { full: true })
+    pushRecentFromMessage(message)
+  }
+
   const cols = gridColumns(prefs.gridLayout)
   const rows = gridRows(prefs.gridLayout)
 
@@ -267,20 +742,20 @@ export function TalkAac() {
       setContextGate((v) => !v)
       return
     }
-    // Route through editor PIN gate for context switch
-    navigate('/talk/edit')
+    setGateTarget('quick')
+    setQuickEditGate(true)
   }
 
   if (needsSetup && isParentSessionValid() && !locked) {
     return (
-      <section className="care-page aac-comm">
+      <section
+        className={`care-page aac-comm theme-${prefs.sensoryTheme}`}
+        data-aac-theme={prefs.sensoryTheme}
+      >
         <header className="activity-header">
-          <Link to="/" className="back-link">
-            ← Home
-          </Link>
           <div className="activity-meta">
             <p className="eyebrow offline-tag">AAC setup</p>
-            <h1>Talk</h1>
+            <h1>Soft Steps</h1>
           </div>
         </header>
         <AacSetup />
@@ -288,27 +763,611 @@ export function TalkAac() {
     )
   }
 
+  if (prefs.regulationMode) {
+    return (
+      <section
+        className={`care-page aac-comm aac-main aac-regulation-wrap theme-${prefs.sensoryTheme}`}
+        data-aac-theme={prefs.sensoryTheme}
+      >
+        {locked ? (
+          <div className="aac-lock-banner fine-print" role="status">
+            Board lock stays on — Back to Talk keeps Soft Steps locked.
+          </div>
+        ) : null}
+        <AacRegulationBoard
+          onActivate={(sug) => {
+            activateSuggestion(sug)
+          }}
+          onExit={() => patchPrefs({ regulationMode: false })}
+          onOpenCalm={() => {
+            // AAC-only: Calm toolkit route is gone — stay in quiet Regulate.
+            patchPrefs({ regulationMode: true })
+          }}
+        />
+      </section>
+    )
+  }
+
   if (bodyOpen) {
     return (
-      <section className="care-page aac-comm aac-body-open">
+      <section
+        className={`care-page aac-comm aac-body-open theme-${prefs.sensoryTheme}`}
+        data-aac-theme={prefs.sensoryTheme}
+      >
         <AacBodyCheck onPick={pickBodyItem} onClose={() => setBodyOpen(false)} />
       </section>
     )
   }
 
+  const pageTitle = folderId
+    ? (activeFolder?.title ?? 'Word list')
+    : (PAGE_TITLES[page as keyof typeof PAGE_TITLES] ?? 'Core Words')
+  const visibleCore = coreButtons.filter((b) => !b.masked && !(b.folderTile && !targetAvailable(b.opens)))
+  const scanButtons = page === 'core' ? visibleCore : folderId ? folderButtons : []
+  const topicSection = ['topics', 'scripts', 'big'].includes(page)
+
   return (
     <section
-      className={`care-page aac-comm stage-${prefs.stage} ${prefs.highContrast ? 'is-contrast' : ''} ${
-        locked ? 'is-board-locked' : ''
-      } ${prefs.modelMode ? 'is-model-mode' : ''} ${
+      className={`care-page aac-comm aac-main stage-${prefs.stage} theme-${prefs.sensoryTheme} ${
+        prefs.highContrast ? 'is-contrast' : ''
+      } ${locked ? 'is-board-locked' : ''} ${prefs.modelMode ? 'is-model-mode' : ''} ${
         prefs.strongTapHighlight ? 'is-strong-highlight' : ''
-      } ${prefs.classroomVolumeBoost ? 'is-volume-boost' : ''} context-${prefs.activeBoardContext}`}
+      } ${prefs.classroomVolumeBoost ? 'is-volume-boost' : ''} ${
+        prefs.partnerModelEnabled ? 'is-partner-coaching' : ''
+      } ${prefs.maskPaintMode ? 'is-mask-paint' : ''} ${coachingWords.length ? 'is-coaching' : ''} context-${prefs.activeBoardContext}`}
+      data-aac-theme={prefs.sensoryTheme}
+      style={
+        {
+          ['--aac-edge-pad' as string]: `${effectivePrefs.edgeDeadZonePx}px`,
+          ['--aac-symbol-scale' as string]: String(1.15 - prefs.symbolTextBalance * 0.55),
+          ['--aac-text-scale' as string]: String(0.85 + prefs.symbolTextBalance * 0.55),
+        } as CSSProperties
+      }
     >
-      <AacBoardLock
-        locked={locked}
-        onLock={() => setBoardLocked(true)}
-        onUnlock={() => setBoardLocked(false)}
-      />
+      <header className="aac-topbar">
+        <div className="aac-top-left">
+          <button
+            type="button"
+            className="aac-top-btn"
+            onClick={goBack}
+            disabled={stack.length < 2}
+            aria-label="Back"
+          >
+            <Icon name="back" />
+          </button>
+          <button
+            type="button"
+            className="aac-top-btn"
+            onClick={() => goTop('core')}
+            aria-label="Home — Core Words"
+          >
+            <Icon name="home" />
+          </button>
+          <button
+            type="button"
+            className={`aac-top-btn ${page === 'search' ? 'is-active' : ''}`}
+            onClick={() => {
+              setSearchText('')
+              goTo('search')
+            }}
+            aria-label="Find a word"
+          >
+            <Icon name="search" />
+          </button>
+        </div>
+
+        <h1 className="aac-top-title">
+          <Icon name="target" />
+          <span>{pageTitle}</span>
+          {!locked && (prefs.modelMode || prefs.partnerModelEnabled) ? (
+            <em className="aac-top-sub">
+              {prefs.modelMode ? 'Model' : ''}
+              {prefs.modelMode && prefs.partnerModelEnabled ? ' · ' : ''}
+              {prefs.partnerModelEnabled ? 'Partner' : ''}
+            </em>
+          ) : null}
+        </h1>
+
+        <div className="aac-top-right">
+          {prefs.showDeviceStatus ? <AacDeviceStatus /> : null}
+          {prefs.attentionEnabled ? (
+            <button
+              type="button"
+              className={`aac-top-btn aac-attention-btn ${attentionPulse ? 'is-pulsing' : ''}`}
+              onClick={ringAttention}
+              aria-label={`Attention: ${prefs.attentionPhrase}`}
+              title="Excuse me / Look!"
+            >
+              <Icon name="bell" />
+            </button>
+          ) : null}
+          {!locked ? (
+            <>
+              <button
+                type="button"
+                className="aac-top-btn"
+                onClick={() =>
+                  patchPrefs({
+                    sensoryTheme: prefs.sensoryTheme === 'sensory-dark' ? 'calm-light' : 'sensory-dark',
+                  })
+                }
+                aria-label={
+                  prefs.sensoryTheme === 'sensory-dark'
+                    ? 'Switch to Calm Light'
+                    : 'Switch to Sensory Dark'
+                }
+                title={prefs.sensoryTheme === 'sensory-dark' ? 'Calm Light' : 'Sensory Dark'}
+              >
+                <Icon name={prefs.sensoryTheme === 'sensory-dark' ? 'bulb' : 'moon'} />
+              </button>
+              <button
+                type="button"
+                className="aac-top-btn aac-lang-toggle"
+                onClick={() => patchPrefs({ boardLang: boardLang === 'en' ? 'es' : 'en' })}
+                aria-label={
+                  boardLang === 'en' ? 'Switch board to Spanish' : 'Switch board to English'
+                }
+                title="Code-switch EN ↔ ES — same slots"
+              >
+                {boardLang === 'en' ? 'ES' : 'EN'}
+              </button>
+              <button
+                type="button"
+                className={`aac-top-btn ${menuOpen ? 'is-active' : ''}`}
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-expanded={menuOpen}
+                aria-label="More options"
+              >
+                <Icon name="more" />
+              </button>
+            </>
+          ) : null}
+          <AacBoardLock
+            locked={locked}
+            prefs={prefs}
+            onLock={() => setBoardLocked(true)}
+            onUnlock={() => setBoardLocked(false)}
+          />
+        </div>
+
+        {menuOpen && !locked ? (
+          <>
+            <button
+              type="button"
+              className="aac-menu-backdrop"
+              aria-label="Close menu"
+              onClick={() => {
+                setMenuOpen(false)
+                setContextGate(false)
+              }}
+            />
+            <div className="aac-menu" role="menu" aria-label="Board options">
+              {needsSetup ? (
+                <p className="aac-setup-hint" role="status">
+                  Setup not finished. Hold <strong>Edit</strong> below, then use <strong>Model</strong> while teaching.
+                </p>
+              ) : null}
+              <button type="button" role="menuitem" onClick={requestContextSwitch}>
+                <span aria-hidden="true">{activeContextMeta.emoji}</span> {activeContextMeta.label} · switch
+              </button>
+              {contextGate ? (
+                <div className="aac-context-switcher" role="group" aria-label="Board context">
+                  <p className="fine-print">Core words stay in the same spots. Fringe words change.</p>
+                  {AAC_BOARD_CONTEXTS.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      className={`chip ${prefs.activeBoardContext === c.id ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setBoardContext(c.id)
+                        setMenuOpen(false)
+                      }}
+                    >
+                      {c.emoji} {c.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {prefs.bodyCheckEnabled ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    setBodyOpen(true)
+                  }}
+                >
+                  <span aria-hidden="true">🫀</span> Body check
+                </button>
+              ) : null}
+              {prefs.aboutMeEnabled ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    speakAboutMe(prefs.aboutMeText, settings.sensory.soundOn, prefs)
+                  }}
+                >
+                  <span aria-hidden="true">ℹ️</span> About me
+                </button>
+              ) : null}
+              <button
+                type="button"
+                role="menuitem"
+                onPointerDown={startEditHold}
+                onPointerUp={clearEditHold}
+                onPointerLeave={clearEditHold}
+                onPointerCancel={clearEditHold}
+                aria-label="Hold 3 seconds to open AAC editor"
+              >
+                <span aria-hidden="true">✏️</span>{' '}
+                {editHold > 0 ? `Hold… ${editHold}/3` : 'Edit board (hold 3s)'}
+              </button>
+              {prefs.partnerModelEnabled ? (
+                <div className="aac-context-switcher" role="group" aria-label="Partner routine">
+                  <p className="fine-print">Partner routine path</p>
+                  {PARTNER_ROUTINES.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      className={`chip ${prefs.partnerRoutineId === r.id ? 'is-active' : ''}`}
+                      onClick={() => {
+                        patchPrefs({ partnerRoutineId: r.id })
+                        setPartnerStep(0)
+                      }}
+                    >
+                      {r.emoji} {r.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setGpsGate(true)
+                }}
+              >
+                <span aria-hidden="true">📍</span>{' '}
+                {prefs.gpsContextEnabled ? 'GPS place detection is on' : 'Enable GPS places…'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ modelMode: !prefs.modelMode })
+                }}
+              >
+                <span aria-hidden="true">✨</span>{' '}
+                {prefs.modelMode ? 'Exit Model mode' : 'Model mode'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
+                }}
+              >
+                <span aria-hidden="true">🤝</span>{' '}
+                {prefs.partnerModelEnabled ? 'Exit Partner Mode' : 'Partner Mode…'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ regulationMode: true })
+                }}
+              >
+                <span aria-hidden="true">🛡️</span> Regulate corner
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ contextBarEnabled: !prefs.contextBarEnabled })
+                }}
+              >
+                <span aria-hidden="true">🗺️</span>{' '}
+                {prefs.contextBarEnabled ? 'Hide Context bar' : 'Show Context bar'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ showDeviceStatus: !prefs.showDeviceStatus })
+                }}
+              >
+                <span aria-hidden="true">📶</span>{' '}
+                {prefs.showDeviceStatus ? 'Hide device status' : 'Show device status'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ floorHoldEnabled: !prefs.floorHoldEnabled })
+                }}
+              >
+                <span aria-hidden="true">✋</span>{' '}
+                {prefs.floorHoldEnabled ? 'Hide Hold on / Repair' : 'Show Hold on / Repair'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ reactionsStripEnabled: !prefs.reactionsStripEnabled })
+                }}
+              >
+                <span aria-hidden="true">😂</span>{' '}
+                {prefs.reactionsStripEnabled ? 'Hide reactions & sounds' : 'Reactions & sounds'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ babbleMode: !prefs.babbleMode })
+                }}
+              >
+                <span aria-hidden="true">🫧</span>{' '}
+                {prefs.babbleMode ? 'Babble mode off' : 'Babble / stimming (soft taps)'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ phonicsEnabled: !prefs.phonicsEnabled })
+                }}
+              >
+                <span aria-hidden="true">🔤</span>{' '}
+                {prefs.phonicsEnabled ? 'Phonics off' : 'Phonics sound-out'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  const next =
+                    prefs.voiceAgeBand === 'young'
+                      ? 'child'
+                      : prefs.voiceAgeBand === 'child'
+                        ? 'teen'
+                        : 'young'
+                  patchPrefs({ voiceAgeBand: next })
+                }}
+              >
+                <span aria-hidden="true">🎙️</span> Voice: {prefs.voiceAgeBand}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  if (prefs.fatigueAssistManual === true) {
+                    patchPrefs({ fatigueAssistManual: false })
+                    setFatigueActive(false)
+                  } else {
+                    patchPrefs({ fatigueAssistManual: true })
+                    setFatigueActive(true)
+                  }
+                }}
+              >
+                <span aria-hidden="true">🦾</span>{' '}
+                {fatigueOn ? 'Fatigue Assist on (tap to force off)' : 'Fatigue Assist'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setVsdOpen(true)
+                }}
+              >
+                <span aria-hidden="true">🛝</span> Visual scenes (VSD)
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ gestaltBarEnabled: !prefs.gestaltBarEnabled })
+                }}
+              >
+                <span aria-hidden="true">🧩</span>{' '}
+                {prefs.gestaltBarEnabled ? 'Hide chunks / voice' : 'Show chunks / voice'}
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ firstThenBarEnabled: !prefs.firstThenBarEnabled })
+                }}
+              >
+                <span aria-hidden="true">1️⃣</span>{' '}
+                {prefs.firstThenBarEnabled ? 'Hide First–Then bar' : 'Show First–Then bar'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  if (isParentSessionValid()) setQuickEditOpen(true)
+                  else {
+                    setGateTarget('quick')
+                    setQuickEditGate(true)
+                  }
+                }}
+              >
+                <span aria-hidden="true">⚡</span> Quick-Edit…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  if (isParentSessionValid()) setAdminOpen(true)
+                  else {
+                    setGateTarget('admin')
+                    setQuickEditGate(true)
+                  }
+                }}
+              >
+                <span aria-hidden="true">🛠️</span> Full Admin…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  if (prefs.maskPaintMode) {
+                    patchPrefs({ maskPaintMode: false })
+                    return
+                  }
+                  requireGrownUp('mask', () => patchPrefs({ maskPaintMode: true }))
+                }}
+              >
+                <span aria-hidden="true">👁️</span>{' '}
+                {prefs.maskPaintMode ? 'Done Mask Mode' : 'Mask Mode (eye / drag)'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  requireGrownUp('logging', () =>
+                    patchPrefs({ pauseDataLogging: !prefs.pauseDataLogging }),
+                  )
+                }}
+              >
+                <span aria-hidden="true">📊</span>{' '}
+                {prefs.pauseDataLogging ? 'Resume data logging' : 'Pause data logging'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  requireGrownUp('clear-masks', () =>
+                    updateSettings({
+                      aacLibrary: {
+                        ...library,
+                        buttons: library.buttons.map((b) => ({ ...b, masked: false })),
+                      },
+                    }),
+                  )
+                }}
+              >
+                <span aria-hidden="true">✨</span> Clear all masks
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  requireGrownUp('qr', () => setQrShareOpen(true))
+                }}
+              >
+                <span aria-hidden="true">▦</span> QR share folder
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  requireGrownUp('access', () =>
+                    patchPrefs({
+                      touchTrigger: prefs.touchTrigger === 'release' ? 'press' : 'release',
+                    }),
+                  )
+                }}
+              >
+                <span aria-hidden="true">👆</span>{' '}
+                Touch: {prefs.touchTrigger === 'release' ? 'lift to speak' : 'press to speak'}
+              </button>
+              <label className="aac-menu-slider" onClick={(e) => e.stopPropagation()}>
+                Symbol ↔ Text
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(prefs.symbolTextBalance * 100)}
+                  onChange={(e) => {
+                    if (!isParentSessionValid()) {
+                      e.preventDefault()
+                      requireGrownUp('access', () =>
+                        patchPrefs({ symbolTextBalance: Number(e.target.value) / 100 }),
+                      )
+                      return
+                    }
+                    patchPrefs({ symbolTextBalance: Number(e.target.value) / 100 })
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  requireGrownUp('speech', () => setSpeechMapOpen(true))
+                }}
+              >
+                <span aria-hidden="true">🗣️</span> Speech → AAC map
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  requireGrownUp('access', () => setAccessOpen(true))
+                }}
+              >
+                <span aria-hidden="true">♿</span> Access settings
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setShowParentGate(true)
+                }}
+              >
+                <span aria-hidden="true">⚙️</span> Grown-ups
+              </button>
+            </div>
+          </>
+        ) : null}
+      </header>
+
+      <div className="aac-main-toasts">
+        {activeBanner ? (
+          <div className="aac-active-banner" role="status" aria-live="polite">
+            <span className="aac-active-banner-kicker">Tapped</span>
+            <strong>{activeBanner}</strong>
+          </div>
+        ) : null}
+      </div>
+
+      {prefs.scanningEnabled ? (
+        <AacScanController
+          buttons={scanButtons}
+          speedMs={prefs.scanningSpeedMs}
+          enabled={prefs.scanningEnabled}
+          onSelect={(btn) => activateTile(btn, Boolean(folderId))}
+          highlightId={scanHighlightId}
+          setHighlightId={setScanHighlightId}
+        />
+      ) : null}
 
       {prefs.firstThenBarEnabled ? (
         <AacFirstThenBar
@@ -323,210 +1382,316 @@ export function TalkAac() {
         />
       ) : null}
 
-      {prefs.attentionEnabled ? (
-        <button
-          type="button"
-          className={`aac-attention-btn ${attentionPulse ? 'is-pulsing' : ''}`}
-          onClick={ringAttention}
-          aria-label={`Attention: ${prefs.attentionPhrase}`}
-        >
-          <span className="aac-attention-bell" aria-hidden="true">
-            🔔
-          </span>
-          <span className="aac-attention-label">Excuse me / Look!</span>
-        </button>
-      ) : null}
-
-      {prefs.messageBar ? (
-        <div className="aac-sentence-strip" aria-label="Sentence strip">
+      {coachingWords.length && !locked && isParentSessionValid() ? (
+        <p className="aac-chrome-toast" role="status">
+          <strong>
+            {AAC_COACHING_PROMPTS.find((p) => p.id === prefs.coachingPromptId)?.emoji} Coaching
+          </strong>
           <button
             type="button"
-            className="aac-sentence-window"
-            onClick={speakMessage}
-            disabled={!message.length || prefs.modelMode}
-            aria-label={
-              message.length
-                ? `Speak message: ${message.map((b) => b.label).join(' ')}`
-                : prefs.modelMode
-                  ? 'Model mode — sentence strip paused'
-                  : 'Sentence strip empty'
-            }
+            className="btn btn-ghost"
+            onClick={() => patchPrefs({ coachingPromptId: null, coachingStartedAt: null })}
           >
-            {prefs.modelMode ? (
-              <span className="aac-sentence-placeholder">Model mode — taps glow, strip stays clear</span>
-            ) : message.length ? (
-              message.map((b, i) => {
-                const visual = resolveAacVisual(b, prefs.displayMode)
-                return (
-                  <span
-                    key={`${b.id}-${i}`}
-                    className="aac-sentence-chip"
-                    style={
-                      prefs.colorCoding
-                        ? {
-                            background: FITZGERALD_COLORS[b.partOfSpeech].bg,
-                            borderColor: FITZGERALD_COLORS[b.partOfSpeech].border,
-                          }
-                        : undefined
-                    }
-                  >
-                    {visual.src ? (
-                      <img src={visual.src} alt="" />
-                    ) : (
-                      <span aria-hidden="true">{visual.emoji}</span>
-                    )}
-                    <em>{b.label}</em>
-                  </span>
-                )
-              })
-            ) : (
-              <span className="aac-sentence-placeholder">
-                {prefs.stage === 'starter'
-                  ? 'Tap Want, Help, More…'
-                  : 'I + want + water… tap words, then tap here to speak'}
-              </span>
-            )}
+            End
           </button>
-          {!prefs.modelMode ? (
-            <div className="aac-sentence-actions">
-              <button
-                type="button"
-                className="btn btn-ghost"
-                disabled={!message.length}
-                onClick={() => setMessage((m) => m.slice(0, -1))}
-                aria-label="Backspace — remove last word"
-              >
-                Backspace
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                disabled={!message.length}
-                onClick={() => setMessage([])}
-                aria-label="Clear all words"
-              >
-                Clear all
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={!message.length}
-                onClick={speakMessage}
-              >
-                Speak
-              </button>
-            </div>
-          ) : null}
-        </div>
+        </p>
       ) : null}
 
-      {!locked ? (
-        <header className="activity-header">
-          <Link to="/" className="back-link">
-            ← Home
-          </Link>
-          <div className="activity-meta">
-            <p className="eyebrow offline-tag">
-              AAC · {meta.label} · {prefs.ageRange} · {activeContextMeta.label}
-              {prefs.modelMode ? ' · Model' : ''}
-            </p>
-            <h1>Talk</h1>
-          </div>
-          <div className="aac-header-actions">
-            <button
-              type="button"
-              className={`chip ${prefs.modelMode ? 'is-active' : ''}`}
-              onClick={() => patchPrefs({ modelMode: !prefs.modelMode })}
-              aria-pressed={prefs.modelMode}
-              title="Modeling highlight — taps glow without filling the sentence strip"
-            >
-              Model
-            </button>
-            <button
-              type="button"
-              className="chip"
-              onClick={requestContextSwitch}
-              aria-expanded={contextGate}
-              title="Switch Home / School board (parental gate)"
-            >
-              {activeContextMeta.emoji} Board
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost aac-edit-link"
-              onPointerDown={startEditHold}
-              onPointerUp={clearEditHold}
-              onPointerLeave={clearEditHold}
-              onPointerCancel={clearEditHold}
-              aria-label="Hold 3 seconds to open AAC editor"
-            >
-              {editHold > 0 ? `Hold… ${editHold}/3` : 'Edit'}
-            </button>
-          </div>
-        </header>
+      {prefs.partnerModelEnabled && partnerRoutine && !locked && isParentSessionValid() ? (
+        <p className="aac-chrome-toast" role="status">
+          <strong>
+            {partnerRoutine.emoji} Partner
+          </strong>
+          <span className="fine-print">
+            {partnerPath.length
+              ? partnerPath[Math.min(partnerStep, partnerPath.length - 1)]
+              : partnerRoutine.label}
+          </span>
+        </p>
       ) : null}
 
-      {contextGate && !locked ? (
-        <div className="aac-context-switcher" role="group" aria-label="Board context">
-          <p className="fine-print">Core words stay in the same spots. Fringe words change.</p>
-          {AAC_BOARD_CONTEXTS.map((c) => (
+      {prefs.gestaltBarEnabled && !locked ? (
+        <AacGestaltBar
+          gestalts={library.gestalts}
+          prosodyMood={prefs.prosodyMood}
+          theme={prefs.sensoryTheme}
+          canEdit={isParentSessionValid()}
+          soundOn={settings.sensory.soundOn}
+          ttsOpts={ttsOpts}
+          stripHasWords={message.length > 0}
+          onProsody={(mood: AacProsodyMood) => patchPrefs({ prosodyMood: mood })}
+          onSpeakGestalt={speakGestalt}
+          onAddToStrip={addGestaltToStrip}
+          onSaveStripAsGestalt={saveStripAsGestalt}
+          onUpdateGestalt={(g) =>
+            updateSettings({
+              aacLibrary: {
+                ...library,
+                gestalts: library.gestalts.map((x) => (x.id === g.id ? g : x)),
+              },
+            })
+          }
+          onScriptToChunkFolder={(g, words) => {
+            const folderId = `custom-chunk-${g.id}`
+            const cat = {
+              id: folderId,
+              title: `${g.label} chunks`,
+              emoji: g.emoji || '🧩',
+              order: library.categories.length + 1,
+              source: 'custom' as const,
+            }
+            const buttons = words.map((w, i) => ({
+              id: `${folderId}-${i}`,
+              label: w,
+              speak: w,
+              emoji: '💬',
+              categoryId: folderId,
+              partOfSpeech: 'social' as const,
+              order: i,
+              source: 'custom' as const,
+            }))
+            updateSettings({
+              aacLibrary: {
+                ...library,
+                gestalts: library.gestalts.map((x) =>
+                  x.id === g.id ? { ...x, childChunks: words } : x,
+                ),
+                categories: [
+                  ...library.categories.filter((c) => c.id !== folderId),
+                  cat,
+                ],
+                buttons: [
+                  ...library.buttons.filter((b) => b.categoryId !== folderId),
+                  ...buttons,
+                ],
+              },
+            })
+            logUsage('chunk', g.label, g.id)
+            goTo(`folder:${folderId}`)
+          }}
+          onAddChunkToStrip={(label) => {
+            const chip: AacButton = {
+              id: `chunk-${label}-${Date.now().toString(36)}`,
+              label,
+              speak: label,
+              emoji: '💬',
+              categoryId: 'core',
+              partOfSpeech: 'social',
+              order: 0,
+              source: 'custom',
+            }
+            if (prefs.modelMode) {
+              speakCalm(label, settings.sensory.soundOn, ttsOpts())
+              return
+            }
+            setMessage((m) => [...m, chip].slice(-16))
+            speakCalm(label, settings.sensory.soundOn, ttsOpts())
+          }}
+          onDelete={(id) =>
+            updateSettings({
+              aacLibrary: {
+                ...library,
+                gestalts: library.gestalts.filter((g) => g.id !== id),
+              },
+            })
+          }
+        />
+      ) : null}
+
+      {prefs.contextBarEnabled ? (
+        <AacContextBar
+          activePlace={prefs.activePlaceId}
+          placeManualLock={prefs.placeManualLock}
+          partnerUtterance={library.lastPartnerUtterance}
+          theme={prefs.sensoryTheme}
+          gpsEnabled={prefs.gpsContextEnabled}
+          favoritePlaces={library.favoritePlaces}
+          fringeWords={fringeWordsForContext}
+          canEditGrownUp={!locked && isParentSessionValid()}
+          onSelectPlace={(id, manual) =>
+            patchPrefs({
+              activePlaceId: id,
+              placeManualLock: manual && id != null,
+            })
+          }
+          onPartnerUtterance={(text) =>
+            updateSettings({
+              aacLibrary: { ...library, lastPartnerUtterance: text },
+            })
+          }
+          onPickSuggestion={activateSuggestion}
+          onRequestEnableGps={() => setGpsGate(true)}
+          onDisableGps={() => patchPrefs({ gpsContextEnabled: false })}
+          onSaveFavoritePlaces={(favoritePlaces) =>
+            updateSettings({ aacLibrary: { ...library, favoritePlaces } })
+          }
+        />
+      ) : null}
+
+      {prefs.floorHoldEnabled ? (
+        <AacFloorHoldBar
+          lang={boardLang}
+          onSpeak={(text) => speakBoard(text, { full: true })}
+          onListenAgain={() => speakMessage()}
+        />
+      ) : null}
+
+      {prefs.reactionsStripEnabled ? (
+        <div className="aac-reactions" role="toolbar" aria-label="Reactions and sounds">
+          {AAC_REACTIONS.map((r) => (
             <button
-              key={c.id}
+              key={r.id}
               type="button"
-              className={`chip ${prefs.activeBoardContext === c.id ? 'is-active' : ''}`}
-              onClick={() => setBoardContext(c.id)}
+              className="aac-reaction-chip"
+              onClick={() => {
+                if (!settings.sensory.soundOn) return
+                playReaction(r.id)
+                if (r.speak) speakBoard(r.speak, { babble: true })
+              }}
             >
-              {c.emoji} {c.label}
+              <span aria-hidden="true">{r.emoji}</span>
+              {r.label}
             </button>
           ))}
         </div>
       ) : null}
 
-      {!locked && needsSetup ? (
-        <p className="aac-setup-hint" role="status">
-          Grown-ups: hold <strong>Edit</strong> for setup. Use <strong>Model</strong> while teaching.
-          Mask words in Edit so slots stay put.
+      {phonicsHl && phonicsHl.phase !== 'done' ? (
+        <p className="aac-phonics-hl" role="status" aria-live="polite">
+          {phonicsHl.letters.length
+            ? phonicsHl.letters.map((ch, i) => (
+                <span
+                  key={`${ch}-${i}`}
+                  className={
+                    phonicsHl.phase === 'word' || phonicsHl.index === i ? 'is-on' : ''
+                  }
+                >
+                  {ch}
+                </span>
+              ))
+            : phonicsHl.word}
+          {phonicsHl.phase === 'word' ? (
+            <em className="aac-phonics-word">{phonicsHl.word}</em>
+          ) : null}
         </p>
       ) : null}
 
-      <div className="aac-quick-bar" role="toolbar" aria-label="Quick tools">
-        {prefs.bodyCheckEnabled ? (
+      {fatigueOn ? (
+        <p className="aac-chrome-toast" role="status">
+          <strong>Fatigue Assist</strong>
+          <span className="fine-print">wider targets · slots unchanged</span>
           <button
             type="button"
-            className="aac-quick-tool aac-body-launch"
-            onClick={() => setBodyOpen(true)}
-            aria-label="Pain and body check"
+            className="btn btn-ghost"
+            onClick={() => {
+              patchPrefs({ fatigueAssistManual: false })
+              setFatigueActive(false)
+            }}
           >
-            <span aria-hidden="true">🫀</span> Body check
+            Off
           </button>
-        ) : null}
-        {!locked && prefs.aboutMeEnabled ? (
-          <button
-            type="button"
-            className="aac-quick-tool aac-about-me"
-            onClick={() => speakAboutMe(prefs.aboutMeText, settings.sensory.soundOn, prefs)}
-            aria-label="About me — emergency info"
-          >
-            <span aria-hidden="true">ℹ️</span> About me
-          </button>
-        ) : null}
-      </div>
+        </p>
+      ) : null}
 
-      {activeBanner ? (
-        <div className="aac-active-banner" role="status" aria-live="polite">
-          <span className="aac-active-banner-kicker">Tapped</span>
-          <strong>{activeBanner}</strong>
+      {prefs.messageBar ? (
+        <div className="aac-speakbar" aria-label="Sentence strip">
+          <button
+            type="button"
+            className="aac-speak-btn"
+            onClick={speakMessage}
+            disabled={!message.length || prefs.modelMode}
+            aria-label="Speak the sentence"
+          >
+            <Icon name="speech" />
+            <span>Speak</span>
+          </button>
+          <div className="aac-strip">
+            <button
+              type="button"
+              className="aac-sentence-window"
+              onClick={speakMessage}
+              disabled={!message.length || prefs.modelMode}
+              aria-label={
+                message.length
+                  ? `Speak message: ${message.map((b) => b.label).join(' ')}`
+                  : prefs.modelMode
+                    ? 'Model mode — sentence strip paused'
+                    : 'Sentence strip empty'
+              }
+            >
+              {prefs.modelMode ? (
+                <span className="aac-sentence-placeholder">
+                  Model mode — taps glow, strip stays clear
+                </span>
+              ) : message.length ? (
+                message.map((b, i) => {
+                  const visual = resolveAacVisual(b, prefs.displayMode)
+                  return (
+                    <span
+                      key={`${b.id}-${i}`}
+                      className="aac-sentence-chip"
+                      style={
+                        prefs.colorCoding
+                          ? fitzgeraldTileStyle(b.partOfSpeech, prefs.sensoryTheme)
+                          : undefined
+                      }
+                    >
+                      {visual.src ? (
+                        <img src={visual.src} alt="" />
+                      ) : (
+                        <span aria-hidden="true">{visual.emoji}</span>
+                      )}
+                      <em>{resolveAacLabel(b, boardLang).label}</em>
+                    </span>
+                  )
+                })
+              ) : (
+                <span className="aac-sentence-placeholder">Tap words to build a sentence</span>
+              )}
+            </button>
+            {!prefs.modelMode ? (
+              <div className="aac-strip-actions">
+                {!locked && isParentSessionValid() ? (
+                  <button
+                    type="button"
+                    className="aac-strip-mini"
+                    disabled={!message.length}
+                    onClick={saveCurrentPhrase}
+                    aria-label="Save this sentence as a phrase"
+                    title="Save phrase"
+                  >
+                    ☆
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="aac-strip-mini"
+                  disabled={!message.length}
+                  onClick={() => setMessage((m) => m.slice(0, -1))}
+                  aria-label="Backspace — remove last word"
+                  title="Remove last word"
+                >
+                  ⌫
+                </button>
+              </div>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            className="aac-clear-btn"
+            onClick={() => setMessage([])}
+            disabled={!message.length || prefs.modelMode}
+            aria-label="Clear all words"
+          >
+            <Icon name="backspace" />
+            <span>Clear</span>
+          </button>
         </div>
       ) : null}
 
       {showQuickTalk && quickTalk ? (
         <div className="aac-quick-talk" aria-label={`Quick talk: ${quickTalk.title}`}>
-          <div className="aac-quick-talk-head">
-            <p className="aac-section-label">Quick-Talk · {quickTalk.title}</p>
-            {!locked ? (
-              <span className="fine-print">Temporary — won’t change home words</span>
-            ) : null}
-          </div>
+          <p className="aac-section-label">Quick-Talk · {quickTalk.title}</p>
           <div className="aac-quick-talk-strip" role="list">
             {quickTalk.words.map((w) => (
               <button
@@ -547,96 +1712,416 @@ export function TalkAac() {
         </div>
       ) : null}
 
-      <div className="aac-board-shell">
-        <div className="aac-core-panel">
-          <p className="aac-section-label">Core words · fixed spots</p>
-          <div
-            className={`aac-core-grid layout-${prefs.gridLayout} ${prefs.largeButtons ? 'is-large' : ''}`}
-            style={
-              {
-                '--aac-cols': cols,
-                '--aac-rows': rows,
-              } as CSSProperties
-            }
-            role="list"
-            aria-label="Core communication board"
-          >
-            {coreButtons.map((btn) =>
-              btn.masked && prefs.showMaskedSlots ? (
-                <div
-                  key={btn.id}
-                  className="aac-comm-card is-masked-slot"
-                  style={{ gridRow: (btn.row ?? 0) + 1, gridColumn: (btn.col ?? 0) + 1 }}
-                  aria-hidden="true"
-                  title="Masked — reserved for later"
-                />
-              ) : btn.masked ? null : (
-                <AacWordButton
-                  key={btn.id}
-                  btn={btn}
-                  prefs={prefs}
-                  glowing={glowId === btn.id}
-                  cooldownCalm={cooldownTileId === btn.id}
-                  onActivate={() => activate(btn)}
-                  onLongPress={() => openForms(btn)}
-                  absolute
-                />
-              ),
-            )}
-          </div>
-        </div>
+      <div className="aac-main-body">
+        <nav className="aac-nav-col" aria-label="Board navigation">
+          <NavButton label="Back" icon="back" badge="←" disabled={stack.length < 2} onClick={goBack} />
+          <NavButton
+            label="Core Words"
+            icon="target"
+            badge="→"
+            active={page === 'core'}
+            onClick={() => goTop('core')}
+          />
+          <NavButton
+            label="QuickFires"
+            icon="flame"
+            badge="→"
+            active={page === 'quickfires'}
+            onClick={() => goTop('quickfires')}
+          />
+          <NavButton
+            label="Topics"
+            icon="chat"
+            badge="→"
+            active={topicSection}
+            onClick={() => goTop('topics')}
+          />
+        </nav>
 
-        {prefs.showFolders && fringe.length > 0 ? (
-          <aside className="aac-folder-panel" aria-label="Category folders">
-            <p className="aac-section-label">
-              Folders · {activeContextMeta.label}
-            </p>
-            <nav className="aac-cat-tabs aac-folder-tabs">
-              {fringe.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`chip ${folderId === c.id ? 'is-active' : ''}`}
-                  onClick={() => setFolderId((id) => (id === c.id ? null : c.id))}
-                >
-                  <span aria-hidden="true">{c.emoji}</span> {c.title}
-                </button>
-              ))}
-            </nav>
-            {folderId ? (
-              <div
-                className={`aac-comm-grid cols-${Math.min(cols, 3)} ${prefs.largeButtons ? 'is-large' : ''}`}
-                role="list"
-                aria-label={`${activeFolder?.title ?? 'Folder'} words`}
-              >
-                {folderButtons.map((btn) => (
+        <div className={`aac-content is-${folderId ? 'folder' : page}`}>
+          {page === 'core' ? (
+            <div
+              className={`aac-core-grid aac-core-grid-main layout-${prefs.gridLayout}${
+                effectivePrefs.largeButtons ? ' is-large' : ''
+              }`}
+              style={{ '--aac-cols': cols, '--aac-rows': rows } as CSSProperties}
+              role="list"
+              aria-label="Core Words"
+              onPointerDown={() => {
+                maskPaintRef.current = true
+              }}
+              onPointerUp={() => {
+                maskPaintRef.current = false
+              }}
+              onPointerCancel={() => {
+                maskPaintRef.current = false
+              }}
+            >
+              {coreButtons.map((btn) => {
+                const linked = targetAvailable(btn.opens)
+                const blank =
+                  (btn.masked && !prefs.maskPaintMode) || (btn.folderTile && !linked)
+                if (blank) {
+                  if (btn.masked && !prefs.showMaskedSlots) return null
+                  return (
+                    <div
+                      key={btn.id}
+                      className={`aac-comm-card is-masked-slot is-masked-${prefs.maskedSlotStyle || 'ghost'}`}
+                      style={{ gridRow: (btn.row ?? 0) + 1, gridColumn: (btn.col ?? 0) + 1 }}
+                      aria-hidden="true"
+                    >
+                      {prefs.maskedSlotStyle === 'ghost' && prefs.maskPaintMode ? (
+                        <button
+                          type="button"
+                          className="aac-mask-eye"
+                          aria-label={`Unmask ${btn.label}`}
+                          onClick={() =>
+                            updateSettings({
+                              aacLibrary: {
+                                ...library,
+                                buttons: library.buttons.map((b) =>
+                                  b.id === btn.id ? { ...b, masked: false } : b,
+                                ),
+                              },
+                            })
+                          }
+                        >
+                          👁️
+                        </button>
+                      ) : null}
+                    </div>
+                  )
+                }
+                return (
                   <AacWordButton
                     key={btn.id}
                     btn={btn}
-                    prefs={prefs}
+                    prefs={effectivePrefs}
+                    displayLabel={resolveAacLabel(btn, boardLang).label}
+                    theme={prefs.sensoryTheme}
                     glowing={glowId === btn.id}
+                    scanHighlight={scanHighlightId === btn.id}
+                    partnerHighlight={Boolean(
+                      prefs.partnerModelEnabled && partnerPath[partnerStep] === btn.id,
+                    )}
+                    partnerUpcoming={Boolean(
+                      prefs.partnerModelEnabled &&
+                        partnerPath
+                          .slice(partnerStep + 1, partnerStep + 5)
+                          .includes(btn.id),
+                    )}
+                    coachingHighlight={coachingWords.includes(btn.id)}
+                    onMaskSwipe={
+                      prefs.maskPaintMode
+                        ? () => paintMaskIfDragging(btn.id)
+                        : undefined
+                    }
+                    onToggleMask={
+                      prefs.maskPaintMode
+                        ? () =>
+                            updateSettings({
+                              aacLibrary: {
+                                ...library,
+                                buttons: library.buttons.map((b) =>
+                                  b.id === btn.id ? { ...b, masked: !b.masked } : b,
+                                ),
+                              },
+                            })
+                        : undefined
+                    }
                     cooldownCalm={cooldownTileId === btn.id}
+                    badge={linked}
+                    onAbandon={noteMiss}
+                    onActivate={() => activateTile(btn)}
+                    onLongPress={() => openForms(btn)}
+                    absolute
+                  />
+                )
+              })}
+            </div>
+          ) : page === 'lists' ? (
+            <div className="aac-page-grid" role="list" aria-label="All Word Lists">
+              {fringe.map((c: AacCategory) => (
+                <PageTile
+                  key={c.id}
+                  label={c.title}
+                  emoji={c.emoji}
+                  tone="folder"
+                  badge
+                  theme={prefs.sensoryTheme}
+                  onClick={() => goTo(`folder:${c.id}`)}
+                />
+              ))}
+              {fringe.length === 0 ? (
+                <p className="empty-note">Grown-ups can turn on word lists in the editor.</p>
+              ) : null}
+            </div>
+          ) : page === 'quickfires' ? (
+            <div className="aac-page-scroll">
+              {prefs.phrasesBarEnabled ? (
+                <AacPhrasesBar
+                  recent={library.recentPhrases}
+                  saved={library.savedPhrases}
+                  onSpeak={speakPhrase}
+                  canSave={Boolean(message.length && !prefs.modelMode)}
+                  onSaveCurrent={saveCurrentPhrase}
+                  adultSetup={!locked && isParentSessionValid()}
+                  onDeleteSaved={(id) =>
+                    updateSettings({
+                      aacLibrary: {
+                        ...library,
+                        savedPhrases: library.savedPhrases.filter((p) => p.id !== id),
+                      },
+                    })
+                  }
+                />
+              ) : null}
+              <div className="aac-page-grid is-flow" role="list" aria-label="QuickFires">
+                {quickfireButtons.map((btn) => (
+                  <AacWordButton
+                    key={btn.id}
+                    btn={btn}
+                    prefs={effectivePrefs}
+                    displayLabel={resolveAacLabel(btn, boardLang).label}
+                    theme={prefs.sensoryTheme}
+                    glowing={glowId === btn.id}
+                    scanHighlight={false}
+                    partnerHighlight={false}
+                    cooldownCalm={cooldownTileId === btn.id}
+                    onAbandon={noteMiss}
+                    onActivate={() => activate(btn)}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : peerPackId ? (
+            <div className="aac-page-scroll" role="region" aria-label="Peer social pack">
+              <button type="button" className="btn btn-ghost" onClick={() => setPeerPackId(null)}>
+                ← Topics
+              </button>
+              {(() => {
+                const pack = PEER_SOCIAL_PACKS.find((p) => p.id === peerPackId)
+                if (!pack) return null
+                return (
+                  <>
+                    <p className="aac-section-label">
+                      {pack.emoji} {pack.title} — {pack.blurb}
+                    </p>
+                    <div className="aac-page-grid" role="list">
+                      {pack.words.map((w) => {
+                        const loc = resolveAacLabel(
+                          { id: w.id, label: w.label, speak: w.speak },
+                          boardLang,
+                        )
+                        return (
+                          <PageTile
+                            key={w.id}
+                            label={loc.label}
+                            emoji={w.emoji}
+                            tone="social"
+                            theme={prefs.sensoryTheme}
+                            onClick={() =>
+                              activateSuggestion({
+                                id: w.id,
+                                label: loc.label,
+                                speak: loc.speak,
+                                emoji: w.emoji,
+                              })
+                            }
+                          />
+                        )
+                      })}
+                    </div>
+                  </>
+                )
+              })()}
+            </div>
+          ) : page === 'topics' ? (
+            <div className="aac-page-grid" role="list" aria-label="Topics">
+              {prefs.scriptsFolderEnabled ? (
+                <PageTile
+                  label="Phrases"
+                  emoji="💬"
+                  tone="folder"
+                  badge
+                  theme={prefs.sensoryTheme}
+                  onClick={() => goTo('scripts')}
+                />
+              ) : null}
+              <PageTile
+                label="First / Then"
+                emoji="1️⃣"
+                tone="folder"
+                badge
+                theme={prefs.sensoryTheme}
+                onClick={() => {
+                  patchPrefs({ firstThenBarEnabled: true })
+                  goTop('core')
+                }}
+              />
+              {prefs.bodyCheckEnabled ? (
+                <PageTile
+                  label="Body check"
+                  emoji="🫀"
+                  tone="folder"
+                  badge
+                  theme={prefs.sensoryTheme}
+                  onClick={() => setBodyOpen(true)}
+                />
+              ) : null}
+              <PageTile
+                label="Feelings"
+                emoji="💛"
+                tone="folder"
+                badge
+                theme={prefs.sensoryTheme}
+                onClick={() => setBodyOpen(true)}
+              />
+              <PageTile
+                label="Calm"
+                emoji="🫧"
+                tone="folder"
+                badge
+                theme={prefs.sensoryTheme}
+                onClick={() => {
+                  if (!locked) patchPrefs({ regulationMode: true })
+                }}
+              />
+              <PageTile
+                label="Big grid"
+                emoji="🔲"
+                tone="folder"
+                badge
+                theme={prefs.sensoryTheme}
+                onClick={() => goTo('big')}
+              />
+              {!locked && prefs.aboutMeEnabled ? (
+                <PageTile
+                  label="About me"
+                  emoji="ℹ️"
+                  tone="social"
+                  theme={prefs.sensoryTheme}
+                  onClick={() => speakAboutMe(prefs.aboutMeText, settings.sensory.soundOn, prefs)}
+                />
+              ) : null}
+              {prefs.attentionEnabled ? (
+                <PageTile
+                  label="Excuse me!"
+                  emoji="🔔"
+                  tone="social"
+                  theme={prefs.sensoryTheme}
+                  onClick={ringAttention}
+                />
+              ) : null}
+              <PageTile
+                label="Visual scenes"
+                emoji="🛝"
+                tone="folder"
+                badge
+                theme={prefs.sensoryTheme}
+                onClick={() => setVsdOpen(true)}
+              />
+              {prefs.peerPacksEnabled
+                ? PEER_SOCIAL_PACKS.map((pack) => (
+                    <PageTile
+                      key={pack.id}
+                      label={pack.title}
+                      emoji={pack.emoji}
+                      tone="folder"
+                      badge
+                      theme={prefs.sensoryTheme}
+                      onClick={() => setPeerPackId(pack.id)}
+                    />
+                  ))
+                : null}
+            </div>
+          ) : page === 'scripts' ? (
+            <div className="aac-page-scroll">
+              <AacScriptsPanel
+                customScripts={library.customScripts}
+                onSpeakLine={(line: AacScriptLine) => {
+                  speakCalm(line.speak, settings.sensory.soundOn, ttsOpts())
+                  if (!prefs.modelMode && prefs.messageBar) {
+                    const chip: AacButton = {
+                      id: `script-${line.id}`,
+                      label: line.label,
+                      speak: line.speak,
+                      emoji: line.emoji,
+                      categoryId: 'core',
+                      partOfSpeech: 'social',
+                      order: 0,
+                      source: 'custom',
+                    }
+                    setMessage((m) => [...m, chip].slice(-16))
+                  }
+                }}
+                onClose={goBack}
+              />
+            </div>
+          ) : page === 'big' ? (
+            <div className="aac-page-scroll">
+              <AacBigGridOverlay
+                buttons={coreButtons.filter((b) => !b.folderTile)}
+                onPick={(btn) => activateTile(btn)}
+                onClose={goBack}
+              />
+            </div>
+          ) : page === 'search' ? (
+            <div className="aac-page-scroll">
+              <input
+                className="aac-search-input"
+                type="search"
+                autoFocus
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder="Type a word to find it…"
+                aria-label="Find a word"
+              />
+              <div className="aac-page-grid is-flow" role="list" aria-label="Search results">
+                {searchResults.map((btn) => (
+                  <AacWordButton
+                    key={btn.id}
+                    btn={btn}
+                    prefs={effectivePrefs}
+                    displayLabel={resolveAacLabel(btn, boardLang).label}
+                    theme={prefs.sensoryTheme}
+                    glowing={glowId === btn.id}
+                    scanHighlight={false}
+                    partnerHighlight={false}
+                    cooldownCalm={cooldownTileId === btn.id}
+                    onAbandon={noteMiss}
                     onActivate={() => activate(btn)}
                     onLongPress={() => openForms(btn)}
                   />
                 ))}
-                {folderButtons.length === 0 ? (
-                  <p className="empty-note">No words on this board yet.</p>
-                ) : null}
               </div>
-            ) : (
-              <p className="fine-print">Open a folder for more words. Core stays put on the left.</p>
-            )}
-          </aside>
-        ) : null}
+              {searchText.trim() && !searchResults.length ? (
+                <p className="empty-note">No matching words.</p>
+              ) : null}
+            </div>
+          ) : (
+            <div className="aac-page-grid" role="list" aria-label={`${pageTitle} words`}>
+              {folderButtons.map((btn) => (
+                <AacWordButton
+                  key={btn.id}
+                  btn={btn}
+                  prefs={effectivePrefs}
+                  displayLabel={resolveAacLabel(btn, boardLang).label}
+                  theme={prefs.sensoryTheme}
+                  glowing={glowId === btn.id}
+                  scanHighlight={scanHighlightId === btn.id}
+                  partnerHighlight={false}
+                  cooldownCalm={cooldownTileId === btn.id}
+                  onAbandon={noteMiss}
+                  onActivate={() => activateTile(btn, true)}
+                  onLongPress={() => openForms(btn)}
+                />
+              ))}
+              {folderButtons.length === 0 ? <p className="empty-note">No words here yet.</p> : null}
+            </div>
+          )}
+        </div>
       </div>
-
-      {!locked ? (
-        <p className="fine-print aac-motor-note">
-          Hold a word for grammar forms. Model mode glows without filling the strip. Mask in Edit
-          keeps permanent slots empty until you unmask.
-        </p>
-      ) : null}
 
       {formsFor ? (
         <AacWordFormsPopover
@@ -645,32 +2130,461 @@ export function TalkAac() {
           forms={formsFor.forms?.length ? formsFor.forms : wordFormsFor(formsFor.id, formsFor.label)}
           onPick={(form) => {
             setFormsFor(null)
-            activate(formsFor, form)
+            activate(formsFor, form, Boolean(folderId))
           }}
           onClose={() => setFormsFor(null)}
+        />
+      ) : null}
+
+
+      {!prefs.regulationMode && !locked ? (
+        <button
+          type="button"
+          className="aac-regulate-fab"
+          onClick={() => patchPrefs({ regulationMode: true })}
+          aria-label="Regulation mode"
+          title="Regulate — quiet self-advocacy board"
+        >
+          Regulate
+        </button>
+      ) : null}
+
+      {quickEditOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacQuickEditPanel
+            prefs={prefs}
+            onChange={patchPrefs}
+            onApplyMaskPreset={applyMask}
+            onOpenSnapAdd={() => {
+              setQuickEditOpen(false)
+              setSnapAddOpen(true)
+            }}
+            onOpenAdmin={() => {
+              setQuickEditOpen(false)
+              setAdminOpen(true)
+            }}
+            onStartCoaching={(id) => {
+              startCoaching(id)
+              setQuickEditOpen(false)
+            }}
+            onClose={() => setQuickEditOpen(false)}
+          />
+        </div>
+      ) : null}
+
+      {adminOpen ? (
+        <div className="aac-overlay-scrim">
+          <Suspense fallback={<p className="fine-print">Loading admin…</p>}>
+            <AacAdminPortal
+              library={library}
+              prefs={prefs}
+              childLabel={activeProfile?.name || 'My kid'}
+              usageLog={library.usageLog || []}
+              onChangePrefs={patchPrefs}
+              onExportBackup={exportBackup}
+              onOpenEditor={() => {
+                setAdminOpen(false)
+                navigate('/talk/edit')
+              }}
+              onStartCoaching={(id) => {
+                startCoaching(id)
+                setAdminOpen(false)
+              }}
+              onClose={() => setAdminOpen(false)}
+            />
+          </Suspense>
+        </div>
+      ) : null}
+
+      {snapAddOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacSnapAddWizard
+            prefs={prefs}
+            soundOn={settings.sensory.soundOn}
+            onClose={() => setSnapAddOpen(false)}
+            onSave={(btn) => {
+              updateSettings({
+                aacLibrary: {
+                  ...library,
+                  buttons: [...library.buttons, { ...btn, source: 'custom', order: btn.order ?? 900 }],
+                },
+              })
+              setSnapAddOpen(false)
+            }}
+          />
+        </div>
+      ) : null}
+
+      {quickEditGate ? (
+        <ParentalGateModal
+          difficulty={prefs.unlockChallengeDifficulty}
+          title={gateTarget === 'admin' ? 'Grown-up Full Admin' : 'Grown-up Quick-Edit'}
+          blurb={
+            gateTarget === 'admin'
+              ? 'Unlock Full Admin for this session. The AAC editor still needs the parent PIN.'
+              : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
+          }
+          onCancel={() => setQuickEditGate(false)}
+          onVerified={() => {
+            openParentSession()
+            setQuickEditGate(false)
+            if (gateTarget === 'admin') setAdminOpen(true)
+            else setQuickEditOpen(true)
+          }}
+        />
+      ) : null}
+
+      {grownUpToolGate ? (
+        <ParentalGateModal
+          difficulty={prefs.unlockChallengeDifficulty}
+          title="Grown-up tools"
+          blurb="Mask, QR, Access, and logging stay behind a grown-up check."
+          onCancel={() => setGrownUpToolGate(null)}
+          onVerified={() => {
+            const tool = grownUpToolGate
+            openParentSession()
+            setGrownUpToolGate(null)
+            if (tool === 'mask') patchPrefs({ maskPaintMode: true })
+            else if (tool === 'qr') setQrShareOpen(true)
+            else if (tool === 'access') setAccessOpen(true)
+            else if (tool === 'speech') setSpeechMapOpen(true)
+            else if (tool === 'logging') patchPrefs({ pauseDataLogging: !prefs.pauseDataLogging })
+            else if (tool === 'clear-masks') {
+              updateSettings({
+                aacLibrary: {
+                  ...library,
+                  buttons: library.buttons.map((b) => ({ ...b, masked: false })),
+                },
+              })
+            }
+          }}
+        />
+      ) : null}
+
+      {vsdOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacVsdPanel
+            customScenes={library.vsdScenes || []}
+            buttons={library.buttons}
+            boardLang={boardLang}
+            onClose={() => setVsdOpen(false)}
+            onSpeakHotspot={(text) => speakBoard(text, { full: true })}
+            onActivateSuggestion={(btn) => {
+              activate(btn)
+            }}
+            onSaveCustom={(scene) =>
+              updateSettings({
+                aacLibrary: {
+                  ...library,
+                  vsdScenes: [
+                    ...(library.vsdScenes || []).filter((x) => x.id !== scene.id),
+                    scene,
+                  ],
+                },
+              })
+            }
+          />
+        </div>
+      ) : null}
+
+      {qrShareOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacQrSharePanel
+            library={library}
+            categories={library.categories}
+            buttonsFor={(id) => buttonsForCategory(library, id)}
+            includeAudio={prefs.includeAudioInQr}
+            onClose={() => setQrShareOpen(false)}
+            onImport={(transfer) => {
+              const id = transfer.folder.id.startsWith('custom')
+                ? transfer.folder.id
+                : `custom-${transfer.folder.id}`
+              const cat = {
+                id,
+                title: transfer.folder.title,
+                emoji: transfer.folder.emoji || '📁',
+                order: library.categories.length + 1,
+                source: 'custom' as const,
+              }
+              const buttons = transfer.buttons.map((b, i) => ({
+                id: b.id.startsWith(id) ? b.id : `${id}-${b.id}`,
+                label: b.label,
+                speak: b.speak,
+                emoji: b.emoji || '💬',
+                partOfSpeech: (b.partOfSpeech as AacButton['partOfSpeech']) || 'misc',
+                mulberryFile: b.mulberryFile,
+                audioDataUrl: b.audioDataUrl,
+                categoryId: id,
+                order: i,
+                source: 'custom' as const,
+                // Never disturb core slots
+                row: undefined,
+                col: undefined,
+              }))
+              updateSettings({
+                aacLibrary: {
+                  ...library,
+                  categories: [...library.categories.filter((c) => c.id !== id), cat],
+                  buttons: [
+                    ...library.buttons.filter((b) => b.categoryId !== id),
+                    ...buttons,
+                  ],
+                },
+              })
+              setQrShareOpen(false)
+              goTo(`folder:${id}`)
+            }}
+          />
+        </div>
+      ) : null}
+
+      {speechMapOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacSpeechMapPanel
+            map={library.speechMap.length ? library.speechMap : []}
+            onChange={(speechMap) => updateSettings({ aacLibrary: { ...library, speechMap } })}
+            onMatched={onSpeechMatched}
+            onClose={() => setSpeechMapOpen(false)}
+          />
+        </div>
+      ) : null}
+
+      {accessOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacAccessPanel
+            prefs={prefs}
+            onChange={(patch) => patchPrefs(patch)}
+            onClose={() => setAccessOpen(false)}
+          />
+        </div>
+      ) : null}
+
+      {gpsGate ? (
+        <ParentalGateModal
+          title="Enable GPS place detection"
+          blurb="Location stays on this device to match favorite places. Soft Steps never uploads GPS or creates an account."
+          onCancel={() => setGpsGate(false)}
+          onVerified={() => {
+            patchPrefs({ gpsContextEnabled: true })
+            setGpsGate(false)
+          }}
+        />
+      ) : null}
+
+      {partnerGate ? (
+        <ParentalGateModal
+          title={partnerGate === 'enter' ? 'Enter Partner Mode' : 'Exit Partner Mode'}
+          blurb="Partner Mode highlights a modeling path for adults. Grown-ups confirm to change it."
+          onCancel={() => setPartnerGate(null)}
+          onVerified={() => {
+            const entering = partnerGate === 'enter'
+            patchPrefs({
+              partnerModelEnabled: entering,
+              modelMode: entering ? true : prefs.modelMode,
+            })
+            setPartnerStep(0)
+            setPartnerGate(null)
+          }}
+        />
+      ) : null}
+
+      {showParentGate ? (
+        <ParentalGateModal
+          title="Parent Controls"
+          blurb="Grown-ups confirm before opening Parent Controls."
+          onCancel={() => setShowParentGate(false)}
+          onVerified={() => {
+            setShowParentGate(false)
+            navigate('/parent')
+          }}
         />
       ) : null}
     </section>
   )
 }
 
+type BoardPage =
+  | 'core'
+  | 'lists'
+  | 'quickfires'
+  | 'topics'
+  | 'scripts'
+  | 'big'
+  | 'search'
+  | `folder:${string}`
+
+const PAGE_TITLES = {
+  core: 'Core Words',
+  lists: 'All Word Lists',
+  quickfires: 'QuickFires',
+  topics: 'Topics',
+  scripts: 'Phrases',
+  big: 'Big Grid',
+  search: 'Find a word',
+} as const
+
+type IconName =
+  | 'back'
+  | 'home'
+  | 'search'
+  | 'target'
+  | 'bulb'
+  | 'moon'
+  | 'bell'
+  | 'more'
+  | 'speech'
+  | 'backspace'
+  | 'flame'
+  | 'chat'
+
+const ICON_PATHS: Record<IconName, string> = {
+  back: 'M15 5l-7 7 7 7',
+  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5',
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
+  bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10z',
+  moon: 'M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5z',
+  bell: 'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4l2-2zM10 21h4',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  speech: 'M4 5h16v11H10l-5 4v-4H4z',
+  backspace: 'M9 5h12v14H9L3 12l6-7zM12 9l6 6M18 9l-6 6',
+  flame: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z',
+  chat: 'M4 5h16v11H11l-5 4v-4H4z',
+}
+
+function Icon({ name }: { name: IconName }) {
+  const filled = name === 'speech'
+  return (
+    <svg
+      className={`aac-icon aac-icon-${name}`}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={name === 'more' ? 3.4 : 2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={ICON_PATHS[name]} />
+    </svg>
+  )
+}
+
+function NavButton({
+  label,
+  icon,
+  badge,
+  active,
+  disabled,
+  onClick,
+}: {
+  label: string
+  icon: IconName
+  badge: string
+  active?: boolean
+  disabled?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className={`aac-nav-btn ${active ? 'is-active' : ''}`}
+      onClick={onClick}
+      disabled={disabled}
+      aria-current={active ? 'page' : undefined}
+    >
+      <span className="aac-tile-badge" aria-hidden="true">
+        {badge}
+      </span>
+      <Icon name={icon} />
+      <span className="aac-nav-label">{label}</span>
+    </button>
+  )
+}
+
+function PageTile({
+  label,
+  emoji,
+  tone,
+  badge,
+  theme,
+  onClick,
+}: {
+  label: string
+  emoji: string
+  tone: 'folder' | 'social'
+  badge?: boolean
+  theme: AacSensoryTheme
+  onClick: () => void
+}) {
+  const fitz = fitzgeraldTileStyle(tone, theme)
+  return (
+    <button
+      type="button"
+      className="aac-comm-card aac-tile-slp is-fitzgerald is-page-tile"
+      role="listitem"
+      onClick={onClick}
+      style={{
+        background: fitz.background,
+        borderColor: fitz.borderColor,
+        color: fitz.color,
+        borderStyle: 'solid',
+      }}
+    >
+      {badge ? (
+        <span className="aac-tile-badge" aria-hidden="true">
+          →
+        </span>
+      ) : null}
+      <span className="aac-comm-label">{label}</span>
+      <span className="aac-comm-visual">
+        <span className="aac-comm-emoji" aria-hidden="true">
+          {emoji}
+        </span>
+      </span>
+    </button>
+  )
+}
+
 function AacWordButton({
   btn,
   prefs,
+  displayLabel,
+  theme,
   onActivate,
   onLongPress,
+  onAbandon,
   absolute,
   glowing,
+  scanHighlight,
+  partnerHighlight,
+  partnerUpcoming,
+  coachingHighlight,
   cooldownCalm,
+  badge,
+  onMaskSwipe,
+  onToggleMask,
 }: {
   btn: AacButton
   prefs: AacPrefs
+  displayLabel?: string
+  theme: AacSensoryTheme
   onActivate: () => void
   onLongPress?: () => void
+  /** Short/abandoned taps feed Fatigue Assist */
+  onAbandon?: () => void
   absolute?: boolean
   glowing?: boolean
+  scanHighlight?: boolean
+  partnerHighlight?: boolean
+  partnerUpcoming?: boolean
+  coachingHighlight?: boolean
   /** Same-tile repeat cooldown — suppress bounce while cooling down. */
   cooldownCalm?: boolean
+  /** Small arrow badge — this tile also opens another board page. */
+  badge?: boolean
+  onMaskSwipe?: () => void
+  onToggleMask?: () => void
 }) {
   const visual = resolveAacVisual(btn, prefs.displayMode)
   const forms = btn.forms?.length ? btn.forms : wordFormsFor(btn.id, btn.label)
@@ -681,15 +2595,21 @@ function AacWordButton({
     animations: prefs.buttonAnimations && !cooldownCalm,
     onActivate,
     onLongPress: canForms ? onLongPress : undefined,
+    dwellMs: prefs.dwellMs,
+    onAbandon,
   })
-  const colors = FITZGERALD_COLORS[btn.partOfSpeech]
+  const fitz = fitzgeraldTileStyle(btn.partOfSpeech, theme)
+  const isPhoto = visual.kind === 'photo'
+  const isMulberry = visual.kind === 'mulberry'
   const style: CSSProperties = {
     ...(prefs.colorCoding
       ? {
-          background: colors.bg,
-          borderColor: colors.border,
-          borderWidth: 3,
+          background: fitz.background,
+          borderColor: fitz.borderColor,
+          color: fitz.color,
           borderStyle: 'solid',
+          ['--aac-fitz-border' as string]: fitz.borderColor,
+          ['--aac-fitz-bg' as string]: fitz.background,
         }
       : {}),
     ...(absolute && typeof btn.row === 'number' && typeof btn.col === 'number'
@@ -703,32 +2623,73 @@ function AacWordButton({
   return (
     <button
       type="button"
-      className={`aac-comm-card ${touch.className} ${prefs.highContrast ? 'is-contrast' : ''} ${
-        glowing ? `is-model-glow ${prefs.strongTapHighlight ? 'is-strong-glow' : ''}` : ''
-      } ${cooldownCalm ? 'is-cooldown-calm' : ''}`}
+      className={`aac-comm-card aac-tile-slp ${touch.className} ${
+        prefs.highContrast ? 'is-contrast' : ''
+      } ${prefs.colorCoding ? 'is-fitzgerald' : ''} ${isPhoto ? 'has-photo' : ''} ${
+        isMulberry ? 'has-mulberry' : ''
+      } ${glowing ? `is-model-glow ${prefs.strongTapHighlight ? 'is-strong-glow' : ''}` : ''} ${
+        scanHighlight ? 'is-scan-highlight' : ''
+      } ${partnerHighlight ? 'is-partner-path' : ''} ${
+        partnerUpcoming ? 'is-partner-upcoming' : ''
+      } ${coachingHighlight ? 'is-coaching-target' : ''} ${
+        cooldownCalm ? 'is-cooldown-calm' : ''
+      } ${btn.folderTile ? 'is-folder-tile' : ''} ${
+        btn.masked ? 'is-masked-dim' : ''
+      }`}
       role="listitem"
       style={style}
-      aria-label={btn.speak || btn.label}
+      aria-label={displayLabel || btn.speak || btn.label}
       onPointerDown={touch.onPointerDown}
       onPointerUp={touch.onPointerUp}
       onPointerCancel={touch.onPointerCancel}
       onPointerLeave={touch.onPointerLeave}
+      onPointerEnter={() => {
+        touch.onPointerEnter()
+        onMaskSwipe?.()
+      }}
     >
-      {visual.src ? (
-        <img
-          src={visual.src}
-          alt=""
-          className={`aac-comm-img ${visual.kind === 'sign' ? 'is-sign' : ''}`}
-          draggable={false}
-        />
-      ) : (
-        <span className="aac-comm-emoji" aria-hidden="true">
-          {visual.emoji}
+      {badge ? (
+        <span className="aac-tile-badge" aria-hidden="true">
+          →
         </span>
-      )}
-      {prefs.showLabels || prefs.audioLabels ? (
-        <span className="aac-comm-label">{btn.label}</span>
       ) : null}
+      {prefs.maskPaintMode && onToggleMask ? (
+        <button
+          type="button"
+          className="aac-mask-eye"
+          aria-label={btn.masked ? `Unmask ${btn.label}` : `Mask ${btn.label}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleMask()
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {btn.masked ? '👁️‍🗨️' : '👁️'}
+        </button>
+      ) : null}
+      {prefs.showLabels || prefs.audioLabels ? (
+        <span className="aac-comm-label">{displayLabel || btn.label}</span>
+      ) : null}
+      <span
+        className={`aac-comm-visual ${isPhoto ? 'is-photo-frame' : ''} ${
+          visual.kind === 'sign' ? 'is-sign-frame' : ''
+        }`}
+      >
+        {visual.src ? (
+          <img
+            src={visual.src}
+            alt=""
+            className={`aac-comm-img ${visual.kind === 'sign' ? 'is-sign' : ''} ${
+              visual.kind === 'mulberry' ? 'is-mulberry' : ''
+            } ${isPhoto ? 'is-photo' : ''}`}
+            draggable={false}
+          />
+        ) : (
+          <span className="aac-comm-emoji" aria-hidden="true">
+            {visual.emoji}
+          </span>
+        )}
+      </span>
       {visual.kind === 'sign' ? (
         <span className="aac-sign-badge" aria-hidden="true">
           ✋

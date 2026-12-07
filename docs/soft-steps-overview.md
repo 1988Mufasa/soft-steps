@@ -1,13 +1,166 @@
 # Soft Steps
 
-See also the project store overview for the full feature map. This repo copy tracks AAC Talk.
+**Autism AAC communication device** for non-verbal kids ages 3–12 (Capacitor iOS/Android + Home Screen install). Offline after install. Browser preview is for development only.
 
-## Full AAC Talk board
+Soft Steps is **not** a learning / school-games app.
 
-- **Age setup:** parents / SLPs / educators pick Ages 3–4 (2×2/2×3), 5–7 (3×4), or 8–12 (4×6) with recommended grids
-- **Grow without re-learning:** master 4×6 slot map — upgrading only unlocks more cells; Want/Help/More/Yes/No/All Done never move
-- **Essential core on main:** yellow pronouns (I/You/Me/My), green verbs, blue feelings, pink–purple social
-- **Folders:** Feelings, Food, People, Places, ASL Signs appear as the stage expands
-- **Sentence strip:** top message window with icons, Speak / Backspace / Clear all
-- **Customization:** photos, sign images, voice clips; TTS pitch/speed; touch/sensory; About Me; Guided Access guide
-- Routes: `/talk` (kid) · `/talk/edit` (PIN editor + setup)
+## Demo
+
+- Preview: `http://127.0.0.1:4173/`
+- Parent PIN (Grown-ups): **1234**
+- No in-app purchases / no payment collection
+
+```bash
+git clone https://github.com/1988Mufasa/soft-steps.git
+cd soft-steps
+git checkout cursor/aac-first-home-5418
+chmod +x scripts/run-local.sh
+./scripts/run-local.sh
+```
+
+Healthy boot prints Vite ready + `Local: http://127.0.0.1:5173/`. Leave Terminal open. On failure, paste the full Terminal output.
+
+## App shape (AAC only)
+
+| Route | Role |
+|-------|------|
+| **`/`** | **Talk board** — only kid home (Core Words, Speak/strip/Clear, folders, QuickFires, Topics) |
+| `/talk/edit` | Grown-up AAC editor (PIN) |
+| `/schedule/*` | First–Then communication support |
+| `/check-in`, `/feelings` | Feelings / body communication |
+| `/calm`, `/meltdown` | Regulation |
+| `/stories` | Optional social stories (not a games hub) |
+| `/parent/*` | Grown-ups AAC setup |
+| `/abc` `/hub` `/online` `/videos` … | **Redirect to Talk** (former learning surfaces) |
+
+Kids always land on Talk. There is no hub that markets learning modules.
+
+## Talk board
+
+- Landscape tablet-first, fixed 4×4 Fitzgerald grid — **fits the viewport with no page scroll** (tested 1024×768, 1366×1024, phone landscape)
+- First viewport = one calm board: Speak | strip | Clear + left nav (Back / Core Words / QuickFires / Topics) + core 4×4 + one Regulate corner FAB
+- **Collapsed by default** (⋯ / Quick-Edit / Admin): Context bar, First–Then, Tone/chunks, Model/Partner chips, device status, coaching banners
+- Topics (AAC only): Phrases, First/Then, Body check, Feelings, Calm, Big grid, About me, Excuse me — **no Learn games folder**
+- Motor-planning slots, mask/stage, Model mode, word forms, parental gate, board lock
+- Calm Light / Sensory Dark; Mulberry symbols offline
+
+Screenshots: `media/aac-main-fit-screen.png`, `media/aac-main-decluttered.png`, `media/aac-device-core.png`, `media/aac-main-screen-calm-light.png`
+
+## Removed vs kept (AAC device cut)
+
+**Removed from kid product surfaces**
+- Learn games folder on Topics
+- ABCs, shapes, colors, numbers, foods games, sign-language lessons
+- Learning videos, interest rewards, social-cues practice, Extra games / Online hub
+- `/hub` More-tools marketing home (redirects to Talk)
+- Grown-ups toggles for practice modules / extra games / practice streaks
+
+**Kept**
+- Talk AAC board, folders, QuickFires, Phrases/scripts, Mulberry, photo/custom tiles
+- First–Then, body check, feelings check-in, Calm / Meltdown
+- Model mode, mask/unmask, word forms, parental gate, lock-to-AAC, sensory themes, profiles, export/backup, offline
+
+Game page files may still exist in the repo but are **unlinked** (routes redirect home). `AacLearnPanel` / learn destinations deleted.
+
+
+## Therapist features (shipped on device)
+
+Working offline UI on Talk (core motor-planning slots **never move**):
+
+- **Context bar (environment-aware)** — always on Talk (one-tap Hide/Show):
+  - **Time bucket** auto from device clock (Morning / Meal / Afternoon / Evening / Night) with live refresh
+  - **Partner said** field + optional Mic (Web Speech) boosts matching fringe words in the bar only
+  - **GPS** parental-gated, OFF by default, on-device Capacitor/browser geolocation; grown-ups save favorite places (lat/lng + radius) for auto place suggest; never uploaded
+  - Manual place chips still work; core 4×4 never moves
+  - **Built-in fringe packs** (no programming required): Zoo includes giraffe/penguin/lion/elephant/tiger/monkey… + ticket/map/snack; also Park, School, Meal, Home, Play, Bedtime, Store/Out — Mulberry symbols when available, emoji fallback. Custom words still optional later.
+  - Screenshot: `media/aac-context-zoo-pack.png`
+  - Screenshots: `media/aac-context-time-bucket.png`, `media/aac-context-partner-boost.png`, `media/aac-context-place-zoo.png`
+- **Speech → AAC map** — Web Speech Recognition when available; grown-ups teach approximation → clear phrase (on-device only, no cloud voice training). Unsupported browsers get typed maps + TTS.
+- **Board JSON export/import** — clinic↔home offline share (no accounts).
+
+Screenshots: `media/aac-therapist-context-gestalt.png`, `media/aac-therapist-context-meal.png`, `media/aac-therapist-regulation.png`
+
+## AAC MVP wave (PR #2) — offline, no accounts
+
+Core 4×4 motor-planning slots **never auto-rearrange** on updates, new words, packs, QR import, symbol/text slider, or masking.
+
+| Feature | MVP behavior | Screenshot |
+|---------|--------------|------------|
+| **Partner coaching** | Parental-gated Parent/Teacher Mode; soft pulse on current target + dashed outline on next 3–5 path words during snack/play routines; minimal kid distraction | `media/aac-mvp-partner-pulse.png` |
+| **QR board sharing** | SLP picks custom folder (e.g. Field trip) → single QR or multi-QR chunks (~900 chars/page). Parent scans with device camera (`BarcodeDetector` where available) or pastes JSON. Photos/voice stripped from QR payload. Large boards → use Edit JSON share. No login/cloud. Nearby Wi‑Fi transfer not built (JSON/QR only). | `media/aac-mvp-qr-share.png` |
+| **Native GLP / NLA** | Tone bar: Excited, Mad, Whisper, Question (+ Neutral/Calm/Frustrated). Mic records local audio onto a gestalt; optional short local video (≤8s, WebM; hardware/browser may refuse). ✂ splits gestalt into visual child chips **without deleting** the original. Recorded clip plays instead of TTS when present. | `media/aac-mvp-glp-tones.png`, `media/aac-mvp-core-first-then.png` |
+| **Regulate corner** | Persistent **Regulate** FAB → dim/declutter board with 6 high-contrast tiles: Too loud, Need a break, Help, Don't touch, All done, Stop. Core paused, not moved. | `media/aac-mvp-regulate-corner.png` |
+| **First–Then** | Collapsible First–Then / visual schedule **inside Talk** (not a separate app) | `media/aac-mvp-core-first-then.png` |
+| **Masking** | Menu → Swipe-mask vocabulary: paint across tiles to dim/hide; Clear all masks; positions stay | `media/aac-mvp-mask-symbol-text.png` |
+| **Motor access** | Touch-exit (activate on lift), dwell, edge/palm dead zones (12/24/40px), tremor cooldown, scanning. Access panel documents eye-gaze as future hardware. | Access panel + edge pad CSS |
+| **Age 3–13** | Symbol↔Text slider (slots unchanged). Mature icon preference = Mulberry display mode. Peer packs on Topics: Playground banter, Gaming, Funny reactions (bruh / no way / my turn…) | `media/aac-mvp-peer-packs-topics.png`, `media/aac-mvp-peer-playground.png` |
+
+## AAC MVP wave 2 — gatekeeper, roles, data, team sync
+
+| Feature | MVP behavior | Screenshot |
+|---------|--------------|------------|
+| **Kid-safe lock** | Adjustable hold (3/5/8s) + optional **two opposite corners** + math/spelled challenge with **easy/medium/hard** difficulty (default hard) | `media/aac-mvp-admin-gatekeeper.png` |
+| **Two-tier grown-up UI** | **Quick-Edit** overlay on Talk (mask presets, coaching, pause log, Snap & Add). **Full Admin** portal tabs: Reports, Gatekeeper, Motor, Team sync, Customize | `media/aac-mvp-quick-edit.png`, `media/aac-mvp-admin-reports.png` |
+| **Mask Mode + presets** | Eye icons + tap/drag; presets: Starter Core 8–12, GLP Stage 1, Sensory/Meltdown, Clear. **Ghost** vs **Blank** hidden tiles | `media/aac-mvp-mask-mode-eyes.png` |
+| **Snap & Add** | 3-step: type → Mulberry auto or camera photo → TTS emotion / mic record. Fringe only — core never moves | `media/aac-mvp-snap-add.png` |
+| **Script-to-Chunk** | ✂ visual split keeps original; 📁 creates linked custom subfolder of chunk words | GLP bar on Talk |
+| **Motor sandbox** | Live preview: press vs release, dwell, repeat lockout, edge dead-zone padding | `media/aac-mvp-motor-sandbox.png` |
+| **Affirming data** | Partner/Model presses logged as `partner` vs `child`; scripts/chunks/singles; search-miss + unmask-need; regulation by hour. **Pause data logging** on Talk. Local **IEP PDF** 30/90 day (jsPDF, download only) | Admin → Reports |
+| **QR + audio** | Optional short audio in QR when it still fits (else stripped + multi-QR). Photos never in QR | Team sync / QR panel |
+| **Weekly coaching** | Bath / Snack / Playground / Bedtime prompts highlight target words ~10 min for parents | `media/aac-mvp-coaching-bath.png` |
+
+## AAC MVP wave 3 — repair, bilingual, fatigue, VSD, voices
+
+Keeps decluttered one-screen Talk; core slots never move.
+
+| Feature | MVP behavior | Screenshot |
+|---------|--------------|------------|
+| **Floor-hold + repair** | Compact Hold on / Wait / I have something — speaks **without clearing** the strip. Repair menu: That’s not what I meant / Listen again / I’m joking | `media/aac-mvp-floor-hold.png` |
+| **EN↔ES code-switch** | One-tap **ES/EN** on Talk; same grid spots; labels + TTS lang swap; strip keeps chips (labels refresh) | `media/aac-mvp-bilingual-es.png` |
+| **Fatigue Assist** | Heuristic on rapid blocked/miss taps → widen edge pad / dwell / targets (slots unchanged). Manual force on/off in ⋯ | toast when active |
+| **Babble / stimming** | Soft volume on exploratory tile taps; **Speak** stays full room volume | ⋯ menu |
+| **VSD + grid** | Playground + snack sample scenes with hotspots → core/fringe suggestions under scene; grown-up photo upload (local) | `media/aac-mvp-vsd-playground.png`, `media/aac-mvp-vsd-hotspot.png` |
+| **Age-band voices** | young / child / teen picks best available Web Speech voice (OS packs limit true aging) | ⋯ Voice: … |
+| **Reactions & sounds** | Optional strip: laugh / sigh / groan / gasp / silly (local Web Audio) | `media/aac-mvp-reactions.png` |
+| **Phonics bridge** | Optional sound-out letters then word while speaking singles | ⋯ Phonics |
+
+### Hardware / browser limits (documented in UI)
+
+- **No eye-gaze** hardware or fake calibration.
+- **Web Speech** prosody is device-voice limited (pitch/rate/volume only). Spanish/EN voices and age-band picks depend on **installed OS / browser voice packs** — Soft Steps cannot ship true aging voices.
+- **QR camera import** needs Chrome/Edge `BarcodeDetector` + camera permission; otherwise paste QR JSON.
+- **Video on gestalts** needs mic/camera permission; some browsers only store short WebM locally; large data URLs can fill device storage — keep clips short.
+- **QR size**: ~900 chars/chunk; short audio only when under multi-QR budget (≤8 pages); photos never embedded — use JSON backup for large boards.
+- **IEP PDF** generated fully on-device; Soft Steps does not email or upload it.
+- Dual-corner unlock needs two simultaneous touches (tablet / multi-touch); mouse desktop can still use padlock hold + challenge.
+- Phonics uses letter names from the active TTS engine (not full IPA).
+- Reaction SFX are synthesized locally (not studio libraries).
+- No cloud accounts, no upload.
+
+### Deferred
+- Realtime cloud collaborative editing / accounts
+- Always-on GPS without grown-up consent / cloud reverse-geocode accounts
+- Real eye-gaze calibration / hardware
+- Local Wi‑Fi / Nearby Share for oversized boards (use multi-QR or JSON file today)
+- Cloud ML personalization of dysarthric speech
+- Server-side IEP delivery / insurance portals
+
+## Audit (PR #2)
+
+Remediation wave closed audit items 1–5 (phonics letter highlight, fuller ES, VSD hotspot editor, Parent Dashboard AAC-only, `com.softsteps.aac` + leaner first load) plus gated ⋯ tools and QR encoded-size budget — see audit doc.
+
+
+Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/soft-steps-audit.md`](./soft-steps-audit.md) (store copy under Project docs).
+
+## Saved branch / PR
+
+- Branch: `cursor/aac-first-home-5418`
+- PR: https://github.com/1988Mufasa/soft-steps/pull/2
+- CI: no GitHub Actions workflows in this repo
+- Capacitor: `npm run mobile:ios` / `mobile:android` — Daniel signs on Mac (`docs/STORE_PACKAGING.md`)
+
+## Key paths
+
+- Talk board: `/agent/soft-steps/src/pages/care/TalkAac.tsx`
+- Routes: `/agent/soft-steps/src/App.tsx`
+- Grown-ups: `/agent/soft-steps/src/pages/ParentDashboard.tsx`

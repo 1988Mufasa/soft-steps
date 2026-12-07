@@ -1,11 +1,17 @@
 import { useId, useState } from 'react'
-import { createParentalChallenge, type ParentalChallenge } from '../utils/parentalGateChallenge'
+import {
+  createParentalChallenge,
+  type ParentalChallenge,
+  type ParentalChallengeDifficulty,
+} from '../utils/parentalGateChallenge'
 
 type Props = {
   onVerified: () => void
   onCancel: () => void
   title?: string
   blurb?: string
+  /** Harder challenges for bright kids who might guess easy math */
+  difficulty?: ParentalChallengeDifficulty
 }
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'] as const
@@ -19,9 +25,12 @@ export function ParentalGateModal({
   onCancel,
   title = 'Grown-up check',
   blurb = 'Answer this question so Soft Steps knows a grown-up is opening a protected tool or link.',
+  difficulty = 'medium',
 }: Props) {
   const titleId = useId()
-  const [challenge, setChallenge] = useState<ParentalChallenge>(() => createParentalChallenge())
+  const [challenge, setChallenge] = useState<ParentalChallenge>(() =>
+    createParentalChallenge(difficulty),
+  )
   const [entry, setEntry] = useState('')
   const [error, setError] = useState(false)
 
@@ -34,7 +43,7 @@ export function ParentalGateModal({
     setError(true)
     // New challenge on every incorrect attempt
     window.setTimeout(() => {
-      setChallenge(createParentalChallenge())
+      setChallenge(createParentalChallenge(difficulty))
       setEntry('')
     }, 280)
   }

@@ -1,0 +1,364 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  AAC_PLACES,
+  buildContextSuggestions,
+  matchFavoritePlace,
+  timeBucketFor,
+  type AacFavoritePlace,
+  type AacPlaceId,
+  type AacTimeBucket,
+  type FringeWordRef,
+  type RankedContextSuggestion,
+  uidTherapist,
+} from '../data/aacTherapist'
+import type { AacSensoryTheme } from '../data/aacPresets'
+import {
+  geolocationAvailable,
+  getDevicePosition,
+  haversineMeters,
+  type SoftStepsCoords,
+} from '../native/geolocation'
+import { mulberryUrl } from '../data/mulberrySymbols'
+
+type Props = {
+  activePlace: AacPlaceId | null
+  placeManualLock: boolean
+  partnerUtterance: string
+  theme: AacSensoryTheme
+  gpsEnabled: boolean
+  favoritePlaces: AacFavoritePlace[]
+  fringeWords: FringeWordRef[]
+  canEditGrownUp: boolean
+  onSelectPlace: (id: AacPlaceId | null, manual: boolean) => void
+  onPartnerUtterance: (text: string) => void
+  onPickSuggestion: (s: RankedContextSuggestion) => void
+  onRequestEnableGps: () => void
+  onDisableGps: () => void
+  onSaveFavoritePlaces: (places: AacFavoritePlace[]) => void
+}
+
+type Recog = {
+  start: () => void
+  stop: () => void
+  onresult: ((ev: { results: { [i: number]: { [j: number]: { transcript: string } } } }) => void) | null
+  onerror: ((ev: { error?: string }) => void) | null
+  onend: (() => void) | null
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+}
+
+function getRecog(): Recog | null {
+  const w = window as unknown as {
+    SpeechRecognition?: new () => Recog
+    webkitSpeechRecognition?: new () => Recog
+  }
+  const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition
+  return Ctor ? new Ctor() : null
+}
+
+/**
+ * Environment-aware fringe suggestions. Core motor-planning grid never moves.
+ */
+export function AacContextBar({
+  activePlace,
+  placeManualLock,
+  partnerUtterance,
+  theme,
+  gpsEnabled,
+  favoritePlaces,
+  fringeWords,
+  canEditGrownUp,
+  onSelectPlace,
+  onPartnerUtterance,
+  onPickSuggestion,
+  onRequestEnableGps,
+  onDisableGps,
+  onSaveFavoritePlaces,
+}: Props) {
+  const [now, setNow] = useState(() => new Date())
+  const [bucketId, setBucketId] = useState<AacTimeBucket>(() => timeBucketFor().id)
+  const [coords, setCoords] = useState<SoftStepsCoords | null>(null)
+  const [gpsStatus, setGpsStatus] = useState('')
+  const [gpsPlaceLabel, setGpsPlaceLabel] = useState<string | null>(null)
+  const [listening, setListening] = useState(false)
+  /** Start collapsed so Talk stays calm until an adult expands Context. */
+  const [collapsed, setCollapsed] = useState(true)
+  const recogRef = useRef<Recog | null>(null)
+
+  // Refresh clock / time bucket every minute
+  useEffect(() => {
+    const tick = () => {
+      const d = new Date()
+      setNow(d)
+      setBucketId(timeBucketFor(d).id)
+    }
+    tick()
+    const id = window.setInterval(tick, 30_000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  // GPS watch when enabled — on-device only
+  useEffect(() => {
+    if (!gpsEnabled) {
+      setCoords(null)
+      setGpsPlaceLabel(null)
+      setGpsStatus('')
+      return
+    }
+    let cancelled = false
+    const poll = async () => {
+      setGpsStatus('Locating on this device…')
+      const pos = await getDevicePosition()
+      if (cancelled) return
+      if (!pos) {
+        setGpsStatus('Location unavailable or denied (stays on this device).')
+        setCoords(null)
+        setGpsPlaceLabel(null)
+        return
+      }
+      setCoords(pos)
+      const hit = matchFavoritePlace(pos.latitude, pos.longitude, favoritePlaces, haversineMeters)
+      if (hit) {
+        setGpsPlaceLabel(hit.label)
+        setGpsStatus(`Near ${hit.label} (±${hit.radiusM || 120}m) · ${pos.source}`)
+        if (!placeManualLock) onSelectPlace(hit.placeId, false)
+      } else {
+        setGpsPlaceLabel(null)
+        setGpsStatus(
+          `GPS on (${pos.source}) · ${pos.latitude.toFixed(4)}, ${pos.longitude.toFixed(4)} — no favorite radius yet`,
+        )
+      }
+    }
+    void poll()
+    const id = window.setInterval(() => void poll(), 90_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- place callback stable enough via prefs
+  }, [gpsEnabled, favoritePlaces, placeManualLock])
+
+  const { bucket, suggestions } = useMemo(
+    () =>
+      buildContextSuggestions({
+        placeId: activePlace,
+        partnerUtterance,
+        fringe: fringeWords,
+        now,
+        // Place packs are rich (zoo animals, meal foods…) — show more when a place is active
+        limit: activePlace ? 20 : 12,
+      }),
+    [activePlace, partnerUtterance, fringeWords, now],
+  )
+
+  // Keep bucket chip in sync if clock crossed a boundary
+  useEffect(() => {
+    if (bucket.id !== bucketId) setBucketId(bucket.id)
+  }, [bucket.id, bucketId])
+
+  const stopMic = () => {
+    try {
+      recogRef.current?.stop()
+    } catch {
+      /* ignore */
+    }
+    setListening(false)
+  }
+
+  const startMic = () => {
+    const recog = getRecog()
+    if (!recog) {
+      setGpsStatus('Mic speech recognition not available on this browser.')
+      return
+    }
+    recogRef.current = recog
+    recog.lang = 'en-US'
+    recog.continuous = false
+    recog.interimResults = false
+    recog.onresult = (ev) => {
+      const transcript = ev.results?.[0]?.[0]?.transcript ?? ''
+      if (transcript.trim()) onPartnerUtterance(transcript.trim())
+    }
+    recog.onerror = () => setListening(false)
+    recog.onend = () => setListening(false)
+    try {
+      recog.start()
+      setListening(true)
+    } catch {
+      setListening(false)
+    }
+  }
+
+  const saveHereAsFavorite = async (placeId: AacPlaceId) => {
+    const pos = coords ?? (await getDevicePosition())
+    if (!pos) {
+      setGpsStatus('Need a location fix to save this favorite place.')
+      return
+    }
+    const meta = AAC_PLACES.find((p) => p.id === placeId)
+    const entry: AacFavoritePlace = {
+      id: uidTherapist('fav'),
+      placeId,
+      label: meta?.label ?? placeId,
+      lat: pos.latitude,
+      lng: pos.longitude,
+      radiusM: 150,
+    }
+    const next = [entry, ...favoritePlaces.filter((f) => f.placeId !== placeId)].slice(0, 12)
+    onSaveFavoritePlaces(next)
+    setGpsStatus(`Saved “${entry.label}” at current spot (on-device only).`)
+    onSelectPlace(placeId, false)
+  }
+
+  if (collapsed) {
+    return (
+      <div className={`aac-context-bar is-collapsed theme-${theme}`}>
+        <button type="button" className="aac-context-show" onClick={() => setCollapsed(false)}>
+          Show Context · {bucket.emoji} {bucket.label}
+          {activePlace ? ` · ${AAC_PLACES.find((p) => p.id === activePlace)?.label}` : ''}
+          {suggestions[0] ? ` · ${suggestions[0].label}` : ''}
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className={`aac-context-bar theme-${theme}`} aria-label="Context vocabulary">
+      <div className="aac-context-status" role="status">
+        <strong>
+          {bucket.emoji} {bucket.label}
+        </strong>
+        <span className="fine-print">
+          {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · device clock
+        </span>
+        {gpsPlaceLabel ? <span className="aac-context-gps-pill">📍 {gpsPlaceLabel}</span> : null}
+        <button type="button" className="aac-context-hide" onClick={() => setCollapsed(true)}>
+          Hide
+        </button>
+      </div>
+
+      <div className="aac-context-places" role="list" aria-label="Place">
+        {AAC_PLACES.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="listitem"
+            className={`aac-context-chip ${activePlace === p.id ? 'is-active' : ''}`}
+            onClick={() =>
+              onSelectPlace(activePlace === p.id && placeManualLock ? null : p.id, true)
+            }
+            aria-pressed={activePlace === p.id}
+          >
+            <span aria-hidden="true">{p.emoji}</span> {p.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="aac-context-partner-row">
+        <label className="aac-context-partner">
+          <span>Partner said</span>
+          <input
+            type="text"
+            value={partnerUtterance}
+            maxLength={120}
+            placeholder="Type or dictate what the partner just said"
+            onChange={(e) => onPartnerUtterance(e.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          className={`btn btn-secondary aac-context-mic ${listening ? 'is-listening' : ''}`}
+          onClick={() => (listening ? stopMic() : startMic())}
+          aria-pressed={listening}
+        >
+          {listening ? 'Stop' : 'Mic'}
+        </button>
+        {partnerUtterance ? (
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => onPartnerUtterance('')}
+            aria-label="Clear partner utterance"
+          >
+            Clear
+          </button>
+        ) : null}
+      </div>
+
+      <div className="aac-context-suggestions" role="list" aria-label="Suggested fringe words">
+        {suggestions.length === 0 ? (
+          <span className="aac-sentence-placeholder">No suggestions yet</span>
+        ) : (
+          suggestions.map((s) => {
+            const boosted = s.reasons.some((r) => r.startsWith('partner'))
+            const fromPlace = s.reasons.some((r) => r.startsWith('place:'))
+            const src = s.mulberryFile ? mulberryUrl(s.mulberryFile) : undefined
+            return (
+              <button
+                key={s.id}
+                type="button"
+                role="listitem"
+                className={`aac-context-suggest ${boosted ? 'is-boosted' : ''} ${fromPlace ? 'is-place-pack' : ''}`}
+                onClick={() => onPickSuggestion(s)}
+                aria-label={s.speak}
+                title={s.reasons.join(', ')}
+              >
+                {src ? (
+                  <img className="aac-context-symbol" src={src} alt="" />
+                ) : (
+                  <span aria-hidden="true">{s.emoji}</span>
+                )}
+                {s.label}
+                {boosted ? <em className="aac-boost-tag">partner</em> : null}
+              </button>
+            )
+          })
+        )}
+      </div>
+
+      <div className="aac-context-gps-row">
+        {gpsEnabled ? (
+          <>
+            <span className="fine-print">{gpsStatus || 'GPS on — on-device only, never uploaded.'}</span>
+            {canEditGrownUp && activePlace ? (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => void saveHereAsFavorite(activePlace)}
+              >
+                Save here as {AAC_PLACES.find((p) => p.id === activePlace)?.label}
+              </button>
+            ) : null}
+            {canEditGrownUp ? (
+              <button type="button" className="btn btn-ghost" onClick={onDisableGps}>
+                Turn GPS off
+              </button>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <span className="fine-print">
+              GPS place detection is off. Location stays on this device — Soft Steps never sends it
+              to a server.
+              {!geolocationAvailable() ? ' This browser has no geolocation.' : ''}
+            </span>
+            {canEditGrownUp ? (
+              <button type="button" className="btn btn-secondary" onClick={onRequestEnableGps}>
+                Enable GPS (Grown-ups)
+              </button>
+            ) : null}
+          </>
+        )}
+        {favoritePlaces.length > 0 ? (
+          <span className="fine-print">Saved places: {favoritePlaces.map((f) => f.label).join(', ')}</span>
+        ) : null}
+      </div>
+
+      <p className="aac-context-note">
+        Suggestions appear only in this bar — Core Words slots never move. Partner matches boost
+        fringe vocabulary from what was just said.
+      </p>
+    </div>
+  )
+}

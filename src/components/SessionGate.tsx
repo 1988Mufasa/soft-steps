@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { useApp, unlockNewSession } from '../store/AppContext'
+import { useApp } from '../store/AppContext'
 
+/**
+ * Session time-limit gate for legacy care surfaces.
+ * Grown-ups must use Parent unlock (PIN) — no ungated “I am a grown-up” continue.
+ */
 export function SessionGate({ children }: { children: ReactNode }) {
   const { sessionExpired, minutesLeft, settings } = useApp()
 
@@ -25,16 +29,6 @@ export function SessionGate({ children }: { children: ReactNode }) {
       <Link className="btn btn-secondary" to="/parent">
         Parent unlock
       </Link>
-      <button
-        type="button"
-        className="btn btn-ghost"
-        onClick={() => {
-          unlockNewSession()
-          window.location.reload()
-        }}
-      >
-        I am a grown-up — continue
-      </button>
     </div>
   )
 }

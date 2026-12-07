@@ -74,6 +74,7 @@ export type {
   AacLibrary,
   AacPartOfSpeech,
   AacPrefs,
+  AacSensoryTheme,
   AacStage,
 } from './data/aacPresets'
 
@@ -218,22 +219,23 @@ export type ProgressState = Record<ModuleId, ModuleProgress>
 export const DEFAULT_PIN = '1234'
 
 export const DEFAULT_ONLINE_ACTIVITIES: Record<OnlineActivityId, boolean> = {
-  'mix-quiz': true,
-  'gentle-timer': true,
-  'multi-match': true,
-  'sync-demo': true,
+  'mix-quiz': false,
+  'gentle-timer': false,
+  'multi-match': false,
+  'sync-demo': false,
 }
 
+/** AAC-only product: legacy care modules stay off (Talk covers regulate / First–Then). */
 export const DEFAULT_CARE_MODULES: Record<CareModuleId, boolean> = {
-  calm: true,
-  checkin: true,
-  feelings: true,
-  schedule: true,
-  stories: true,
+  calm: false,
+  checkin: false,
+  feelings: false,
+  schedule: false,
+  stories: false,
   talk: true,
-  friends: true,
-  interest: true,
-  videos: true,
+  friends: false,
+  interest: false,
+  videos: false,
 }
 
 export const DEFAULT_ROUTINE_PREFS: RoutinePrefs = {
@@ -322,7 +324,7 @@ export const DEFAULT_CARE_STATS: CareStats = {
 
 export const DEFAULT_HOME: HomePrefs = {
   todayPractice: 'abc',
-  favorites: ['schedule', 'talk', 'signs'],
+  favorites: ['talk', 'schedule', 'checkin'],
 }
 
 export const DEFAULT_PROFILE_ID = 'kid-1'
@@ -358,12 +360,12 @@ export const DEFAULT_SETTINGS: ParentSettings = {
   pinIsDefault: true,
   ageBand: '3-6',
   enabledModules: {
-    abc: true,
-    shapes: true,
-    colors: true,
-    numbers: true,
-    signs: true,
-    foods: true,
+    abc: false,
+    shapes: false,
+    colors: false,
+    numbers: false,
+    signs: false,
+    foods: false,
   },
   enabledCareModules: { ...DEFAULT_CARE_MODULES },
   enabledOnlineActivities: { ...DEFAULT_ONLINE_ACTIVITIES },
@@ -373,7 +375,7 @@ export const DEFAULT_SETTINGS: ParentSettings = {
     followSystemMotion: true,
     dimColors: false,
     disableSuddenAnimations: false,
-    muteCelebrations: false,
+    muteCelebrations: true,
     mutedPalette: false,
     softAudio: false,
     largeText: false,
@@ -384,7 +386,7 @@ export const DEFAULT_SETTINGS: ParentSettings = {
     voiceStyle: 'child',
   },
   sessionLimitMinutes: null,
-  onlineExtrasEnabled: true,
+  onlineExtrasEnabled: false,
   interestTheme: 'dinosaurs',
   activeRoutineId: DEFAULT_MORNING.id,
   routines: [

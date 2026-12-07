@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'com.softsteps.learn',
+  appId: 'com.softsteps.aac',
   appName: 'Soft Steps',
   webDir: 'dist',
   server: {
@@ -9,13 +9,14 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 800,
-      backgroundColor: '#F7F7F2',
+      launchShowDuration: 900,
+      backgroundColor: '#F5F6F8',
       showSpinner: false,
+      launchAutoHide: true,
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#F7F7F2',
+      backgroundColor: '#F5F6F8',
     },
   },
   android: {

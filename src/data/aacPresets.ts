@@ -4,17 +4,25 @@
  * Soft Steps never rearranges by tap frequency.
  */
 
+import {
+  mulberryUrl,
+  resolveMulberryFileSync,
+} from './mulberrySymbols'
+import mulberryLookup from './mulberry-lookup.json'
+
 /** Fitzgerald Key–style part of speech for color coding */
 export type AacPartOfSpeech =
   | 'pronoun' // yellow
   | 'verb' // green
   | 'noun' // orange
-  | 'adjective' // blue — feelings / descriptors
-  | 'social' // pink / purple — quick responses
-  | 'misc'
+  | 'adjective' // orange — descriptors / feelings
+  | 'social' // white — quick responses
+  | 'misc' // white
+  | 'folder' // pink — opens a word list / page
 
 export type AacCategoryId =
   | 'core'
+  | 'morecore'
   | 'feelings'
   | 'needs'
   | 'people'
@@ -24,10 +32,10 @@ export type AacCategoryId =
   | 'signs'
   | 'family'
 
-export type AacDisplayMode = 'photo' | 'sign' | 'emoji' | 'auto'
+export type AacDisplayMode = 'photo' | 'sign' | 'emoji' | 'mulberry' | 'auto'
 
 /** Grid density options offered at setup */
-export type AacGridLayout = '2x2' | '2x3' | '3x3' | '3x4' | '4x4' | '4x6'
+export type AacGridLayout = '2x2' | '2x3' | '3x3' | '3x4' | '4x4'
 
 export type AacTouchTrigger = 'press' | 'release'
 
@@ -43,9 +51,15 @@ export type AacStage = 'starter' | 'developing' | 'expanded'
 /** Age ranges shown during parent / SLP / educator setup */
 export type AacAgeRange = '3-4' | '5-7' | '8-12'
 
-/** Master board is always 4 columns; stages reveal more of the same map */
+/** Core page is a fixed 4 x 4 map; stages reveal more of the same slots */
 export const AAC_MASTER_COLS = 4
-export const AAC_MASTER_ROWS = 6
+export const AAC_MASTER_ROWS = 4
+
+/**
+ * Where a core tile navigates on the Talk board.
+ * `lists` = All Word Lists page; `folder:<categoryId>` = a word folder.
+ */
+export type AacBoardTarget = 'lists' | `folder:${string}`
 
 export type AacButton = {
   id: string
@@ -57,6 +71,8 @@ export type AacButton = {
   photoDataUrl?: string
   signPhotoDataUrl?: string
   audioDataUrl?: string
+  /** Mulberry Symbols SVG filename under /symbols/mulberry/ */
+  mulberryFile?: string
   /**
    * Fully removed from lists (rare). Prefer `masked` so slots stay put.
    */
@@ -84,6 +100,10 @@ export type AacButton = {
    * so parents can switch boards without moving motor-planning slots.
    */
   boardContext?: AacBoardContextId | 'both'
+  /** Small arrow badge: tapping also (or only) opens another board page */
+  opens?: AacBoardTarget
+  /** Pink folder-style tile: navigates only, never speaks or joins the sentence strip */
+  folderTile?: boolean
 }
 
 export type AacCategory = {
@@ -96,6 +116,9 @@ export type AacCategory = {
   /** Folders appear at this stage (core is always main) */
   minStage?: AacStage
 }
+
+/** Board lighting for light sensitivity — Calm Light (default) or Sensory Dark */
+export type AacSensoryTheme = 'calm-light' | 'sensory-dark'
 
 export type AacPrefs = {
   gridLayout: AacGridLayout
@@ -122,8 +145,7 @@ export type AacPrefs = {
   /** Show Classroom Quick-Talk strip when a temporary lesson strip is loaded */
   quickTalkEnabled: boolean
   /**
-   * Show collapsible First–Then schedule bar on Talk.
-   * Default off so the board stays uncluttered until parents enable it.
+   * Show collapsible First–Then schedule bar on Talk (inside AAC UI, not a separate app).
    */
   firstThenBarEnabled: boolean
   /** Louder classroom TTS / clips (overrides soft-audio quieting for AAC) */
@@ -162,6 +184,88 @@ export type AacPrefs = {
   attentionPhrase: string
   /** One-tap Pain & Body Check overlay on Talk */
   bodyCheckEnabled: boolean
+  /**
+   * Sensory theme for the Talk board, sentence strip, and First–Then bar.
+   * Persisted with AAC prefs in local storage.
+   */
+  sensoryTheme: AacSensoryTheme
+  /**
+   * After tapping a word inside a category folder, return to the core board.
+   * Helps kids build multi-word sentences (I + want + [folder word]).
+   */
+  autoReturnFromFolder: boolean
+  /** Show recent + saved phrases strip under the sentence bar */
+  phrasesBarEnabled: boolean
+  /** Show Scripts folder alongside category folders */
+  scriptsFolderEnabled: boolean
+  /** Highlight a partner-chosen modeling path on core tiles */
+  partnerModelEnabled: boolean
+  /** Dwell/hover activation (0 = off). Helps with tremor. */
+  dwellMs: 0 | 500 | 800 | 1200
+  /** 1-switch row/column scanning for motor access */
+  scanningEnabled: boolean
+  scanningSpeedMs: 800 | 1200 | 1800
+  /** Caregiver battery + offline status chip */
+  showDeviceStatus: boolean
+  /** Context bar with place/time fringe suggestions (never moves core slots) */
+  contextBarEnabled: boolean
+  /** Active place chip for context suggestions */
+  activePlaceId: import('./aacTherapist').AacPlaceId | null
+  /** GLP prosody mood for TTS */
+  prosodyMood: import('./aacTherapist').AacProsodyMood
+  /** Show gestalt chunk bar */
+  gestaltBarEnabled: boolean
+  /** Low-stim regulation board overlay */
+  regulationMode: boolean
+  /** Partner coaching routine preset */
+  partnerRoutineId: import('./aacTherapist').AacPartnerRoutineId
+  /** Opt-in GPS place detection (off by default; on-device only, never uploaded) */
+  gpsContextEnabled: boolean
+  /** When true, manual place chip wins over GPS auto-suggest until cleared */
+  placeManualLock: boolean
+  /** Edge/palm dead zone in CSS px (keyguard-like gutters) */
+  edgeDeadZonePx: 0 | 12 | 24 | 40
+  /** 0 = big symbol / small text … 1 = small symbol / big text. Positions unchanged. */
+  symbolTextBalance: number
+  /** Swipe-to-mask mode for progressive vocabulary */
+  maskPaintMode: boolean
+  /** Show peer-social Topics packs (playground / gaming / reactions) */
+  peerPacksEnabled: boolean
+  /** Ghost outline vs blank cell for masked core tiles */
+  maskedSlotStyle: 'ghost' | 'blank'
+  /** Pause affirming usage logging on Talk */
+  pauseDataLogging: boolean
+  /** Kid-safe unlock hold duration */
+  unlockHoldMs: 3000 | 5000 | 8000
+  /** Require two opposite corner holds after padlock */
+  unlockRequireCorners: boolean
+  /** Require math/spelled challenge after hold path */
+  unlockRequireChallenge: boolean
+  unlockChallengeDifficulty: 'easy' | 'medium' | 'hard'
+  /** Include short audio clips in QR when payload still fits */
+  includeAudioInQr: boolean
+  /** Active SLP weekly coaching prompt id */
+  coachingPromptId: string | null
+  /** When coaching highlight started (epoch ms) */
+  coachingStartedAt: number | null
+  /** Board UI + TTS language (EN↔ES code-switch; slots unchanged) */
+  boardLang: import('./aacI18n').AacBoardLang
+  /** Soft exploratory taps (Speak button still full volume) */
+  babbleMode: boolean
+  /** Auto motor soften when rapid miss/short-tap heuristic fires */
+  fatigueAssistAuto: boolean
+  /** Grown-up locked fatigue assist on/off (overrides auto) */
+  fatigueAssistManual: boolean | null
+  /** Age-band voice preference (best-effort Web Speech) */
+  voiceAgeBand: 'young' | 'child' | 'teen'
+  /** Sound-out letters while speaking (literacy bridge) */
+  phonicsEnabled: boolean
+  /** Show compact reactions/SFX strip */
+  reactionsStripEnabled: boolean
+  /** Show floor-hold + repair row (default on — ultra-fast social) */
+  floorHoldEnabled: boolean
+  /** Bumped when the default Talk page layout changes (one-time prefs migration). */
+  layoutVersion: number
 }
 
 export const AAC_BOARD_CONTEXTS: {
@@ -229,19 +333,86 @@ export type AacLibrary = {
   quickTalk: AacQuickTalkStrip | null
   /** Dedicated First–Then slots for Talk (independent of routines) */
   firstThen: AacFirstThenBoard
+  /** Grown-up saved phrases for one-tap re-speak */
+  savedPhrases: import('./aacExtras').AacSavedPhrase[]
+  /** Recent spoken sentences (local only, newest first) */
+  recentPhrases: import('./aacExtras').AacSavedPhrase[]
+  /** Custom social scripts (plus built-in presets in UI) */
+  customScripts: import('./aacExtras').AacScript[]
+  /** SLP session notes — on-device only */
+  sessionNotes: import('./aacExtras').AacSessionNote[]
+  /** Ordered core/fringe button ids for partner modeling path */
+  partnerModelPath: string[]
+  /** Voice-bank recordings keyed by button id (data URLs) */
+  voiceBank: Record<string, string>
+  /** Gestalt Language Processor whole-phrase chunks */
+  gestalts: import('./aacTherapist').AacGestalt[]
+  /** Dysarthric / approximation → clear phrase map (on-device) */
+  speechMap: import('./aacTherapist').AacSpeechMapEntry[]
+  /** Optional last partner utterance for context (local only) */
+  lastPartnerUtterance: string
+  /** Grown-up saved places with lat/lng radii for local GPS matching */
+  favoritePlaces: import('./aacTherapist').AacFavoritePlace[]
+  /** Affirming local usage log (pause anytime) */
+  usageLog: import('./aacUsage').AacUsageEvent[]
+  /** Custom / sample visual scene displays */
+  vsdScenes: import('./aacVsd').AacVsdScene[]
 }
 
+/** Fitzgerald Key fills — yellow pronouns, green verbs, orange nouns/descriptors, white social, pink lists. */
 export const FITZGERALD_COLORS: Record<
   AacPartOfSpeech,
   { bg: string; border: string; label: string }
 > = {
-  pronoun: { bg: '#FFF3B0', border: '#E6C200', label: 'Pronouns (yellow)' },
-  verb: { bg: '#C8E6C9', border: '#43A047', label: 'Verbs / actions (green)' },
-  noun: { bg: '#FFE0B2', border: '#FB8C00', label: 'Nouns (orange)' },
-  adjective: { bg: '#BBDEFB', border: '#1E88E5', label: 'Feelings / descriptors (blue)' },
-  social: { bg: '#E1BEE7', border: '#8E24AA', label: 'Social / quick responses (pink–purple)' },
-  misc: { bg: '#F5F5F5', border: '#9E9E9E', label: 'Other' },
+  pronoun: { bg: '#FFEB9C', border: '#D9B93A', label: 'Pronouns (yellow)' },
+  verb: { bg: '#74DE8C', border: '#33A855', label: 'Verbs / actions (green)' },
+  noun: { bg: '#FFB26B', border: '#E08B33', label: 'Nouns (orange)' },
+  adjective: { bg: '#FFB26B', border: '#E08B33', label: 'Descriptors / feelings (orange)' },
+  social: { bg: '#FFFFFF', border: '#BFC8D2', label: 'Social / quick responses (white)' },
+  misc: { bg: '#FFFFFF', border: '#BFC8D2', label: 'Other (white)' },
+  folder: { bg: '#F4A9C6', border: '#D1709A', label: 'Folders / word lists (pink)' },
 }
+
+/** Vibrant Fitzgerald borders on dark slate fills for Sensory Dark Mode */
+export const FITZGERALD_DARK: Record<AacPartOfSpeech, { bg: string; border: string }> = {
+  pronoun: { bg: '#242730', border: '#FFD54F' },
+  verb: { bg: '#242730', border: '#66BB6A' },
+  noun: { bg: '#242730', border: '#FFA726' },
+  adjective: { bg: '#242730', border: '#FFA726' },
+  social: { bg: '#242730', border: '#ECEFF1' },
+  misc: { bg: '#242730', border: '#B0BEC5' },
+  folder: { bg: '#242730', border: '#F48FB1' },
+}
+
+/** Inline Fitzgerald styles for tiles / sentence chips by sensory theme */
+export function fitzgeraldTileStyle(
+  partOfSpeech: AacPartOfSpeech,
+  theme: AacSensoryTheme = 'calm-light',
+): { background: string; borderColor: string; color?: string } {
+  if (theme === 'sensory-dark') {
+    const d = FITZGERALD_DARK[partOfSpeech]
+    return { background: d.bg, borderColor: d.border, color: '#FFFFFF' }
+  }
+  const c = FITZGERALD_COLORS[partOfSpeech]
+  return { background: c.bg, borderColor: c.border }
+}
+
+export const AAC_SENSORY_THEMES: {
+  id: AacSensoryTheme
+  label: string
+  blurb: string
+}[] = [
+  {
+    id: 'calm-light',
+    label: 'Calm Light Mode',
+    blurb: 'Soft warm off-white board with crisp Fitzgerald Key tiles.',
+  },
+  {
+    id: 'sensory-dark',
+    label: 'Sensory Dark Mode',
+    blurb: 'Deep charcoal board, slate tiles, bright text — easier on light-sensitive eyes.',
+  },
+]
 
 export const GRID_LAYOUTS: {
   id: AacGridLayout
@@ -254,8 +425,7 @@ export const GRID_LAYOUTS: {
   { id: '2x3', label: '2×3', columns: 2, rows: 3, hint: 'Large starter · ages 3–4' },
   { id: '3x3', label: '3×3', columns: 3, rows: 3, hint: 'In between' },
   { id: '3x4', label: '3×4', columns: 3, rows: 4, hint: 'Developing · ages 5–7' },
-  { id: '4x4', label: '4×4', columns: 4, rows: 4, hint: 'Denser' },
-  { id: '4x6', label: '4×6', columns: 4, rows: 6, hint: 'Expanded · ages 8–12' },
+  { id: '4x4', label: '4×4', columns: 4, rows: 4, hint: 'Full Core Words page' },
 ]
 
 export const AAC_STAGES: {
@@ -273,8 +443,8 @@ export const AAC_STAGES: {
     ageRange: '3-4',
     title: 'Starter grid',
     agesLabel: 'Ages 3–4',
-    recommendedLayouts: ['2x2', '2x3'],
-    defaultLayout: '2x3',
+    recommendedLayouts: ['4x4'],
+    defaultLayout: '4x4',
     blurb:
       'Large buttons, high-contrast icons, and audio labels. Focus on immediate needs — More, All Done, Help, Yes, No, Want. Positions stay put as your child grows.',
     focusWords: ['Want', 'Help', 'More', 'All Done', 'Yes', 'No'],
@@ -284,8 +454,8 @@ export const AAC_STAGES: {
     ageRange: '5-7',
     title: 'Developing grid',
     agesLabel: 'Ages 5–7',
-    recommendedLayouts: ['3x4'],
-    defaultLayout: '3x4',
+    recommendedLayouts: ['4x4'],
+    defaultLayout: '4x4',
     blurb:
       'Adds pronouns and basic actions so kids can build 2–3 word sentences in the message bar (I, You, Go, Stop, Eat, Drink, Play, Bathroom). Earlier words keep their exact spots.',
     focusWords: ['I', 'You', 'Go', 'Stop', 'Eat', 'Drink', 'Play', 'Bathroom'],
@@ -295,10 +465,10 @@ export const AAC_STAGES: {
     ageRange: '8-12',
     title: 'Expanded grid',
     agesLabel: 'Ages 8–12',
-    recommendedLayouts: ['4x6'],
-    defaultLayout: '4x6',
+    recommendedLayouts: ['4x4'],
+    defaultLayout: '4x4',
     blurb:
-      'Full core board with category folders (Feelings, Food, People, Places, ASL Signs). Core words stay in the same top/left slots — no re-learning.',
+      'Full Core Words page plus every word list (Feelings, Food, People, Places, ASL Signs). Core words stay in the same slots — no re-learning.',
     focusWords: ['Full core board', 'Folders', 'ASL Signs'],
   },
 ]
@@ -307,12 +477,12 @@ export const DEFAULT_ABOUT_ME =
   'Hi. I am autistic and non-verbal. I use this device to talk. Please be patient and call my parent.'
 
 export const DEFAULT_AAC_PREFS: AacPrefs = {
-  gridLayout: '2x3',
+  gridLayout: '4x4',
   displayMode: 'auto',
   showLabels: true,
   speakOnTap: true,
   messageBar: true,
-  largeButtons: true,
+  largeButtons: false,
   corePinned: true,
   colorCoding: true,
   touchDelayMs: 0,
@@ -328,12 +498,12 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   firstThenBarEnabled: false,
   classroomVolumeBoost: false,
   strongTapHighlight: true,
-  stage: 'starter',
-  ageRange: '3-4',
+  stage: 'expanded',
+  ageRange: '8-12',
   setupComplete: false,
-  highContrast: true,
+  highContrast: false,
   audioLabels: true,
-  showFolders: false,
+  showFolders: true,
   boardLocked: false,
   modelMode: false,
   wordFormsEnabled: true,
@@ -342,6 +512,45 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   attentionEnabled: true,
   attentionPhrase: DEFAULT_ATTENTION_PHRASE,
   bodyCheckEnabled: true,
+  sensoryTheme: 'calm-light',
+  autoReturnFromFolder: true,
+  phrasesBarEnabled: true,
+  scriptsFolderEnabled: true,
+  partnerModelEnabled: false,
+  dwellMs: 0,
+  scanningEnabled: false,
+  scanningSpeedMs: 1200,
+  showDeviceStatus: false,
+  contextBarEnabled: false,
+  activePlaceId: null,
+  prosodyMood: 'neutral',
+  gestaltBarEnabled: false,
+  regulationMode: false,
+  partnerRoutineId: 'custom',
+  gpsContextEnabled: false,
+  placeManualLock: false,
+  edgeDeadZonePx: 0,
+  symbolTextBalance: 0.35,
+  maskPaintMode: false,
+  peerPacksEnabled: true,
+  maskedSlotStyle: 'ghost',
+  pauseDataLogging: false,
+  unlockHoldMs: 5000,
+  unlockRequireCorners: true,
+  unlockRequireChallenge: true,
+  unlockChallengeDifficulty: 'hard',
+  includeAudioInQr: false,
+  coachingPromptId: null,
+  coachingStartedAt: null,
+  boardLang: 'en',
+  babbleMode: false,
+  fatigueAssistAuto: true,
+  fatigueAssistManual: null,
+  voiceAgeBand: 'child',
+  phonicsEnabled: false,
+  reactionsStripEnabled: false,
+  floorHoldEnabled: true,
+  layoutVersion: 3,
 }
 
 export const REPEAT_COOLDOWN_OPTIONS: { ms: AacPrefs['repeatCooldownMs']; label: string }[] = [
@@ -354,14 +563,15 @@ export const REPEAT_COOLDOWN_OPTIONS: { ms: AacPrefs['repeatCooldownMs']; label:
 
 export const PRESET_CATEGORIES: AacCategory[] = [
   { id: 'core', title: 'Core', emoji: '⭐', order: 0, source: 'preset' },
-  { id: 'feelings', title: 'Feelings', emoji: '💛', order: 1, source: 'preset', minStage: 'expanded' },
-  { id: 'food', title: 'Food', emoji: '🍎', order: 2, source: 'preset', minStage: 'developing' },
-  { id: 'people', title: 'People', emoji: '👥', order: 3, source: 'preset', minStage: 'expanded' },
+  { id: 'morecore', title: 'More Core', emoji: '🌟', order: 1, source: 'preset', minStage: 'starter' },
+  { id: 'food', title: 'Food & Drink', emoji: '🍎', order: 2, source: 'preset', minStage: 'developing' },
+  { id: 'family', title: 'Toys & Play', emoji: '🧸', order: 3, source: 'preset', minStage: 'developing' },
   { id: 'places', title: 'Places', emoji: '🏠', order: 4, source: 'preset', minStage: 'expanded' },
-  { id: 'signs', title: 'ASL Signs', emoji: '✋', order: 5, source: 'preset', minStage: 'expanded' },
-  { id: 'needs', title: 'Needs', emoji: '🛟', order: 6, source: 'preset', minStage: 'developing' },
-  { id: 'actions', title: 'Actions', emoji: '🏃', order: 7, source: 'preset', minStage: 'expanded' },
-  { id: 'family', title: 'Family words', emoji: '📷', order: 8, source: 'preset', minStage: 'developing' },
+  { id: 'needs', title: 'Body & Pain', emoji: '🩹', order: 5, source: 'preset', minStage: 'developing' },
+  { id: 'feelings', title: 'Feelings', emoji: '💛', order: 6, source: 'preset', minStage: 'expanded' },
+  { id: 'people', title: 'People', emoji: '👥', order: 7, source: 'preset', minStage: 'expanded' },
+  { id: 'actions', title: 'Actions', emoji: '🏃', order: 8, source: 'preset', minStage: 'expanded' },
+  { id: 'signs', title: 'ASL Signs', emoji: '✋', order: 9, source: 'preset', minStage: 'expanded' },
 ]
 
 const STAGE_RANK: Record<AacStage, number> = {
@@ -383,6 +593,7 @@ function core(
   partOfSpeech: AacPartOfSpeech,
   minStage: AacStage,
   speak?: string,
+  extra?: Partial<AacButton>,
 ): AacButton {
   return {
     id,
@@ -396,6 +607,7 @@ function core(
     minStage,
     source: 'preset',
     speak,
+    ...extra,
   }
 }
 
@@ -435,45 +647,72 @@ function matchesBoardContext(
 }
 
 /**
- * Essential core — permanent (row, col) on a 4×6 master board.
+ * Core Words page — permanent (row, col) on a fixed 4 x 4 map.
  * Growing the stage only unlocks more cells; coordinates never change.
  *
- * Starter viewport (2×3 top-left): Want, Help / More, All Done / Yes, No
- * Developing adds pronouns + actions in the next columns/rows
- * Expanded fills the full 4×6 + folders
+ *   I (yellow)    want (green)  all done (orange)  All Word Lists (pink)
+ *   help (white)  open (green)  more (orange)      Personal (pink)
+ *   potty (green) go (green)    eat (green, >)     no (white)
+ *   Stop (green)  play (green)  Actions (pink folder) chewy (white)
  */
 export const PRESET_BUTTONS: AacButton[] = [
-  // —— Core board (fixed slots) ——
+  // —— Core Words page (fixed slots) ——
   // Row 0
-  core('want', 'Want', '🤲', 0, 0, 'verb', 'starter'),
-  core('help', 'Help', '🤝', 0, 1, 'verb', 'starter'),
-  core('i', 'I', '👆', 0, 2, 'pronoun', 'developing'),
-  core('you', 'You', '👉', 0, 3, 'pronoun', 'developing'),
+  core('i', 'I', '👆', 0, 0, 'pronoun', 'developing'),
+  core('want', 'Want', '🤲', 0, 1, 'verb', 'starter'),
+  core('alldone', 'All Done', '✅', 0, 2, 'adjective', 'starter', 'all done'),
+  core('lists-folder', 'All Word Lists', '📓', 0, 3, 'folder', 'expanded', undefined, {
+    folderTile: true,
+    opens: 'lists',
+    mulberryFile: 'notebook.svg',
+  }),
   // Row 1
-  core('more', 'More', '➕', 1, 0, 'verb', 'starter'),
-  core('alldone', 'All Done', '✅', 1, 1, 'social', 'starter', 'all done'),
-  core('me', 'Me', '🧒', 1, 2, 'pronoun', 'expanded'),
-  core('my', 'My', '📎', 1, 3, 'pronoun', 'expanded'),
+  core('help', 'Help', '🤝', 1, 0, 'social', 'starter'),
+  core('open', 'Open', '📂', 1, 1, 'verb', 'developing', undefined, {
+    mulberryFile: 'open_,_to.svg',
+  }),
+  core('more', 'More', '➕', 1, 2, 'adjective', 'starter'),
+  core('personal-folder', 'Personal', '🧑', 1, 3, 'folder', 'expanded', undefined, {
+    folderTile: true,
+    opens: 'folder:people',
+    mulberryFile: 'man_-_face.svg',
+  }),
   // Row 2
-  core('yes', 'Yes', '👍', 2, 0, 'social', 'starter'),
-  core('no', 'No', '👎', 2, 1, 'social', 'starter'),
-  core('go', 'Go', '➡️', 2, 2, 'verb', 'developing'),
-  core('stop', 'Stop', '🛑', 2, 3, 'verb', 'developing'),
+  core('potty', 'Potty', '🚽', 2, 0, 'verb', 'starter', undefined, {
+    mulberryFile: 'potty_chair.svg',
+  }),
+  core('go', 'Go', '➡️', 2, 1, 'verb', 'developing'),
+  core('eat', 'Eat', '🍽️', 2, 2, 'verb', 'developing', undefined, { opens: 'folder:food' }),
+  core('no', 'No', '👎', 2, 3, 'social', 'starter'),
   // Row 3
-  core('eat', 'Eat', '🍽️', 3, 0, 'verb', 'developing'),
-  core('drink', 'Drink', '🥛', 3, 1, 'verb', 'developing'),
-  core('play', 'Play', '🧩', 3, 2, 'verb', 'developing'),
-  core('bathroom', 'Bathroom', '🚽', 3, 3, 'noun', 'developing'),
-  // Row 4 — more verbs + social
-  core('need', 'Need', '🆘', 4, 0, 'verb', 'expanded'),
-  core('look', 'Look', '👀', 4, 1, 'verb', 'expanded'),
-  core('like', 'Like', '💛', 4, 2, 'verb', 'expanded'),
-  core('wait', 'Wait', '⏳', 4, 3, 'social', 'expanded'),
-  // Row 5 — social + feelings on main
-  core('please', 'Please', '🙏', 5, 0, 'social', 'expanded'),
-  core('thankyou', 'Thank You', '💜', 5, 1, 'social', 'expanded', 'thank you'),
-  core('happy', 'Happy', '😊', 5, 2, 'adjective', 'expanded'),
-  core('sad', 'Sad', '😢', 5, 3, 'adjective', 'expanded'),
+  core('stop', 'Stop', '🛑', 3, 0, 'verb', 'starter', undefined, {
+    mulberryFile: 'traffic_lights.svg',
+  }),
+  core('play', 'Play', '🧩', 3, 1, 'verb', 'developing', undefined, { opens: 'folder:family' }),
+  core('actions-folder', 'Actions', '➕', 3, 2, 'folder', 'expanded', undefined, {
+    folderTile: true,
+    opens: 'folder:actions',
+    mulberryFile: 'add.svg',
+  }),
+  core('chewy', 'Chewy', '🦷', 3, 3, 'misc', 'developing', undefined, {
+    mulberryFile: 'chewy_tube.svg',
+  }),
+
+  // —— More Core page (reached from All Word Lists) ——
+  fringe('yes', 'Yes', '👍', 'morecore', 0, 'social', 'starter'),
+  fringe('you', 'You', '👉', 'morecore', 1, 'pronoun', 'starter'),
+  fringe('me', 'Me', '🧒', 'morecore', 2, 'pronoun', 'starter'),
+  fringe('my', 'My', '📎', 'morecore', 3, 'pronoun', 'starter'),
+  fringe('need', 'Need', '🆘', 'morecore', 4, 'verb', 'starter'),
+  fringe('look', 'Look', '👀', 'morecore', 5, 'verb', 'starter'),
+  fringe('like', 'Like', '💛', 'morecore', 6, 'verb', 'starter'),
+  fringe('drink', 'Drink', '🥛', 'morecore', 7, 'verb', 'starter'),
+  fringe('bathroom', 'Bathroom', '🚽', 'morecore', 8, 'noun', 'starter'),
+  fringe('wait', 'Wait', '⏳', 'morecore', 9, 'social', 'starter'),
+  fringe('please', 'Please', '🙏', 'morecore', 10, 'social', 'starter'),
+  fringe('thankyou', 'Thank You', '💜', 'morecore', 11, 'social', 'starter', 'thank you'),
+  fringe('happy', 'Happy', '😊', 'morecore', 12, 'adjective', 'starter'),
+  fringe('sad', 'Sad', '😢', 'morecore', 13, 'adjective', 'starter'),
 
   // —— Fringe folders (extra descriptors + vocabulary) ——
   fringe('mad', 'Mad', '😠', 'feelings', 0, 'adjective', 'expanded'),
@@ -489,6 +728,9 @@ export const PRESET_BUTTONS: AacButton[] = [
   fringe('snack', 'Snack', '🍎', 'food', 1, 'noun', 'developing'),
   fringe('hungry', 'Hungry', '😋', 'food', 2, 'adjective', 'expanded'),
   fringe('thirsty', 'Thirsty', '🥤', 'food', 3, 'adjective', 'expanded'),
+  fringe('juice', 'Juice', '🧃', 'food', 5, 'noun', 'developing'),
+  fringe('milk', 'Milk', '🥛', 'food', 6, 'noun', 'developing'),
+  fringe('apple', 'Apple', '🍎', 'food', 7, 'noun', 'developing'),
 
   fringe('mom', 'Mom', '👩', 'people', 0, 'pronoun', 'expanded', undefined, 'home'),
   fringe('dad', 'Dad', '👨', 'people', 1, 'pronoun', 'expanded', undefined, 'home'),
@@ -513,6 +755,9 @@ export const PRESET_BUTTONS: AacButton[] = [
   fringe('sippy', 'Sippy cup', '🍼', 'family', 0, 'noun', 'developing', 'sippy cup', 'home'),
   fringe('favorite-toy', 'My toy', '🧸', 'family', 1, 'noun', 'developing', 'my toy', 'home'),
   fringe('tablet', 'Tablet', '📱', 'family', 2, 'noun', 'expanded', undefined, 'home'),
+  fringe('ball', 'Ball', '⚽', 'family', 5, 'noun', 'developing'),
+  fringe('blocks', 'Blocks', '🧱', 'family', 6, 'noun', 'developing'),
+  fringe('book-play', 'Book', '📚', 'family', 7, 'noun', 'developing', 'book'),
 
   // School supplies / routines
   fringe('backpack', 'Backpack', '🎒', 'family', 3, 'noun', 'expanded', undefined, 'school'),
@@ -530,6 +775,9 @@ export const PRESET_BUTTONS: AacButton[] = [
   fringe('sick', 'Sick', '🤒', 'needs', 2, 'adjective', 'expanded'),
   fringe('space', 'Space', '🫧', 'needs', 3, 'noun', 'expanded', 'I need space'),
   fringe('hug', 'Hug', '🤗', 'needs', 4, 'verb', 'expanded'),
+  fringe('ouch', 'Ouch', '😣', 'needs', 5, 'adjective', 'developing', 'ouch it hurts'),
+  fringe('tummy', 'Tummy', '🤢', 'needs', 6, 'noun', 'developing', 'my tummy'),
+  fringe('head', 'Head', '🤕', 'needs', 7, 'noun', 'developing', 'my head'),
 
   fringe('listen', 'Listen', '👂', 'actions', 0, 'verb', 'expanded'),
   fringe('come', 'Come', '🤙', 'actions', 1, 'verb', 'expanded'),
@@ -542,10 +790,26 @@ export const PRESET_BUTTONS: AacButton[] = [
 export function createDefaultAacLibrary(): AacLibrary {
   return {
     categories: PRESET_CATEGORIES.map((c) => ({ ...c })),
-    buttons: PRESET_BUTTONS.map((btn) => ({ ...btn })),
+    buttons: withMulberryDefaults(PRESET_BUTTONS.map((btn) => ({ ...btn }))),
     prefs: { ...DEFAULT_AAC_PREFS },
     quickTalk: null,
-    firstThen: { ...DEFAULT_FIRST_THEN, first: { ...DEFAULT_FIRST_THEN.first! }, then: { ...DEFAULT_FIRST_THEN.then! } },
+    firstThen: {
+      ...DEFAULT_FIRST_THEN,
+      first: { ...DEFAULT_FIRST_THEN.first! },
+      then: { ...DEFAULT_FIRST_THEN.then! },
+    },
+    savedPhrases: [],
+    recentPhrases: [],
+    customScripts: [],
+    sessionNotes: [],
+    partnerModelPath: ['i', 'want'],
+    voiceBank: {},
+    gestalts: [],
+    speechMap: [],
+    lastPartnerUtterance: '',
+    favoritePlaces: [],
+    usageLog: [],
+    vsdScenes: [],
   }
 }
 
@@ -625,7 +889,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   const merged = { ...DEFAULT_AAC_PREFS, ...(saved || {}) }
   const legacy = saved as Partial<AacPrefs> & { columns?: 2 | 3 | 4 }
   if (!saved?.gridLayout && legacy?.columns) {
-    merged.gridLayout = legacy.columns === 2 ? '2x3' : legacy.columns === 4 ? '4x6' : '3x4'
+    merged.gridLayout = legacy.columns === 2 ? '2x3' : legacy.columns === 4 ? '4x4' : '3x4'
   }
   if (!GRID_LAYOUTS.some((g) => g.id === merged.gridLayout)) {
     merged.gridLayout = DEFAULT_AAC_PREFS.gridLayout
@@ -657,6 +921,88 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (typeof merged.firstThenBarEnabled !== 'boolean') merged.firstThenBarEnabled = false
   if (typeof merged.classroomVolumeBoost !== 'boolean') merged.classroomVolumeBoost = false
   if (typeof merged.strongTapHighlight !== 'boolean') merged.strongTapHighlight = true
+  if (merged.sensoryTheme !== 'sensory-dark') merged.sensoryTheme = 'calm-light'
+  if (typeof merged.autoReturnFromFolder !== 'boolean') merged.autoReturnFromFolder = true
+  if (typeof merged.phrasesBarEnabled !== 'boolean') merged.phrasesBarEnabled = true
+  if (typeof merged.scriptsFolderEnabled !== 'boolean') merged.scriptsFolderEnabled = true
+  if (typeof merged.partnerModelEnabled !== 'boolean') merged.partnerModelEnabled = false
+  if (![0, 500, 800, 1200].includes(merged.dwellMs)) merged.dwellMs = 0
+  if (typeof merged.scanningEnabled !== 'boolean') merged.scanningEnabled = false
+  if (![800, 1200, 1800].includes(merged.scanningSpeedMs)) merged.scanningSpeedMs = 1200
+  if (typeof merged.showDeviceStatus !== 'boolean') merged.showDeviceStatus = false
+  if (typeof merged.contextBarEnabled !== 'boolean') merged.contextBarEnabled = false
+  if (merged.activePlaceId != null) {
+    const places = ['home','school','park','zoo','meal','play','bedtime','community']
+    if (!places.includes(merged.activePlaceId)) merged.activePlaceId = null
+  } else {
+    merged.activePlaceId = null
+  }
+  const moods = ['neutral','excited','calm','frustrated','mad','whisper','question']
+  if (!moods.includes(merged.prosodyMood)) merged.prosodyMood = 'neutral'
+  if (typeof merged.gestaltBarEnabled !== 'boolean') merged.gestaltBarEnabled = false
+  if (typeof merged.regulationMode !== 'boolean') merged.regulationMode = false
+  const routines = ['dinner','playtime','bedtime','custom']
+  if (!routines.includes(merged.partnerRoutineId)) merged.partnerRoutineId = 'custom'
+  if (typeof merged.gpsContextEnabled !== 'boolean') merged.gpsContextEnabled = false
+  if (typeof merged.placeManualLock !== 'boolean') merged.placeManualLock = false
+  if (![0, 12, 24, 40].includes(merged.edgeDeadZonePx as number)) merged.edgeDeadZonePx = 0
+  if (typeof merged.symbolTextBalance !== 'number' || Number.isNaN(merged.symbolTextBalance)) {
+    merged.symbolTextBalance = 0.35
+  } else {
+    merged.symbolTextBalance = Math.min(1, Math.max(0, merged.symbolTextBalance))
+  }
+  if (typeof merged.maskPaintMode !== 'boolean') merged.maskPaintMode = false
+  if (typeof merged.peerPacksEnabled !== 'boolean') merged.peerPacksEnabled = true
+  if (merged.maskedSlotStyle !== 'blank') merged.maskedSlotStyle = 'ghost'
+  if (typeof merged.pauseDataLogging !== 'boolean') merged.pauseDataLogging = false
+  if (![3000, 5000, 8000].includes(merged.unlockHoldMs as number)) merged.unlockHoldMs = 5000
+  if (typeof merged.unlockRequireCorners !== 'boolean') merged.unlockRequireCorners = true
+  if (typeof merged.unlockRequireChallenge !== 'boolean') merged.unlockRequireChallenge = true
+  if (!['easy', 'medium', 'hard'].includes(merged.unlockChallengeDifficulty as string)) {
+    merged.unlockChallengeDifficulty = 'hard'
+  }
+  if (typeof merged.includeAudioInQr !== 'boolean') merged.includeAudioInQr = false
+  if (merged.coachingPromptId != null && typeof merged.coachingPromptId !== 'string') {
+    merged.coachingPromptId = null
+  }
+  if (merged.coachingStartedAt != null && typeof merged.coachingStartedAt !== 'number') {
+    merged.coachingStartedAt = null
+  }
+  if (merged.boardLang !== 'es') merged.boardLang = 'en'
+  if (typeof merged.babbleMode !== 'boolean') merged.babbleMode = false
+  if (typeof merged.fatigueAssistAuto !== 'boolean') merged.fatigueAssistAuto = true
+  if (merged.fatigueAssistManual != null && typeof merged.fatigueAssistManual !== 'boolean') {
+    merged.fatigueAssistManual = null
+  }
+  if (!['young', 'child', 'teen'].includes(merged.voiceAgeBand as string)) merged.voiceAgeBand = 'child'
+  if (typeof merged.phonicsEnabled !== 'boolean') merged.phonicsEnabled = false
+  if (typeof merged.reactionsStripEnabled !== 'boolean') merged.reactionsStripEnabled = false
+  if (typeof merged.floorHoldEnabled !== 'boolean') merged.floorHoldEnabled = true
+  if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
+    // One-time migrations — never rearrange core motor-planning slots.
+    const neverConfigured = !saved?.setupComplete
+    const from = typeof merged.layoutVersion === 'number' ? merged.layoutVersion : 0
+    merged.gridLayout = '4x4'
+    merged.showFolders = neverConfigured ? true : merged.showFolders
+    if (neverConfigured) {
+      merged.stage = 'expanded'
+      merged.ageRange = '8-12'
+      merged.largeButtons = false
+      merged.highContrast = false
+    }
+    // v3: calm Talk first viewport — hide adult chrome by default (features stay in ⋯ / Quick-Edit).
+    if (from < 3) {
+      merged.firstThenBarEnabled = false
+      merged.gestaltBarEnabled = false
+      merged.contextBarEnabled = false
+      merged.showDeviceStatus = false
+      merged.maskPaintMode = false
+      // Clear transient coaching chrome on migrate
+      merged.coachingPromptId = null
+      merged.coachingStartedAt = null
+    }
+    merged.layoutVersion = DEFAULT_AAC_PREFS.layoutVersion
+  }
   return merged
 }
 
@@ -675,7 +1021,7 @@ function inferPartOfSpeech(btn: Partial<AacButton>): AacPartOfSpeech {
   if (cat === 'feelings') return 'adjective'
   if (cat === 'actions') return 'verb'
   if (cat === 'food' || cat === 'places' || cat === 'needs' || cat === 'family') return 'noun'
-  if (['yes', 'no', 'please', 'thankyou', 'alldone', 'wait'].includes((btn.id || '').toLowerCase())) {
+  if (['yes', 'no', 'help', 'please', 'thankyou', 'wait'].includes((btn.id || '').toLowerCase())) {
     return 'social'
   }
   return 'misc'
@@ -690,7 +1036,25 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
   for (const c of saved.categories ?? []) {
     if (!c?.id) continue
     const prev = catById.get(c.id)
-    catById.set(c.id, prev ? { ...prev, ...c } : { ...c, source: c.source ?? 'custom' })
+    if (!prev) {
+      catById.set(c.id, { ...c, source: c.source ?? 'custom' })
+      continue
+    }
+    // Refresh preset folder titles/emoji; keep custom hide flags from save
+    catById.set(c.id, {
+      ...prev,
+      ...c,
+      ...(prev.source === 'preset'
+        ? {
+            title: prev.title,
+            emoji: prev.emoji,
+            order: prev.order,
+            minStage: prev.minStage,
+            source: 'preset' as const,
+          }
+        : {}),
+      hidden: c.hidden ?? prev.hidden,
+    })
   }
 
   const btnById = new Map(base.buttons.map((b) => [b.id, b]))
@@ -734,6 +1098,7 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
             photoDataUrl: btn.photoDataUrl ?? prev.photoDataUrl,
             signPhotoDataUrl: btn.signPhotoDataUrl ?? prev.signPhotoDataUrl,
             audioDataUrl: btn.audioDataUrl ?? prev.audioDataUrl,
+            mulberryFile: btn.mulberryFile ?? prev.mulberryFile,
           }
         : {
             ...btn,
@@ -748,14 +1113,37 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
     )
   }
 
+  const baseExtras = createDefaultAacLibrary()
   return {
     categories: [...catById.values()].sort((a, b) => a.order - b.order),
-    buttons: [...btnById.values()].sort(
-      (a, b) => a.categoryId.localeCompare(b.categoryId) || a.order - b.order,
+    buttons: withMulberryDefaults(
+      [...btnById.values()].sort(
+        (a, b) => a.categoryId.localeCompare(b.categoryId) || a.order - b.order,
+      ),
     ),
     prefs: normalizePrefs(saved.prefs),
     quickTalk: normalizeQuickTalk(saved.quickTalk),
     firstThen: normalizeFirstThen(saved.firstThen),
+    savedPhrases: Array.isArray(saved.savedPhrases) ? saved.savedPhrases : baseExtras.savedPhrases,
+    recentPhrases: Array.isArray(saved.recentPhrases) ? saved.recentPhrases : baseExtras.recentPhrases,
+    customScripts: Array.isArray(saved.customScripts) ? saved.customScripts : baseExtras.customScripts,
+    sessionNotes: Array.isArray(saved.sessionNotes) ? saved.sessionNotes : baseExtras.sessionNotes,
+    usageLog: Array.isArray((saved as AacLibrary).usageLog)
+      ? ((saved as AacLibrary).usageLog as import('./aacUsage').AacUsageEvent[])
+      : baseExtras.usageLog,
+    vsdScenes: Array.isArray((saved as { vsdScenes?: unknown }).vsdScenes)
+      ? ((saved as AacLibrary).vsdScenes as import('./aacVsd').AacVsdScene[])
+      : baseExtras.vsdScenes,
+    partnerModelPath: Array.isArray(saved.partnerModelPath)
+      ? saved.partnerModelPath.filter((x): x is string => typeof x === 'string')
+      : baseExtras.partnerModelPath,
+    gestalts: Array.isArray(saved.gestalts) ? saved.gestalts : baseExtras.gestalts,
+    speechMap: Array.isArray(saved.speechMap) ? saved.speechMap : baseExtras.speechMap,
+    lastPartnerUtterance:
+      typeof saved.lastPartnerUtterance === 'string' ? saved.lastPartnerUtterance : '',
+    favoritePlaces: Array.isArray(saved.favoritePlaces) ? saved.favoritePlaces : [],
+    voiceBank:
+      saved.voiceBank && typeof saved.voiceBank === 'object' ? { ...saved.voiceBank } : {},
   }
 }
 
@@ -849,15 +1237,42 @@ export function buttonsForCategoryEditor(library: AacLibrary, categoryId: string
     .sort((a, b) => a.order - b.order)
 }
 
+function mulberrySrcFor(button: AacButton): string | undefined {
+  const file =
+    button.mulberryFile ||
+    resolveMulberryFileSync(button.label, mulberryLookup.byKey) ||
+    resolveMulberryFileSync(button.speak || '', mulberryLookup.byKey)
+  return file ? mulberryUrl(file) : undefined
+}
+
 export function resolveAacVisual(
   button: AacButton,
   mode: AacDisplayMode,
-): { kind: 'photo' | 'sign' | 'emoji'; src?: string; emoji: string } {
+): { kind: 'photo' | 'sign' | 'emoji' | 'mulberry'; src?: string; emoji: string } {
   if (mode === 'photo' && button.photoDataUrl) return { kind: 'photo', src: button.photoDataUrl, emoji: button.emoji }
   if (mode === 'sign' && button.signPhotoDataUrl)
     return { kind: 'sign', src: button.signPhotoDataUrl, emoji: button.emoji }
+  if (mode === 'mulberry') {
+    const src = mulberrySrcFor(button)
+    if (src) return { kind: 'mulberry', src, emoji: button.emoji }
+    return { kind: 'emoji', emoji: button.emoji }
+  }
   if (mode === 'emoji') return { kind: 'emoji', emoji: button.emoji }
+  // auto: parent photo → Mulberry → sign → emoji
   if (button.photoDataUrl) return { kind: 'photo', src: button.photoDataUrl, emoji: button.emoji }
+  const mulberry = mulberrySrcFor(button)
+  if (mulberry) return { kind: 'mulberry', src: mulberry, emoji: button.emoji }
   if (button.signPhotoDataUrl) return { kind: 'sign', src: button.signPhotoDataUrl, emoji: button.emoji }
   return { kind: 'emoji', emoji: button.emoji }
+}
+
+/** Attach Mulberry filenames onto buttons that still lack an explicit assignment. */
+export function withMulberryDefaults(buttons: AacButton[]): AacButton[] {
+  return buttons.map((b) => {
+    if (b.mulberryFile) return b
+    const file =
+      resolveMulberryFileSync(b.label, mulberryLookup.byKey) ||
+      resolveMulberryFileSync(b.speak || '', mulberryLookup.byKey)
+    return file ? { ...b, mulberryFile: file } : b
+  })
 }
