@@ -46,7 +46,7 @@ Run on a real **iPhone** and **Android** device before TestFlight / Play Interna
 - [ ] Calm Light + Sensory Dark themes both readable with Mulberry symbols
 - [ ] Hold Edit 3s → PIN → photos / signs / voice / stage change
 - [ ] About Me + Guided Access guide work
-- [ ] Adult Communication Lock: padlock hides Home/Edit/About; hold 4s → PIN or spelled numbers
+- [ ] Adult Communication Lock: padlock hides Home/Edit/About; tap → math check unlocks; wrong answer → new problem
 - [ ] Parent Controls: toggle board lock; Guided Access badge; How to Lock iPad Screen guide
 - [ ] Mask/Unmask in Edit keeps empty permanent slots (no grid shift)
 - [ ] Hold a verb (eat/go) → word-forms popup; pick a form

@@ -166,7 +166,7 @@ export type AacPrefs = {
   showFolders: boolean
   /**
    * Lock to AAC board — hides Home / Edit so the child stays on Talk.
-   * Grown-ups unlock with a 4-second padlock hold (parental gate).
+   * Grown-ups unlock with a simple math check (add/subtract).
    */
   boardLocked: boolean
   /**
@@ -235,12 +235,22 @@ export type AacPrefs = {
   maskedSlotStyle: 'ghost' | 'blank'
   /** Pause affirming usage logging on Talk */
   pauseDataLogging: boolean
-  /** Kid-safe unlock hold duration */
+  /**
+   * Legacy hold duration (unused — unlock is math-only). Kept for stored prefs migration.
+   * @deprecated
+   */
   unlockHoldMs: 3000 | 5000 | 8000
-  /** Require two opposite corner holds after padlock */
+  /**
+   * Legacy corner-hold flag (unused — unlock is math-only). Kept for stored prefs migration.
+   * @deprecated
+   */
   unlockRequireCorners: boolean
-  /** Require math/spelled challenge after hold path */
+  /**
+   * Legacy optional-challenge flag (unused — math is always required). Kept for migration.
+   * @deprecated
+   */
   unlockRequireChallenge: boolean
+  /** Add/subtract difficulty for Adult Communication Lock unlock */
   unlockChallengeDifficulty: 'easy' | 'medium' | 'hard'
   /** Include short audio clips in QR when payload still fits */
   includeAudioInQr: boolean

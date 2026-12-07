@@ -99,7 +99,7 @@ Core 4×4 motor-planning slots **never auto-rearrange** on updates, new words, p
 
 | Feature | MVP behavior | Screenshot |
 |---------|--------------|------------|
-| **Kid-safe lock** | Adjustable hold (3/5/8s) + optional **two opposite corners** + math/spelled challenge with **easy/medium/hard** difficulty (default hard) | `media/aac-mvp-admin-gatekeeper.png` |
+| **Kid-safe lock** | Tap padlock → simple **add/subtract** math check with **easy/medium/hard** difficulty (default hard) | `media/aac-mvp-admin-gatekeeper.png` |
 | **Two-tier grown-up UI** | **Quick-Edit** overlay on Talk (mask presets, coaching, pause log, Snap & Add). **Full Admin** portal tabs: Reports, Gatekeeper, Motor, Team sync, Customize | `media/aac-mvp-quick-edit.png`, `media/aac-mvp-admin-reports.png` |
 | **Mask Mode + presets** | Eye icons + tap/drag; presets: Starter Core 8–12, GLP Stage 1, Sensory/Meltdown, Clear. **Ghost** vs **Blank** hidden tiles | `media/aac-mvp-mask-mode-eyes.png` |
 | **Snap & Add** | 3-step: type → Mulberry auto or camera photo → TTS emotion / mic record. Fringe only — core never moves | `media/aac-mvp-snap-add.png` |
@@ -132,7 +132,7 @@ Keeps decluttered one-screen Talk; core slots never move.
 - **Video on gestalts** needs mic/camera permission; some browsers only store short WebM locally; large data URLs can fill device storage — keep clips short.
 - **QR size**: ~900 chars/chunk; short audio only when under multi-QR budget (≤8 pages); photos never embedded — use JSON backup for large boards.
 - **IEP PDF** generated fully on-device; Soft Steps does not email or upload it.
-- Dual-corner unlock needs two simultaneous touches (tablet / multi-touch); mouse desktop can still use padlock hold + challenge.
+- Adult Communication Lock unlock is a tap + math check (no press-and-hold).
 - Phonics uses letter names from the active TTS engine (not full IPA).
 - Reaction SFX are synthesized locally (not studio libraries).
 - No cloud accounts, no upload.

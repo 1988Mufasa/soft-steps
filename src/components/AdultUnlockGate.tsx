@@ -28,8 +28,8 @@ type Props = {
 }
 
 /**
- * Adult verification after the padlock hold — grown-up PIN or spelled-out numbers.
- * Kids rarely complete both the 4s hold and this prompt by accident.
+ * Optional adult verification (PIN or spelled-out numbers).
+ * Adult Communication Lock unlock now uses ParentalGateModal simple math instead.
  */
 export function AdultUnlockGate({ onVerified, onCancel }: Props) {
   const { checkPin, pinReady } = useApp()
@@ -81,7 +81,7 @@ export function AdultUnlockGate({ onVerified, onCancel }: Props) {
       >
         <h2 id="adult-gate-title">Adult unlock</h2>
         <p className="fine-print">
-          Hold finished. Confirm you’re a grown-up to unlock the communication board.
+          Confirm you’re a grown-up to unlock the communication board.
         </p>
 
         <div className="toggle-row wrap">

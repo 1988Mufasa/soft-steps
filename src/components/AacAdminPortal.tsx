@@ -115,41 +115,11 @@ export function AacAdminPortal({
         <div className="aac-admin-pane">
           <h3>Kid-safe gatekeeper</h3>
           <p className="fine-print">
-            Bright kids should not bypass easily. Combine corner hold + hard challenge when needed.
+            Unlocking the Talk padlock always asks a quick add/subtract problem. Harder numbers help
+            when a bright child might guess easy math.
           </p>
           <label className="field-label">
-            Unlock hold (seconds)
-            <select
-              value={prefs.unlockHoldMs}
-              onChange={(e) =>
-                onChangePrefs({
-                  unlockHoldMs: Number(e.target.value) as AacPrefs['unlockHoldMs'],
-                })
-              }
-            >
-              <option value={3000}>3 s</option>
-              <option value={5000}>5 s</option>
-              <option value={8000}>8 s</option>
-            </select>
-          </label>
-          <label className="check-line">
-            <input
-              type="checkbox"
-              checked={prefs.unlockRequireCorners}
-              onChange={(e) => onChangePrefs({ unlockRequireCorners: e.target.checked })}
-            />
-            Require holding two opposite corners
-          </label>
-          <label className="check-line">
-            <input
-              type="checkbox"
-              checked={prefs.unlockRequireChallenge}
-              onChange={(e) => onChangePrefs({ unlockRequireChallenge: e.target.checked })}
-            />
-            Require math / spelled-number challenge
-          </label>
-          <label className="field-label">
-            Challenge difficulty
+            Math check difficulty
             <select
               value={prefs.unlockChallengeDifficulty}
               onChange={(e) =>

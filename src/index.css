@@ -2973,15 +2973,11 @@ html[data-native='true'] textarea {
   background: rgba(255, 255, 255, 0.92);
   box-shadow: var(--shadow);
   cursor: pointer;
-  touch-action: none;
+  touch-action: manipulation;
   user-select: none;
   display: grid;
   place-items: center;
   padding: 0;
-}
-
-.aac-lock-btn.is-holding {
-  transform: scale(1.06);
 }
 
 .aac-board-lock.is-locked .aac-lock-btn {
