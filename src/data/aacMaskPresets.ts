@@ -6,7 +6,15 @@
 import type { AacButton, AacLibrary } from './aacPresets'
 import { REGULATION_BUTTONS } from './aacTherapist'
 
-export type AacMaskPresetId = 'starter-core' | 'glp-stage1' | 'sensory-meltdown' | 'clear'
+export type AacMaskPresetId =
+  | 'starter-core'
+  | 'glp-stage1'
+  | 'sensory-meltdown'
+  | 'ages-3-4'
+  | 'ages-5-6'
+  | 'ages-7-8'
+  | 'ages-9-10'
+  | 'clear'
 
 export const AAC_MASK_PRESETS: {
   id: AacMaskPresetId
@@ -16,6 +24,46 @@ export const AAC_MASK_PRESETS: {
   /** Core/fringe ids that stay UNMASKED (visible). Others on core become masked. */
   keepVisibleIds?: string[]
 }[] = [
+  {
+    id: 'ages-3-4',
+    label: 'Ages 3–4 · Core 8',
+    emoji: '🌱',
+    blurb: 'Fewest visible tiles — essentials only; slots stay put.',
+    keepVisibleIds: ['want', 'alldone', 'help', 'more', 'no', 'stop', 'eat', 'play'],
+  },
+  {
+    id: 'ages-5-6',
+    label: 'Ages 5–6 · Core 12',
+    emoji: '🌿',
+    blurb: 'A dozen everyday words; still masked fringe on core.',
+    keepVisibleIds: [
+      'want',
+      'alldone',
+      'help',
+      'more',
+      'potty',
+      'no',
+      'stop',
+      'go',
+      'eat',
+      'play',
+      'i',
+      'open',
+    ],
+  },
+  {
+    id: 'ages-7-8',
+    label: 'Ages 7–8 · Core open',
+    emoji: '🌳',
+    blurb: 'Most core visible; light masking only.',
+    keepVisibleIds: undefined, // handled specially — unmask all core
+  },
+  {
+    id: 'ages-9-10',
+    label: 'Ages 9–10 · Full core',
+    emoji: '⭐',
+    blurb: 'Unmask core for peer / expanded talk.',
+  },
   {
     id: 'starter-core',
     label: 'Starter Core 8–12',
@@ -75,7 +123,8 @@ export const SENSORY_REG_CORE_IDS = REGULATION_BUTTONS.map((b) => b.buttonId).fi
 ) as string[]
 
 export function applyMaskPreset(library: AacLibrary, presetId: AacMaskPresetId): AacButton[] {
-  if (presetId === 'clear') {
+  if (presetId === 'clear' || presetId === 'ages-9-10' || presetId === 'ages-7-8') {
+    // Full / near-full core visible — never move slots
     return library.buttons.map((b) => ({ ...b, masked: false }))
   }
   const preset = AAC_MASK_PRESETS.find((p) => p.id === presetId)
@@ -84,7 +133,7 @@ export function applyMaskPreset(library: AacLibrary, presetId: AacMaskPresetId):
     SENSORY_REG_CORE_IDS.forEach((id) => keep.add(id))
   }
   return library.buttons.map((b) => {
-    // Only mask core / morecore interactive tiles — never delete, never move
+    // Only mask core interactive tiles — never delete, never move
     if (b.categoryId !== 'core') return b
     if (b.folderTile) return { ...b, masked: !keep.has(b.id) }
     return { ...b, masked: !keep.has(b.id) }

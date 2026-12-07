@@ -10,6 +10,7 @@ import { speakText } from '../audio/calmAudio'
 import { signPool, type SignItem } from '../data/signs'
 import { useApp } from '../store/AppContext'
 import { choiceCount, pickChoices, shuffle } from '../utils/quiz'
+import { isYoungerAgeBand } from '../data/ageBands'
 
 type Mode = 'menu' | 'learn' | 'match' | 'pick-sign' | 'memory' | 'challenge' | 'win'
 
@@ -62,7 +63,7 @@ export function SignsModule() {
       setMatchRound(makeMatchRound())
     }
     if (next === 'memory') {
-      const picks = shuffle(pool).slice(0, settings.ageBand === '3-6' ? 3 : 4)
+      const picks = shuffle(pool).slice(0, isYoungerAgeBand(settings.ageBand) ? 3 : 4)
       const cards = shuffle(
         picks.flatMap((sign) => [
           { id: `${sign.id}-s`, kind: 'sign' as const, sign },

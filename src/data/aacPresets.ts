@@ -48,8 +48,8 @@ export type AacBoardContextId = 'home' | 'school'
 /** Growth stages — unlock more cells without moving existing words */
 export type AacStage = 'starter' | 'developing' | 'expanded'
 
-/** Age ranges shown during parent / SLP / educator setup */
-export type AacAgeRange = '3-4' | '5-7' | '8-12'
+/** Age ranges shown during parent / SLP / educator setup (fine bands 3–13) */
+export type AacAgeRange = '3-4' | '5-6' | '7-8' | '9-10' | '11-13'
 
 /** Core page is a fixed 4 x 4 map; stages reveal more of the same slots */
 export const AAC_MASTER_COLS = 4
@@ -442,18 +442,18 @@ export const AAC_STAGES: {
     id: 'starter',
     ageRange: '3-4',
     title: 'Starter grid',
-    agesLabel: 'Ages 3–4',
+    agesLabel: 'Ages 3–6',
     recommendedLayouts: ['4x4'],
     defaultLayout: '4x4',
     blurb:
-      'Large buttons, high-contrast icons, and audio labels. Focus on immediate needs — More, All Done, Help, Yes, No, Want. Positions stay put as your child grows.',
+      'Large buttons, high-contrast icons, and audio labels. Focus on immediate needs — More, All Done, Help, Yes, No, Want. Positions stay put as your child grows. Use Grown-ups age bands for finer 3–4 vs 5–6 masking.',
     focusWords: ['Want', 'Help', 'More', 'All Done', 'Yes', 'No'],
   },
   {
     id: 'developing',
-    ageRange: '5-7',
+    ageRange: '7-8',
     title: 'Developing grid',
-    agesLabel: 'Ages 5–7',
+    agesLabel: 'Ages 7–8',
     recommendedLayouts: ['4x4'],
     defaultLayout: '4x4',
     blurb:
@@ -462,14 +462,14 @@ export const AAC_STAGES: {
   },
   {
     id: 'expanded',
-    ageRange: '8-12',
+    ageRange: '9-10',
     title: 'Expanded grid',
-    agesLabel: 'Ages 8–12',
+    agesLabel: 'Ages 9–13',
     recommendedLayouts: ['4x4'],
     defaultLayout: '4x4',
     blurb:
-      'Full Core Words page plus every word list (Feelings, Food, People, Places, ASL Signs). Core words stay in the same slots — no re-learning.',
-    focusWords: ['Full core board', 'Folders', 'ASL Signs'],
+      'Full Core Words page plus every word list (Feelings, Food, People, Places, ASL Signs) and peer packs. Core words stay in the same slots — no re-learning.',
+    focusWords: ['Full core board', 'Folders', 'ASL Signs', 'Peer packs'],
   },
 ]
 
@@ -499,7 +499,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   classroomVolumeBoost: false,
   strongTapHighlight: true,
   stage: 'expanded',
-  ageRange: '8-12',
+  ageRange: '9-10',
   setupComplete: false,
   highContrast: false,
   audioLabels: true,
@@ -897,9 +897,13 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (!['starter', 'developing', 'expanded'].includes(merged.stage)) {
     merged.stage = DEFAULT_AAC_PREFS.stage
   }
-  if (!['3-4', '5-7', '8-12'].includes(merged.ageRange)) {
+  // Migrate legacy coarse AAC age ranges → fine 3–13 bands
+  const legacyAge = merged.ageRange as string
+  if (legacyAge === '5-7') merged.ageRange = '7-8'
+  else if (legacyAge === '8-12') merged.ageRange = '9-10'
+  if (!['3-4', '5-6', '7-8', '9-10', '11-13'].includes(merged.ageRange)) {
     const fromStage = AAC_STAGES.find((s) => s.id === merged.stage)
-    merged.ageRange = fromStage?.ageRange ?? '3-4'
+    merged.ageRange = fromStage?.ageRange ?? '5-6'
   }
   merged.speechPitch = clamp(merged.speechPitch, 0.7, 1.6)
   merged.speechRate = clamp(merged.speechRate, 0.6, 1.2)
@@ -986,7 +990,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
     merged.showFolders = neverConfigured ? true : merged.showFolders
     if (neverConfigured) {
       merged.stage = 'expanded'
-      merged.ageRange = '8-12'
+      merged.ageRange = '9-10'
       merged.largeButtons = false
       merged.highContrast = false
     }

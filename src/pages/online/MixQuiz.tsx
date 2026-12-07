@@ -5,6 +5,7 @@ import { playCorrect, playGentleNudge, playTap } from '../../audio/feedback'
 import { useOnlinePack } from '../../hooks/useOnlinePack'
 import { useApp } from '../../store/AppContext'
 import { shuffle } from '../../utils/quiz'
+import { isYoungerAgeBand } from '../../data/ageBands'
 
 export function MixQuiz() {
   const { settings } = useApp()
@@ -15,7 +16,7 @@ export function MixQuiz() {
   const [message, setMessage] = useState('Take your time.')
   const [locked, setLocked] = useState(false)
 
-  const choiceCount = settings.ageBand === '3-6' ? 2 : 4
+  const choiceCount = isYoungerAgeBand(settings.ageBand) ? 2 : 4
   const items = state.status === 'ready' ? state.pack.mixQuiz : []
   const item = items.length ? items[index % items.length] : null
 

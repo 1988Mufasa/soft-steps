@@ -1,3 +1,6 @@
+import type { AgeBand } from '../types'
+import { toLegacyAgeBand } from './ageBands'
+
 export type ColorItem = {
   id: string
   name: string
@@ -17,6 +20,7 @@ export const COLORS: ColorItem[] = [
   { id: 'white', name: 'White', hex: '#FAFAFA' },
 ]
 
-export function colorPool(ageBand: '3-6' | '7-12') {
-  return ageBand === '3-6' ? COLORS.slice(0, 5) : COLORS
+export function colorPool(ageBand: AgeBand | '3-6' | '7-12') {
+  const legacy = ageBand === '3-6' || ageBand === '7-12' ? ageBand : toLegacyAgeBand(ageBand)
+  return legacy === '3-6' ? COLORS.slice(0, 5) : COLORS
 }

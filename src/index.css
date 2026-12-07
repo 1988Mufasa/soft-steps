@@ -7050,3 +7050,101 @@ html[data-soft-audio='true'] .game-celebration-title {
     display: none;
   }
 }
+
+/* —— Kid progress (local-only stars) —— */
+.aac-progress-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(38, 50, 56, 0.45);
+}
+.aac-progress-card {
+  width: min(28rem, 100%);
+  max-height: min(90vh, 36rem);
+  overflow: auto;
+  padding: 1.1rem 1.25rem 1.25rem;
+  border-radius: 18px;
+  background: linear-gradient(165deg, #fff9e8 0%, #e8f5e9 55%, #e3f2fd 100%);
+  box-shadow: 0 12px 40px rgba(38, 50, 56, 0.28);
+  color: #263238;
+}
+.aac-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+.aac-progress-head h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.aac-progress-cheer {
+  margin: 0.25rem 0 0.85rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #2e7d32;
+}
+.aac-progress-stats {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.aac-progress-stats li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0.45rem 0.25rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+}
+.aac-progress-stats strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.aac-progress-stats span {
+  font-size: 0.68rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.aac-progress-block h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+}
+.aac-progress-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+.aac-progress-phrases {
+  margin: 0 0 0.75rem;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}
+.aac-progress-privacy {
+  margin: 0.5rem 0 0;
+}
+@media (max-width: 520px) {
+  .aac-progress-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.aac-comm.theme-sensory-dark .aac-progress-card {
+  background: linear-gradient(165deg, #37474f 0%, #263238 100%);
+  color: #eceff1;
+}
+.aac-comm.theme-sensory-dark .aac-progress-cheer {
+  color: #a5d6a7;
+}
+.aac-comm.theme-sensory-dark .aac-progress-stats li {
+  background: rgba(0, 0, 0, 0.28);
+}

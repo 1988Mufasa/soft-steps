@@ -1,3 +1,6 @@
+import type { AgeBand } from '../types'
+import { toLegacyAgeBand } from './ageBands'
+
 export type VideoCategory = 'letters' | 'numbers' | 'colors' | 'feelings' | 'foods' | 'calm'
 
 export type VideoFrame = {
@@ -145,8 +148,9 @@ export const BUILTIN_VIDEOS: BuiltInVideo[] = [
   },
 ]
 
-export function videosForAge(ageBand: '3-6' | '7-12', category?: VideoCategory) {
+export function videosForAge(ageBand: AgeBand | '3-6' | '7-12', category?: VideoCategory) {
+  const legacy = ageBand === '3-6' || ageBand === '7-12' ? ageBand : toLegacyAgeBand(ageBand)
   return BUILTIN_VIDEOS.filter(
-    (v) => v.ages.includes(ageBand) && (!category || v.category === category),
+    (v) => v.ages.includes(legacy) && (!category || v.category === category),
   )
 }

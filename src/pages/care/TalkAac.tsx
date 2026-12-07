@@ -18,8 +18,9 @@ import {
   speakText as speakCalm,
   type PhonicsProgress,
 } from '../../audio/calmAudio'
-import { pickVoiceForBand } from '../../audio/voices'
+import { pickVoiceForBand, prosodyForVoiceBand } from '../../audio/voices'
 import { AacBigGridOverlay } from '../../components/AacBigGridOverlay'
+import { AacProgressView } from '../../components/AacProgressView'
 import { AacBoardLock } from '../../components/AacBoardLock'
 import { AacBodyCheck } from '../../components/AacBodyCheck'
 import { AacDeviceStatus } from '../../components/AacDeviceStatus'
@@ -71,6 +72,16 @@ import type { BodyCheckItem } from '../../data/aacBodyCheck'
 import { wordFormsFor } from '../../data/aacWordForms'
 import { PEER_SOCIAL_PACKS } from '../../data/aacPeerPacks'
 import { applyMaskPreset, type AacMaskPresetId } from '../../data/aacMaskPresets'
+import {
+  endAacSession,
+  loadAacProgress,
+  recordChildWordTap,
+  recordSpeakPress,
+  saveAacProgress,
+  startAacSession,
+  type AacProgressState,
+} from '../../data/aacProgress'
+import { getAacLevel } from '../../data/aacLevels'
 import {
   resolveAacLabel,
   type AacBoardLang,
@@ -127,8 +138,19 @@ export function TalkAac() {
   const [vsdOpen, setVsdOpen] = useState(false)
   const [fatigueActive, setFatigueActive] = useState(false)
   const [phonicsHl, setPhonicsHl] = useState<PhonicsProgress | null>(null)
+  const [progressOpen, setProgressOpen] = useState(false)
+  const [aacProgress, setAacProgress] = useState<AacProgressState>(() =>
+    loadAacProgress(settings.activeProfileId, settings.ageBand),
+  )
   const missBurst = useRef<{ at: number; n: number }>({ at: 0, n: 0 })
   const maskPaintRef = useRef(false)
+  const sessionRef = useRef<{
+    id: string
+    startedAt: number
+    taps: number
+    unique: Set<string>
+    spoke: number
+  } | null>(null)
   const paintMaskIfDragging = (btnId: string) => {
     if (!prefs.maskPaintMode || !maskPaintRef.current) return
     const btn = library.buttons.find((b) => b.id === btnId)
@@ -161,8 +183,38 @@ export function TalkAac() {
   const ttsLang = boardLang === 'es' ? 'es-ES' : 'en-US'
   const ageVoice = () => pickVoiceForBand(prefs.voiceAgeBand, boardLang)?.voiceURI
 
+  // Keep local AAC progress in sync with active child profile / age level
+  useEffect(() => {
+    const next = loadAacProgress(settings.activeProfileId, settings.ageBand)
+    setAacProgress(next)
+    const started = startAacSession(next)
+    sessionRef.current = {
+      id: started.sessionId,
+      startedAt: Date.now(),
+      taps: 0,
+      unique: new Set(),
+      spoke: 0,
+    }
+    return () => {
+      const s = sessionRef.current
+      if (!s) return
+      const ended = endAacSession(loadAacProgress(settings.activeProfileId, settings.ageBand), {
+        id: s.id,
+        startedAt: s.startedAt,
+        taps: s.taps,
+        uniqueWords: s.unique.size,
+        spokeSentences: s.spoke,
+      })
+      saveAacProgress(ended)
+      sessionRef.current = null
+    }
+  }, [settings.activeProfileId, settings.ageBand])
+
   const ttsOpts = (opts?: { babble?: boolean; full?: boolean }) => {
-    const mood = prosodyOverrides(prefs.prosodyMood ?? 'neutral', prefs.speechPitch, prefs.speechRate)
+    const bandProsody = prosodyForVoiceBand(prefs.voiceAgeBand)
+    const pitch = Math.max(prefs.speechPitch, bandProsody.pitch * 0.92)
+    const rate = Math.min(prefs.speechRate, bandProsody.rate * 1.05)
+    const mood = prosodyOverrides(prefs.prosodyMood ?? 'neutral', pitch, rate)
     const babble = Boolean(opts?.babble ?? prefs.babbleMode) && !opts?.full
     return {
       pitch: mood.pitch,
@@ -474,6 +526,18 @@ export function TalkAac() {
       spoken,
       btn.id,
     )
+    // Child progress (local only) — skip partner modeling presses
+    if (!prefs.modelMode && !prefs.partnerModelEnabled) {
+      setAacProgress((prev) => {
+        const next = recordChildWordTap(prev, { buttonId: btn.id, label: spoken })
+        saveAacProgress(next)
+        return next
+      })
+      if (sessionRef.current) {
+        sessionRef.current.taps += 1
+        sessionRef.current.unique.add(btn.id)
+      }
+    }
     if (prefs.partnerModelEnabled && partnerPath.length) {
       const path = partnerPath
       if (btn.id === path[partnerStep]) {
@@ -703,6 +767,16 @@ export function TalkAac() {
     // Speak is always full room volume — even in Babble mode
     speakBoard(text, { full: true })
     pushRecentFromMessage(message)
+    const phraseKey = message.map((b) => b.id).join('+').slice(0, 80)
+    setAacProgress((prev) => {
+      const next = recordSpeakPress(prev, {
+        phraseKey: phraseKey || text.slice(0, 40),
+        phraseLabel: text,
+      })
+      saveAacProgress(next)
+      return next
+    })
+    if (sessionRef.current) sessionRef.current.spoke += 1
   }
 
   const cols = gridColumns(prefs.gridLayout)
@@ -1142,10 +1216,26 @@ export function TalkAac() {
                       : prefs.voiceAgeBand === 'child'
                         ? 'teen'
                         : 'young'
-                  patchPrefs({ voiceAgeBand: next })
+                  const prosody = prosodyForVoiceBand(next)
+                  patchPrefs({
+                    voiceAgeBand: next,
+                    speechPitch: prosody.pitch,
+                    speechRate: prosody.rate,
+                  })
                 }}
               >
-                <span aria-hidden="true">🎙️</span> Voice: {prefs.voiceAgeBand}
+                <span aria-hidden="true">🎙️</span> Voice: {prefs.voiceAgeBand} (
+                {getAacLevel(settings.ageBand).label})
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setProgressOpen(true)
+                }}
+              >
+                <span aria-hidden="true">⭐</span> My stars (progress)
               </button>
               <button
                 type="button"
@@ -2397,6 +2487,14 @@ export function TalkAac() {
             setShowParentGate(false)
             navigate('/parent')
           }}
+        />
+      ) : null}
+
+      {progressOpen ? (
+        <AacProgressView
+          progress={aacProgress}
+          childName={activeProfile?.name}
+          onClose={() => setProgressOpen(false)}
         />
       ) : null}
     </section>

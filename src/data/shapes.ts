@@ -1,3 +1,6 @@
+import type { AgeBand } from '../types'
+import { toLegacyAgeBand } from './ageBands'
+
 export type ShapeItem = {
   id: string
   name: string
@@ -48,6 +51,7 @@ export const SHAPES: ShapeItem[] = [
   },
 ]
 
-export function shapePool(ageBand: '3-6' | '7-12') {
-  return ageBand === '3-6' ? SHAPES.slice(0, 4) : SHAPES
+export function shapePool(ageBand: AgeBand | '3-6' | '7-12') {
+  const legacy = ageBand === '3-6' || ageBand === '7-12' ? ageBand : toLegacyAgeBand(ageBand)
+  return legacy === '3-6' ? SHAPES.slice(0, 4) : SHAPES
 }

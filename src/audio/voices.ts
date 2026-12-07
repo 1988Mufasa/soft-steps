@@ -6,6 +6,8 @@ export type VoiceOption = {
   lang: string
   quality: 'high' | 'good' | 'basic'
   score: number
+  /** Heuristic: name looks like a child / junior / kid pack */
+  kidLikely: boolean
 }
 
 type SpeechPrefs = {
@@ -28,49 +30,62 @@ export function getSpeechPrefs() {
   return prefs
 }
 
-function scoreVoice(v: SpeechSynthesisVoice): { score: number; quality: VoiceOption['quality'] } {
+/** Names that usually sound warmer / younger on OS packs (best-effort). */
+const CHILD_NAME_RE =
+  /child|kid|kids|junior|girl|boy|young|youth|tiny|little|preschool|school.?age|ellie|jenny.?neural|salli|ivy|joey/
+
+const WARM_FEMALE_RE =
+  /samantha|ava|zoe|karen|kathy|susan|allison|moira|tessa|fiona|veena|siri|aria|emma|sonia|zira|hazel|victoria|karen/
+
+const PREMIUM_RE = /premium|enhanced|neural|natural|superstar|wavenet|studio|online \(natural\)/
+
+function scoreVoice(v: SpeechSynthesisVoice): {
+  score: number
+  quality: VoiceOption['quality']
+  kidLikely: boolean
+} {
   const name = `${v.name} ${v.lang}`.toLowerCase()
   let score = 0
+  const kidLikely = CHILD_NAME_RE.test(name)
 
-  // High-quality / neural / premium packs (macOS, Edge, Chrome)
-  if (/premium|enhanced|neural|natural|superstar|wavenet|studio|online \(natural\)/.test(name)) {
-    score += 120
-  }
-  if (/siri|ava|zoe|allison|susan|kathy|karen|moira|tessa|fiona|veena|samantha/.test(name)) {
-    score += 70
-  }
+  // Prefer true child / junior packs when the OS provides them
+  if (kidLikely) score += 90
+  if (/child|kid|kids|junior/.test(name)) score += 40
+
+  if (PREMIUM_RE.test(name)) score += 120
+  if (WARM_FEMALE_RE.test(name)) score += 70
   if (/google us english|google uk english female|microsoft (aria|jenny|emma|sonia)/.test(name)) {
     score += 65
   }
-  if (/child|kid|kids|junior/.test(name)) score += 55
   if (/female|woman|girl/.test(name)) score += 15
   if (v.localService) score += 10
   if (/^en(-|_)|en$/.test(v.lang.toLowerCase()) || name.includes('english')) score += 25
 
-  // Deprioritize low-quality / robotic
+  // Deprioritize low-quality / robotic / deep male
   if (/compact|eloquence|trinoids|zarvox|whisper|bad news|good news|bubbles|boing/.test(name)) {
     score -= 80
   }
-  if (/male|man|guy|daniel|alex|fred|tom|david|mark|george/.test(name) && !/female/.test(name)) {
+  if (/male|man|guy|daniel|alex|fred|tom|david|mark|george|bruce|ralph/.test(name) && !/female/.test(name)) {
     score -= 25
   }
 
   const quality: VoiceOption['quality'] =
     score >= 100 ? 'high' : score >= 40 ? 'good' : 'basic'
-  return { score, quality }
+  return { score, quality, kidLikely }
 }
 
 export function listSpeechVoices(): VoiceOption[] {
   if (!('speechSynthesis' in window)) return []
   const raw = window.speechSynthesis.getVoices()
   const options = raw.map((v) => {
-    const { score, quality } = scoreVoice(v)
+    const { score, quality, kidLikely } = scoreVoice(v)
     return {
       uri: v.voiceURI,
       name: v.name,
       lang: v.lang,
       quality,
       score,
+      kidLikely,
     }
   })
   options.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
@@ -86,14 +101,17 @@ export function ensureVoicesLoaded(): Promise<VoiceOption[]> {
   return new Promise((resolve) => {
     const done = () => resolve(listSpeechVoices())
     window.speechSynthesis.addEventListener('voiceschanged', done, { once: true })
-    // Fallback if event never fires
     window.setTimeout(done, 700)
   })
 }
 
 export type VoiceAgeBand = 'young' | 'child' | 'teen'
 
-/** Best-effort age-band pick — true “aging” needs OS voice packs Soft Steps cannot install. */
+/**
+ * Best-effort age-band pick.
+ * Soft Steps cannot ship true aging voices — OS / browser voice packs only.
+ * Documented limits: many devices have no “child” voice; we raise pitch + prefer warm names.
+ */
 export function pickVoiceForBand(
   band: VoiceAgeBand,
   langPrefix = 'en',
@@ -107,15 +125,40 @@ export function pickVoiceForBand(
       const name = `${v.name} ${v.lang}`.toLowerCase()
       let score = 0
       if (v.lang.toLowerCase().startsWith(lang)) score += 40
-      if (band === 'young' && /child|kid|junior|girl/.test(name)) score += 50
-      if (band === 'child' && /child|kid|junior|samantha|karen|zoe|ava/.test(name)) score += 40
-      if (band === 'teen' && /teen|young|neural|natural|premium|aria|jenny/.test(name)) score += 45
-      if (band === 'teen' && /child|kid|junior/.test(name)) score -= 20
-      if (/premium|enhanced|neural|natural/.test(name)) score += 20
+      const kid = CHILD_NAME_RE.test(name)
+      if (band === 'young') {
+        if (kid) score += 80
+        if (/girl|ivy|salli|joey|junior/.test(name)) score += 30
+        if (WARM_FEMALE_RE.test(name)) score += 35
+      } else if (band === 'child') {
+        if (kid) score += 70
+        if (WARM_FEMALE_RE.test(name)) score += 45
+        if (/samantha|karen|zoe|ava|kathy/.test(name)) score += 20
+      } else {
+        // teen — natural / neural, slightly less “cartoon kid”
+        if (/teen|young|neural|natural|premium|aria|jenny|emma/.test(name)) score += 50
+        if (kid) score -= 15
+        if (WARM_FEMALE_RE.test(name)) score += 25
+      }
+      if (PREMIUM_RE.test(name)) score += 20
+      if (v.localService) score += 8
       return { v, score }
     })
     .sort((a, b) => b.score - a.score)
   return scored[0]?.v ?? voices[0]
+}
+
+/** Slightly raised pitch + moderate rate for warm kid-friendly TTS (ages 3–13). */
+export function prosodyForVoiceBand(band: VoiceAgeBand): { pitch: number; rate: number } {
+  switch (band) {
+    case 'young':
+      return { pitch: 1.34, rate: 0.9 }
+    case 'teen':
+      return { pitch: 1.08, rate: 0.98 }
+    case 'child':
+    default:
+      return { pitch: 1.26, rate: 0.94 }
+  }
 }
 
 export function resolveVoice(
@@ -140,18 +183,20 @@ export function resolveVoice(
     }
   }
 
+  // Auto: prefer kid-named voices, else warm high-quality
   if (langHint) {
     const prefix = langHint.slice(0, 2).toLowerCase()
     const ranked = listSpeechVoices().filter((o) => o.lang.toLowerCase().startsWith(prefix))
-    if (ranked[0]) {
-      return voices.find((v) => v.voiceURI === ranked[0].uri) || null
-    }
+    const kid = ranked.find((o) => o.kidLikely)
+    const pick = kid ?? ranked[0]
+    if (pick) return voices.find((v) => v.voiceURI === pick.uri) || null
     const any = voices.find((v) => v.lang.toLowerCase().startsWith(prefix))
     if (any) return any
   }
 
   const ranked = listSpeechVoices()
-  const best = ranked[0]
+  const kid = ranked.find((o) => o.kidLikely)
+  const best = kid ?? ranked[0]
   if (!best) return voices[0]
   return voices.find((v) => v.voiceURI === best.uri) || voices[0]
 }
@@ -164,11 +209,20 @@ export function styleToProsody(style: VoiceStyle): { pitch: number; rate: number
       return { pitch: 1.05, rate: 0.92 }
     case 'child':
     default:
-      // Softer than cartoonish — works better with premium voices
+      // Warm kid-friendly — slightly raised pitch, moderate rate (not cartoonish)
       return { pitch: 1.28, rate: 0.94 }
   }
 }
 
 export function getCachedVoiceOptions() {
   return cached ?? listSpeechVoices()
+}
+
+/** Human-readable note for UI when no OS child voice exists. */
+export function kidVoiceOsLimitNote(voices: VoiceOption[] = getCachedVoiceOptions()): string {
+  const hasKid = voices.some((v) => v.kidLikely)
+  if (hasKid) {
+    return 'A child/junior system voice was found. Soft Steps prefers it and still raises pitch slightly for warmth.'
+  }
+  return 'No true child voice pack is installed on this device. Soft Steps picks the warmest available system voice and raises pitch / eases rate. On Mac: System Settings → Accessibility → Spoken Content → Manage Voices. On iOS/Android: install a kid/junior TTS voice if the OS offers one.'
 }

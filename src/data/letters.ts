@@ -1,3 +1,6 @@
+import type { AgeBand } from '../types'
+import { toLegacyAgeBand } from './ageBands'
+
 export type LetterItem = {
   letter: string
   word: string
@@ -32,6 +35,7 @@ export const LETTERS: LetterItem[] = [
   { letter: 'Z', word: 'Zoo' },
 ]
 
-export function letterPool(ageBand: '3-6' | '7-12') {
-  return ageBand === '3-6' ? LETTERS.slice(0, 10) : LETTERS
+export function letterPool(ageBand: AgeBand | '3-6' | '7-12') {
+  const legacy = ageBand === '3-6' || ageBand === '7-12' ? ageBand : toLegacyAgeBand(ageBand)
+  return legacy === '3-6' ? LETTERS.slice(0, 10) : LETTERS
 }

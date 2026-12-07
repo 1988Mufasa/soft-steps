@@ -10,7 +10,14 @@ import { useParentSessionGuard } from '../hooks/useParentSessionGuard'
 import { clearParentSession } from '../security/parentSession'
 import { useApp, unlockNewSession } from '../store/AppContext'
 import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
-import type { AgeBand, KidProfile } from '../types'
+import { AAC_LEVELS, applyAgeLevelToLibrary, ageBandLabel } from '../data/aacLevels'
+import { AGE_BAND_META } from '../data/ageBands'
+import {
+  loadAacProgress,
+  saveAacProgress,
+  setAacProgressLevel,
+} from '../data/aacProgress'
+import type { KidProfile } from '../types'
 import {
   DEFAULT_HOME,
   ROUTINE_HOUR_PRESETS,
@@ -288,7 +295,7 @@ export function ParentDashboard() {
       id,
       name: `Sibling ${settings.profiles.length + 1}`,
       emoji: PROFILE_EMOJIS[settings.profiles.length % PROFILE_EMOJIS.length],
-      ageBand: '3-6',
+      ageBand: '5-6',
       home: { ...DEFAULT_HOME, favorites: [...DEFAULT_HOME.favorites] },
       interestTheme: 'animals',
     }
@@ -568,22 +575,39 @@ export function ParentDashboard() {
         </article>
 
         <article className="dash-card">
-          <h2>Age band & difficulty</h2>
-          <div className="toggle-row">
-            {(['3-6', '7-12'] as AgeBand[]).map((band) => (
+          <h2>Age level (3–13)</h2>
+          <p className="fine-print">
+            Places the child on a Talk level: younger = fewer visible tiles (masking) + larger
+            symbols; older = more vocab + peer packs. Core slots never rearrange. Override anytime.
+          </p>
+          <div className="toggle-row wrap">
+            {AGE_BAND_META.map((band) => (
               <button
-                key={band}
+                key={band.id}
                 type="button"
-                className={`chip ${settings.ageBand === band ? 'is-active' : ''}`}
+                className={`chip ${settings.ageBand === band.id ? 'is-active' : ''}`}
                 onClick={() => {
-                  updateSettings({ ageBand: band })
-                  setSaved(`Age band set to ${band}.`)
+                  const library = applyAgeLevelToLibrary(settings.aacLibrary, band.id)
+                  updateSettings({ ageBand: band.id, aacLibrary: library })
+                  const prog = setAacProgressLevel(
+                    loadAacProgress(settings.activeProfileId, band.id),
+                    band.id,
+                  )
+                  saveAacProgress(prog)
+                  setSaved(
+                    `${ageBandLabel(band.id)} — ${AAC_LEVELS.find((l) => l.id === band.id)?.blurb ?? ''}`,
+                  )
                 }}
               >
-                Ages {band}
+                {band.label}
               </button>
             ))}
           </div>
+          <p className="fine-print">
+            Current: <strong>{ageBandLabel(settings.ageBand)}</strong> · voice{' '}
+            {settings.aacLibrary.prefs.voiceAgeBand} · peer packs{' '}
+            {settings.aacLibrary.prefs.peerPacksEnabled ? 'on' : 'off'}
+          </p>
         </article>
 
         <article className="dash-card">

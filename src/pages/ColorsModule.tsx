@@ -9,6 +9,7 @@ import { speakText } from '../audio/calmAudio'
 import { useLearningGame } from '../hooks/useLearningGame'
 import { useApp } from '../store/AppContext'
 import { choiceCount, pickChoices, shuffle } from '../utils/quiz'
+import { isYoungerAgeBand } from '../data/ageBands'
 
 export function ColorsModule() {
   const { settings, recordAnswer } = useApp()
@@ -74,7 +75,7 @@ export function ColorsModule() {
       feedbackTone={game.tone}
       feedbackMessage={
         game.message ||
-        (settings.ageBand === '3-6'
+        (isYoungerAgeBand(settings.ageBand)
           ? 'Match the swatch.'
           : `Find ${board.target.name.toLowerCase()}.`)
       }
@@ -93,7 +94,7 @@ export function ColorsModule() {
               style={{ background: board.target.hex }}
               aria-label={board.target.name}
             />
-            {settings.ageBand === '3-6' ? (
+            {isYoungerAgeBand(settings.ageBand) ? (
               <span className="target-word">{board.target.name}</span>
             ) : null}
             <button
@@ -125,7 +126,7 @@ export function ColorsModule() {
             aria-label={color.name}
           >
             <span className="color-swatch" style={{ background: color.hex }} />
-            {settings.ageBand === '7-12' ? <span>{color.name}</span> : null}
+            {!isYoungerAgeBand(settings.ageBand) ? <span>{color.name}</span> : null}
           </button>
         ))}
       </ChoiceGrid>

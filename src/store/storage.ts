@@ -11,6 +11,7 @@ import {
   ROUTINE_HOUR_PRESETS,
   SAMPLE_STORIES,
   emptyProgress,
+  normalizeAgeBand,
   type KidProfile,
   type ParentSettings,
   type ProgressState,
@@ -171,6 +172,7 @@ function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings):
   if (parsed.profiles?.length) {
     return parsed.profiles.map((p) => ({
       ...p,
+      ageBand: normalizeAgeBand(p.ageBand as string),
       home: {
         ...DEFAULT_HOME,
         ...p.home,
@@ -183,7 +185,7 @@ function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings):
       id: DEFAULT_PROFILE_ID,
       name: 'My kid',
       emoji: '🧒',
-      ageBand: parsed.ageBand ?? base.ageBand,
+      ageBand: normalizeAgeBand(parsed.ageBand ?? base.ageBand),
       home: {
         ...DEFAULT_HOME,
         ...parsed.home,
@@ -226,7 +228,7 @@ export function loadSettings(): ParentSettings {
         typeof parsed.pinIsDefault === 'boolean'
           ? parsed.pinIsDefault
           : !parsed.pinHash,
-      ageBand: active?.ageBand ?? base.ageBand,
+      ageBand: normalizeAgeBand(active?.ageBand ?? base.ageBand),
       interestTheme: active?.interestTheme ?? base.interestTheme,
       enabledModules: { ...base.enabledModules, ...parsed.enabledModules },
       enabledCareModules: { ...base.enabledCareModules, ...parsed.enabledCareModules },
