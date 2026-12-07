@@ -124,7 +124,7 @@ Keeps decluttered one-screen Talk; core slots never move.
 | **Reactions & sounds** | Optional strip: laugh / sigh / groan / gasp / silly (local Web Audio) | `media/aac-mvp-reactions.png` |
 | **Phonics bridge** | Optional sound-out letters then word while speaking singles | ⋯ Phonics |
 
-## AAC device upgrades (six)
+## AAC device upgrades (six) — PR #5
 
 Keeps decluttered one-screen Talk; core motor-planning slots **never rearrange**. Offline / no cloud accounts.
 
@@ -138,6 +138,25 @@ Keeps decluttered one-screen Talk; core motor-planning slots **never rearrange**
 | 6 | **Store packaging** | `npx cap sync` after build; `docs/STORE_PACKAGING.md` has TestFlight + Play Internal steps Daniel runs on a Mac (no Apple/Google credentials in cloud). |
 
 Also: partner ASR lang tracks board EN/ES; ES word-form tables for common core ids.
+
+## AAC next six — lock kit, voice, routines, replay, symbols, autosave
+
+Same invariants: AAC-only Talk, no-scroll landscape board, fixed 4×4 core, offline / no accounts, COPPA-safe local storage.
+
+| # | Feature | Behavior |
+|---|---------|----------|
+| 1 | **Home-screen / Guided Access kit** | Grown-ups kit: iOS Guided Access + Android screen pin steps + soft in-app kiosk. **Lock-to-Talk launch** opens board already locked; soft kiosk traps casual Back while locked (not MDM). |
+| 2 | **Rate & volume per profile** | Kid Speak rate/volume persist on each child profile; grown-up gated defaults in Grown-ups + Editor. Classroom boost still forces full room volume on Speak. |
+| 3 | **Topic folders by routine** | Topics → Morning / School / Meal / Bedtime fringe packs. Core slots never move. |
+| 4 | **Partner modeling log replay** | Last ~5 adult model sequences (local). ⋯ → Partner model replay for coaching. |
+| 5 | **Offline symbol search** | Topics / ⋯ → Find Mulberry by meaning/tags/text offline; add to Family fringe only. |
+| 6 | **Crash-safe autosave + storage warning** | Debounced board draft + crash-pending flag; restore prompt after abrupt close. Warns when voice clips / photos fill device storage. |
+
+### Cheap polish in this wave
+- Richer local reaction SFX (Web Audio)
+- Sample VSD photos (`/vsd/playground.svg`, `/vsd/snack.svg`)
+- Android `allowBackup=false` + data extraction rules (documented in `docs/SECURITY.md`)
+- Mulberry first-run precache of common AAC aliases into Cache API
 
 ### Hardware / browser limits (documented in UI)
 
@@ -169,8 +188,8 @@ Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/so
 
 ## Saved branch / PR
 
-- Branch: `cursor/aac-device-upgrades-62fd` (six AAC device upgrades)
-- PR: https://github.com/1988Mufasa/soft-steps/pull/5
+- Branch: `cursor/aac-next-six-da69` (next six AAC upgrades)
+- Prior merged: `cursor/aac-device-upgrades-62fd` · https://github.com/1988Mufasa/soft-steps/pull/5
 - Prior AAC MVP: `cursor/aac-first-home-5418` · https://github.com/1988Mufasa/soft-steps/pull/2
 - CI: no GitHub Actions workflows in this repo
 - Capacitor: `npm run mobile:ios` / `mobile:android` — Daniel signs on Mac (`docs/STORE_PACKAGING.md`)
@@ -178,9 +197,14 @@ Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/so
 ## Key paths
 
 - Talk board: `src/pages/care/TalkAac.tsx`
+- Lock kit: `src/components/GuidedAccessGuide.tsx`
+- Routine packs: `src/data/aacRoutinePacks.ts`
+- Partner replay: `src/data/aacPartnerModelLog.ts`, `src/components/AacPartnerModelReplay.tsx`
+- Symbol search: `src/components/AacSymbolSearchPanel.tsx`
+- Autosave / storage: `src/utils/aacBoardAutosave.ts`
+- Mulberry precache: `src/utils/mulberryPrecache.ts`
+- Profile voice: `src/data/aacProfileVoice.ts`
 - Voice bank / Find / History: `src/components/AacVoiceBankModal.tsx`, `AacFindStrip.tsx`, `AacMessageHistoryPanel.tsx`
-- Device package: `src/utils/aacDevicePackage.ts`
-- Message history: `src/data/aacMessageHistory.ts`
 - Grown-ups: `src/pages/ParentDashboard.tsx`
 - Store packaging: `docs/STORE_PACKAGING.md`
 - Routes: `src/App.tsx`

@@ -17,6 +17,11 @@ import {
   saveAacProgress,
   setAacProgressLevel,
 } from '../data/aacProgress'
+import {
+  clampSpeechRate,
+  clampSpeechVolume,
+  normalizeKidAacVoice,
+} from '../data/aacProfileVoice'
 import type { KidProfile } from '../types'
 import {
   DEFAULT_HOME,
@@ -286,9 +291,28 @@ export function ParentDashboard() {
       ageBand: settings.ageBand,
       home: settings.home,
       interestTheme: settings.interestTheme,
+      aacVoice: normalizeKidAacVoice(activeProfile.aacVoice, {
+        speechRate: settings.aacLibrary.prefs.speechRate,
+        speechVolume: settings.aacLibrary.prefs.speechVolume,
+      }),
     }
     upsertProfile(next)
     setSaved(`Saved profile “${next.name}”.`)
+  }
+
+  const patchActiveVoice = (patch: { speechRate?: number; speechVolume?: number }) => {
+    if (!activeProfile) return
+    const aacVoice = normalizeKidAacVoice({
+      ...normalizeKidAacVoice(activeProfile.aacVoice, {
+        speechRate: settings.aacLibrary.prefs.speechRate,
+        speechVolume: settings.aacLibrary.prefs.speechVolume,
+      }),
+      ...patch,
+    })
+    upsertProfile({ ...activeProfile, aacVoice })
+    setSaved(
+      `Speak rate ${aacVoice.speechRate.toFixed(2)} · volume ${Math.round(aacVoice.speechVolume * 100)}% for ${activeProfile.name}.`,
+    )
   }
 
   const addSibling = () => {
@@ -300,6 +324,10 @@ export function ParentDashboard() {
       ageBand: '5-6',
       home: { ...DEFAULT_HOME, favorites: [...DEFAULT_HOME.favorites] },
       interestTheme: 'animals',
+      aacVoice: normalizeKidAacVoice(undefined, {
+        speechRate: settings.aacLibrary.prefs.speechRate,
+        speechVolume: settings.aacLibrary.prefs.speechVolume,
+      }),
     }
     upsertProfile(profile)
     switchProfile(id)
@@ -406,6 +434,50 @@ export function ParentDashboard() {
                   </button>
                 ))}
               </div>
+              <p className="field-label" style={{ marginTop: '0.75rem' }}>
+                Speak rate &amp; volume (this child)
+              </p>
+              <p className="fine-print">
+                Persists on this profile. Grown-ups set defaults here — kids cannot change them.
+              </p>
+              {(() => {
+                const voice = normalizeKidAacVoice(activeProfile.aacVoice, {
+                  speechRate: settings.aacLibrary.prefs.speechRate,
+                  speechVolume: settings.aacLibrary.prefs.speechVolume,
+                })
+                return (
+                  <>
+                    <label className="field-label">
+                      Rate ({voice.speechRate.toFixed(2)})
+                      <input
+                        type="range"
+                        min={0.6}
+                        max={1.2}
+                        step={0.02}
+                        value={voice.speechRate}
+                        onChange={(e) =>
+                          patchActiveVoice({ speechRate: clampSpeechRate(Number(e.target.value)) })
+                        }
+                      />
+                    </label>
+                    <label className="field-label">
+                      Volume ({Math.round(voice.speechVolume * 100)}%)
+                      <input
+                        type="range"
+                        min={0.35}
+                        max={1}
+                        step={0.05}
+                        value={voice.speechVolume}
+                        onChange={(e) =>
+                          patchActiveVoice({
+                            speechVolume: clampSpeechVolume(Number(e.target.value)),
+                          })
+                        }
+                      />
+                    </label>
+                  </>
+                )
+              })()}
               <div className="confirm-row">
                 <button type="button" className="btn btn-secondary" onClick={saveActiveProfile}>
                   Save profile
@@ -1351,9 +1423,10 @@ export function ParentDashboard() {
         </article>
 
         <article className="dash-card security-card">
-          <h2>iPad Guided Access</h2>
+          <h2>Home-screen / Guided Access kit</h2>
           <p className="fine-print">
-            Device-level lock so Soft Steps stays full-screen. Complements the in-app padlock.
+            Lock Soft Steps to Talk: Home Screen install + iOS Guided Access / Android screen pin +
+            soft in-app kiosk. Soft Steps cannot replace MDM.
           </p>
           <p className="ga-status-row">
             Status:{' '}
@@ -1365,12 +1438,59 @@ export function ParentDashboard() {
               <span className="ga-badge is-unknown">
                 {gaStatus?.platform === 'ios'
                   ? 'Unavailable in this build — rebuild iOS app for live status'
-                  : 'Check on iPad (status available in Soft Steps iOS app)'}
+                  : 'Open kit for iPad / Android steps'}
               </span>
             )}
           </p>
+          <label className="check-line">
+            <input
+              type="checkbox"
+              checked={settings.aacLibrary.prefs.lockToTalkOnLaunch}
+              onChange={(e) => {
+                updateSettings({
+                  aacLibrary: {
+                    ...settings.aacLibrary,
+                    prefs: {
+                      ...settings.aacLibrary.prefs,
+                      lockToTalkOnLaunch: e.target.checked,
+                      boardLocked: e.target.checked ? true : settings.aacLibrary.prefs.boardLocked,
+                    },
+                  },
+                })
+                setSaved(
+                  e.target.checked
+                    ? 'Lock-to-Talk launch on — Talk opens locked.'
+                    : 'Lock-to-Talk launch off.',
+                )
+              }}
+            />
+            Lock to Talk on launch
+          </label>
+          <label className="check-line">
+            <input
+              type="checkbox"
+              checked={settings.aacLibrary.prefs.softKioskEnabled}
+              onChange={(e) => {
+                updateSettings({
+                  aacLibrary: {
+                    ...settings.aacLibrary,
+                    prefs: {
+                      ...settings.aacLibrary.prefs,
+                      softKioskEnabled: e.target.checked,
+                    },
+                  },
+                })
+                setSaved(
+                  e.target.checked
+                    ? 'Soft kiosk on — casual Back is trapped while locked.'
+                    : 'Soft kiosk off.',
+                )
+              }}
+            />
+            Soft kiosk (reduce accidental Back while locked)
+          </label>
           <button type="button" className="btn btn-primary" onClick={() => setShowGaGuide(true)}>
-            How to Lock iPad Screen
+            Open lock kit (iOS / Android / in-app)
           </button>
         </article>
 
@@ -1405,7 +1525,44 @@ export function ParentDashboard() {
         </article>
       </div>
 
-      {showGaGuide ? <GuidedAccessGuide onClose={() => setShowGaGuide(false)} /> : null}
+      {showGaGuide ? (
+        <GuidedAccessGuide
+          onClose={() => setShowGaGuide(false)}
+          lockToTalkOnLaunch={settings.aacLibrary.prefs.lockToTalkOnLaunch}
+          softKioskEnabled={settings.aacLibrary.prefs.softKioskEnabled}
+          onLockToTalkChange={(on) => {
+            updateSettings({
+              aacLibrary: {
+                ...settings.aacLibrary,
+                prefs: {
+                  ...settings.aacLibrary.prefs,
+                  lockToTalkOnLaunch: on,
+                  boardLocked: on ? true : settings.aacLibrary.prefs.boardLocked,
+                },
+              },
+            })
+          }}
+          onSoftKioskChange={(on) => {
+            updateSettings({
+              aacLibrary: {
+                ...settings.aacLibrary,
+                prefs: { ...settings.aacLibrary.prefs, softKioskEnabled: on },
+              },
+            })
+          }}
+          onEnableLockNow={() => {
+            updateSettings({
+              aacLibrary: {
+                ...settings.aacLibrary,
+                prefs: { ...settings.aacLibrary.prefs, boardLocked: true },
+              },
+            })
+            setShowGaGuide(false)
+            setSaved('Talk locked — unlock with the math gate.')
+            navigate('/')
+          }}
+        />
+      ) : null}
       {privacyGateModal}
 
       {saved ? (

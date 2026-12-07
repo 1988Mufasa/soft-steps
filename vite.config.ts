@@ -32,7 +32,7 @@ export default defineConfig({
     securityHeaders(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/*.png', 'icons/*.svg'],
+      includeAssets: ['favicon.svg', 'icons/*.png', 'icons/*.svg', 'vsd/*.svg'],
       manifest: {
         name: 'Soft Steps',
         short_name: 'Soft Steps',

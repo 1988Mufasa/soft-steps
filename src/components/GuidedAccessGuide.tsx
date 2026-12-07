@@ -1,9 +1,28 @@
+import { useState } from 'react'
+
 type Props = {
   onClose: () => void
+  /** Optional: enable lock-to-Talk launch from this kit */
+  lockToTalkOnLaunch?: boolean
+  onLockToTalkChange?: (on: boolean) => void
+  softKioskEnabled?: boolean
+  onSoftKioskChange?: (on: boolean) => void
+  onEnableLockNow?: () => void
 }
 
-/** Simple 4-step visual guide for enabling iPad Guided Access. */
-export function GuidedAccessGuide({ onClose }: Props) {
+type Tab = 'ios' | 'android' | 'soft'
+
+/** Grown-up kit: Home Screen install + Guided Access / screen pin + soft in-app kiosk. */
+export function GuidedAccessGuide({
+  onClose,
+  lockToTalkOnLaunch,
+  onLockToTalkChange,
+  softKioskEnabled,
+  onSoftKioskChange,
+  onEnableLockNow,
+}: Props) {
+  const [tab, setTab] = useState<Tab>('ios')
+
   return (
     <div className="adult-gate-backdrop" role="presentation" onClick={onClose}>
       <div
@@ -13,48 +32,174 @@ export function GuidedAccessGuide({ onClose }: Props) {
         aria-labelledby="ga-guide-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="ga-guide-title">How to lock the iPad screen</h2>
+        <h2 id="ga-guide-title">Lock Soft Steps to Talk</h2>
         <p className="fine-print">
-          Guided Access keeps Soft Steps full-screen so your child can’t leave Talk by accident.
+          Kids stay on the AAC board. Soft Steps cannot replace device Guided Access / screen pin
+          (no MDM), but these steps plus the in-app padlock cut accidental exits.
         </p>
-        <ol className="ga-steps">
-          <li>
-            <span className="ga-step-num" aria-hidden="true">
-              1
-            </span>
-            <div>
-              <strong>Open Settings</strong>
-              <p>Go to Accessibility → Guided Access and turn it On. Set a passcode.</p>
-            </div>
-          </li>
-          <li>
-            <span className="ga-step-num" aria-hidden="true">
-              2
-            </span>
-            <div>
-              <strong>Open Soft Steps → Talk</strong>
-              <p>Start on the AAC board, then optionally tap the padlock to hide Home and Edit.</p>
-            </div>
-          </li>
-          <li>
-            <span className="ga-step-num" aria-hidden="true">
-              3
-            </span>
-            <div>
-              <strong>Triple-click the power button</strong>
-              <p>Side (or Home) button three times → tap Start. Soft Steps stays locked on screen.</p>
-            </div>
-          </li>
-          <li>
-            <span className="ga-step-num" aria-hidden="true">
-              4
-            </span>
-            <div>
-              <strong>To exit Guided Access</strong>
-              <p>Triple-click again → enter your Guided Access passcode → End.</p>
-            </div>
-          </li>
-        </ol>
+
+        <div className="toggle-row wrap" role="tablist" aria-label="Platform tips">
+          {(
+            [
+              { id: 'ios' as const, label: 'iPad / iPhone' },
+              { id: 'android' as const, label: 'Android' },
+              { id: 'soft' as const, label: 'In-app' },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              className={`chip ${tab === t.id ? 'is-active' : ''}`}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'ios' ? (
+          <ol className="ga-steps">
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                1
+              </span>
+              <div>
+                <strong>Add to Home Screen (optional)</strong>
+                <p>Safari → Share → Add to Home Screen so Talk opens full-screen from an icon.</p>
+              </div>
+            </li>
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                2
+              </span>
+              <div>
+                <strong>Turn on Guided Access</strong>
+                <p>Settings → Accessibility → Guided Access → On. Set a passcode grown-ups remember.</p>
+              </div>
+            </li>
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                3
+              </span>
+              <div>
+                <strong>Open Soft Steps → Talk</strong>
+                <p>Start on the AAC board, then tap the padlock to hide Grown-ups exits.</p>
+              </div>
+            </li>
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                4
+              </span>
+              <div>
+                <strong>Triple-click Side (or Home) button</strong>
+                <p>Tap Start. Soft Steps stays locked on screen until you triple-click and enter the Guided Access passcode → End.</p>
+              </div>
+            </li>
+          </ol>
+        ) : null}
+
+        {tab === 'android' ? (
+          <ol className="ga-steps">
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                1
+              </span>
+              <div>
+                <strong>Install / Home Screen</strong>
+                <p>Chrome → Install app, or use the Play build so Talk launches from an icon (not a browser tab).</p>
+              </div>
+            </li>
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                2
+              </span>
+              <div>
+                <strong>Pin the screen</strong>
+                <p>
+                  Settings → Security (or Biometrics &amp; security) → App pinning / Screen pinning →
+                  On. Open Soft Steps → Recent apps → pin Soft Steps.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                3
+              </span>
+              <div>
+                <strong>Lock to Talk in-app</strong>
+                <p>Tap the padlock on Talk so Home / Edit stay hidden behind the math gate.</p>
+              </div>
+            </li>
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                4
+              </span>
+              <div>
+                <strong>To unpin</strong>
+                <p>Hold Back + Overview (or follow your device’s unpin gesture) and unlock with the device PIN.</p>
+              </div>
+            </li>
+          </ol>
+        ) : null}
+
+        {tab === 'soft' ? (
+          <div className="ga-soft-kiosk">
+            <ol className="ga-steps">
+              <li>
+                <span className="ga-step-num" aria-hidden="true">
+                  1
+                </span>
+                <div>
+                  <strong>Lock-to-Talk launch</strong>
+                  <p>
+                    When enabled, Soft Steps opens already locked on Talk (grown-ups unlock with the
+                    math check). Pair with Guided Access / pin for real device lock.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span className="ga-step-num" aria-hidden="true">
+                  2
+                </span>
+                <div>
+                  <strong>Soft kiosk hints</strong>
+                  <p>
+                    Soft Steps gently blocks casual Back / swipe-away while locked. This is not MDM —
+                    a determined exit still needs OS unlock.
+                  </p>
+                </div>
+              </li>
+            </ol>
+            {onLockToTalkChange ? (
+              <label className="check-line">
+                <input
+                  type="checkbox"
+                  checked={Boolean(lockToTalkOnLaunch)}
+                  onChange={(e) => onLockToTalkChange(e.target.checked)}
+                />
+                Lock to Talk whenever Soft Steps launches
+              </label>
+            ) : null}
+            {onSoftKioskChange ? (
+              <label className="check-line">
+                <input
+                  type="checkbox"
+                  checked={Boolean(softKioskEnabled)}
+                  onChange={(e) => onSoftKioskChange(e.target.checked)}
+                />
+                Soft kiosk — reduce accidental Back while locked
+              </label>
+            ) : null}
+            {onEnableLockNow ? (
+              <button type="button" className="btn btn-primary" onClick={onEnableLockNow}>
+                Lock Talk now
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
         <button type="button" className="btn btn-primary" onClick={onClose}>
           Got it
         </button>

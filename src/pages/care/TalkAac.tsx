@@ -100,6 +100,19 @@ import {
 } from '../../data/aacI18n'
 import { AAC_REACTIONS, playReaction } from '../../data/aacReactions'
 import { activeCoachingWordIds, AAC_COACHING_PROMPTS } from '../../data/aacCoaching'
+import {
+  appendPartnerModel,
+  clearPartnerModelLog,
+  loadPartnerModelLog,
+  type AacPartnerModelEntry,
+  type AacPartnerModelLogState,
+} from '../../data/aacPartnerModelLog'
+import { normalizeKidAacVoice } from '../../data/aacProfileVoice'
+import {
+  AAC_ROUTINE_PACKS,
+  routinePackById,
+  type AacRoutinePackId,
+} from '../../data/aacRoutinePacks'
 import { appendUsageEvent, type AacUsageEvent } from '../../data/aacUsage'
 import {
   PARTNER_ROUTINES,
@@ -110,9 +123,25 @@ import {
   type AacProsodyMood,
   type AacSpeechMapEntry,
 } from '../../data/aacTherapist'
+import type { MulberrySymbolMeta } from '../../data/mulberrySymbols'
+import { AacPartnerModelReplay } from '../../components/AacPartnerModelReplay'
+import { AacSymbolSearchPanel } from '../../components/AacSymbolSearchPanel'
 import { useAacTouch } from '../../hooks/useAacTouch'
 import { useApp } from '../../store/AppContext'
 import { isParentSessionValid, openParentSession } from '../../security/parentSession'
+import {
+  ackStorageWarn,
+  clearBoardDraft,
+  consumeCrashPending,
+  estimateStoragePressure,
+  formatBytes,
+  loadBoardDraft,
+  markCrashPending,
+  saveBoardDraft,
+  storageWarnAcked,
+  type StoragePressure,
+} from '../../utils/aacBoardAutosave'
+import { precacheMulberryFirstRun } from '../../utils/mulberryPrecache'
 import { AacSetup } from './AacSetup'
 
 /**
@@ -160,8 +189,23 @@ export function TalkAac() {
   const [aacProgress, setAacProgress] = useState<AacProgressState>(() =>
     loadAacProgress(settings.activeProfileId, settings.ageBand),
   )
+  const [routinePackId, setRoutinePackId] = useState<AacRoutinePackId | null>(null)
+  const [symbolSearchOpen, setSymbolSearchOpen] = useState(false)
+  const [partnerReplayOpen, setPartnerReplayOpen] = useState(false)
+  const [partnerLog, setPartnerLog] = useState<AacPartnerModelLogState>(() =>
+    loadPartnerModelLog(settings.activeProfileId),
+  )
+  const [storagePressure, setStoragePressure] = useState<StoragePressure | null>(null)
+  const [showStorageWarn, setShowStorageWarn] = useState(false)
+  const [draftOffer, setDraftOffer] = useState<ReturnType<typeof loadBoardDraft>>(null)
   const missBurst = useRef<{ at: number; n: number }>({ at: 0, n: 0 })
   const maskPaintRef = useRef(false)
+  const partnerBufferRef = useRef<{ labels: string[]; buttonIds: string[] }>({
+    labels: [],
+    buttonIds: [],
+  })
+  const partnerFlushTimer = useRef<number | null>(null)
+  const autosaveTimer = useRef<number | null>(null)
   const sessionRef = useRef<{
     id: string
     startedAt: number
@@ -201,10 +245,128 @@ export function TalkAac() {
   const ttsLang = boardLang === 'es' ? 'es-ES' : 'en-US'
   const ageVoice = () => pickVoiceForBand(prefs.voiceAgeBand, boardLang)?.voiceURI
 
+  const kidVoice = useMemo(
+    () =>
+      normalizeKidAacVoice(activeProfile?.aacVoice, {
+        speechRate: prefs.speechRate,
+        speechVolume: prefs.speechVolume,
+      }),
+    [activeProfile?.aacVoice, prefs.speechRate, prefs.speechVolume],
+  )
+
+  /** Speak path uses per-profile rate/volume; motor prefs stay on effectivePrefs. */
+  const speakPrefs: AacPrefs = useMemo(
+    () => ({
+      ...effectivePrefs,
+      speechRate: kidVoice.speechRate,
+      speechVolume: kidVoice.speechVolume,
+    }),
+    [effectivePrefs, kidVoice.speechRate, kidVoice.speechVolume],
+  )
+
+  const flushPartnerBuffer = () => {
+    const buf = partnerBufferRef.current
+    if (!buf.labels.length) return
+    const next = appendPartnerModel(
+      settings.activeProfileId,
+      buf.labels,
+      buf.buttonIds,
+    )
+    partnerBufferRef.current = { labels: [], buttonIds: [] }
+    setPartnerLog(next)
+  }
+
+  const queuePartnerModelTap = (label: string, buttonId: string) => {
+    if (!prefs.modelMode && !prefs.partnerModelEnabled) return
+    partnerBufferRef.current = {
+      labels: [...partnerBufferRef.current.labels, label].slice(-16),
+      buttonIds: [...partnerBufferRef.current.buttonIds, buttonId].slice(-16),
+    }
+    if (partnerFlushTimer.current != null) window.clearTimeout(partnerFlushTimer.current)
+    partnerFlushTimer.current = window.setTimeout(() => {
+      flushPartnerBuffer()
+      partnerFlushTimer.current = null
+    }, 2800)
+  }
+
   // Keep local AAC progress + message history in sync with active child profile
   useEffect(() => {
     setMsgHistory(loadMessageHistory(settings.activeProfileId))
+    setPartnerLog(loadPartnerModelLog(settings.activeProfileId))
   }, [settings.activeProfileId])
+
+  // Lock-to-Talk launch + crash draft recovery + Mulberry precache + storage check
+  useEffect(() => {
+    if (prefs.lockToTalkOnLaunch && !prefs.boardLocked) {
+      updateSettings({
+        aacLibrary: {
+          ...library,
+          prefs: { ...prefs, boardLocked: true },
+        },
+      })
+    }
+    if (consumeCrashPending()) {
+      const draft = loadBoardDraft()
+      if (
+        draft &&
+        draft.profileId === settings.activeProfileId &&
+        Date.now() - draft.savedAt < 1000 * 60 * 60 * 12
+      ) {
+        setDraftOffer(draft)
+      }
+    }
+    void precacheMulberryFirstRun()
+    void estimateStoragePressure(library).then((p) => {
+      setStoragePressure(p)
+      if (p.warning && !storageWarnAcked()) setShowStorageWarn(true)
+    })
+    // one-shot on mount / profile change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.activeProfileId])
+
+  // Crash-safe debounced board autosave
+  useEffect(() => {
+    if (autosaveTimer.current != null) window.clearTimeout(autosaveTimer.current)
+    autosaveTimer.current = window.setTimeout(() => {
+      saveBoardDraft(settings.activeProfileId, library)
+      void estimateStoragePressure(library).then((p) => {
+        setStoragePressure(p)
+        if (p.warning && !storageWarnAcked()) setShowStorageWarn(true)
+      })
+    }, 900)
+    const onHide = () => {
+      saveBoardDraft(settings.activeProfileId, library)
+      markCrashPending()
+    }
+    window.addEventListener('pagehide', onHide)
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') onHide()
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      if (autosaveTimer.current != null) window.clearTimeout(autosaveTimer.current)
+      window.removeEventListener('pagehide', onHide)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [library, settings.activeProfileId])
+
+  // Soft kiosk — trap casual Back while locked (not MDM)
+  useEffect(() => {
+    if (!locked || !prefs.softKioskEnabled) return
+    const push = () => {
+      try {
+        window.history.pushState({ softKiosk: 1 }, '', window.location.href)
+      } catch {
+        /* ignore */
+      }
+    }
+    push()
+    const onPop = () => {
+      push()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [locked, prefs.softKioskEnabled])
 
   useEffect(() => {
     const next = loadAacProgress(settings.activeProfileId, settings.ageBand)
@@ -218,6 +380,7 @@ export function TalkAac() {
       spoke: 0,
     }
     return () => {
+      flushPartnerBuffer()
       const s = sessionRef.current
       if (!s) return
       const ended = endAacSession(loadAacProgress(settings.activeProfileId, settings.ageBand), {
@@ -230,24 +393,26 @@ export function TalkAac() {
       saveAacProgress(ended)
       sessionRef.current = null
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- flush uses latest buffer
   }, [settings.activeProfileId, settings.ageBand])
 
   const ttsOpts = (opts?: { babble?: boolean; full?: boolean }) => {
-    const bandProsody = prosodyForVoiceBand(prefs.voiceAgeBand)
-    const pitch = Math.max(prefs.speechPitch, bandProsody.pitch * 0.92)
-    const rate = Math.min(prefs.speechRate, bandProsody.rate * 1.05)
-    const mood = prosodyOverrides(prefs.prosodyMood ?? 'neutral', pitch, rate)
-    const babble = Boolean(opts?.babble ?? prefs.babbleMode) && !opts?.full
+    const bandProsody = prosodyForVoiceBand(speakPrefs.voiceAgeBand)
+    const pitch = Math.max(speakPrefs.speechPitch, bandProsody.pitch * 0.92)
+    const rate = Math.min(speakPrefs.speechRate, bandProsody.rate * 1.05)
+    const mood = prosodyOverrides(speakPrefs.prosodyMood ?? 'neutral', pitch, rate)
+    const babble = Boolean(opts?.babble ?? speakPrefs.babbleMode) && !opts?.full
+    const vol = speakPrefs.speechVolume ?? 1
     return {
       pitch: mood.pitch,
       rate: mood.rate,
-      forceFullVolume: Boolean(opts?.full) || prefs.classroomVolumeBoost,
+      forceFullVolume: Boolean(opts?.full) || speakPrefs.classroomVolumeBoost,
       volume:
-        opts?.full || prefs.classroomVolumeBoost
+        opts?.full || speakPrefs.classroomVolumeBoost
           ? 1
           : babble
-            ? Math.min(0.35, mood.volume)
-            : mood.volume,
+            ? Math.min(0.35, Math.min(mood.volume, vol))
+            : Math.min(mood.volume, vol),
       lang: ttsLang,
       voiceURI: ageVoice(),
     }
@@ -559,6 +724,8 @@ export function TalkAac() {
         sessionRef.current.taps += 1
         sessionRef.current.unique.add(btn.id)
       }
+    } else {
+      queuePartnerModelTap(spoken, btn.id)
     }
     if (prefs.partnerModelEnabled && partnerPath.length) {
       const path = partnerPath
@@ -570,15 +737,15 @@ export function TalkAac() {
     const voiceBtn: AacButton =
       banked && !btn.audioDataUrl ? { ...btn, audioDataUrl: banked } : btn
     if (prefs.speakOnTap || prefs.audioLabels || prefs.modelMode) {
-      const babble = prefs.babbleMode && !prefs.modelMode
+      const babble = speakPrefs.babbleMode && !prefs.modelMode
       // Phonics / explicit form override → TTS. Banked clips always win over OS TTS when present.
-      const usePhonics = prefs.phonicsEnabled && !babble && !speakOverride
+      const usePhonics = speakPrefs.phonicsEnabled && !babble && !speakOverride
       const hasBanked = Boolean(voiceBtn.audioDataUrl)
       const forceTts = Boolean(speakOverride) || usePhonics || (boardLang === 'es' && !hasBanked)
       if (forceTts) {
         speakBoard(spoken, { babble, phonics: usePhonics })
       } else {
-        speakAacButton(voiceBtn, settings.sensory.soundOn, prefs, {
+        speakAacButton(voiceBtn, settings.sensory.soundOn, speakPrefs, {
           babble,
           text: spoken,
           lang: ttsLang,
@@ -673,7 +840,7 @@ export function TalkAac() {
     setAttentionPulse(true)
     if (attentionTimer.current != null) window.clearTimeout(attentionTimer.current)
     attentionTimer.current = window.setTimeout(() => setAttentionPulse(false), 1200)
-    speakAttention(prefs.attentionPhrase, settings.sensory.soundOn, prefs)
+    speakAttention(prefs.attentionPhrase, settings.sensory.soundOn, speakPrefs)
   }
 
   const pickBodyItem = (item: BodyCheckItem) => {
@@ -787,7 +954,7 @@ export function TalkAac() {
       .map((b) => resolveAacLabel(b, boardLang).speak)
       .join(' ')
     // Prefer banked clips per chip when present; Speak stays full room volume
-    speakAacSentencePreferBank(message, settings.sensory.soundOn, prefs, library.voiceBank, {
+    speakAacSentencePreferBank(message, settings.sensory.soundOn, speakPrefs, library.voiceBank, {
       forceFullVolume: true,
       volume: 1,
       lang: ttsLang,
@@ -1125,7 +1292,7 @@ export function TalkAac() {
                   role="menuitem"
                   onClick={() => {
                     setMenuOpen(false)
-                    speakAboutMe(prefs.aboutMeText, settings.sensory.soundOn, prefs)
+                    speakAboutMe(prefs.aboutMeText, settings.sensory.soundOn, speakPrefs)
                   }}
                 >
                   <span aria-hidden="true">ℹ️</span> About me
@@ -1193,6 +1360,27 @@ export function TalkAac() {
               >
                 <span aria-hidden="true">🤝</span>{' '}
                 {prefs.partnerModelEnabled ? 'Exit Partner Mode' : 'Partner Mode…'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  flushPartnerBuffer()
+                  setPartnerReplayOpen(true)
+                }}
+              >
+                <span aria-hidden="true">▶️</span> Partner model replay
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setSymbolSearchOpen(true)
+                }}
+              >
+                <span aria-hidden="true">🔎</span> Offline symbol search
               </button>
               <button
                 type="button"
@@ -1862,7 +2050,10 @@ export function TalkAac() {
           <button
             type="button"
             className="aac-clear-btn"
-            onClick={() => setMessage([])}
+            onClick={() => {
+              flushPartnerBuffer()
+              setMessage([])
+            }}
             disabled={!message.length || prefs.modelMode}
             aria-label="Clear all words"
           >
@@ -2077,6 +2268,51 @@ export function TalkAac() {
                 ))}
               </div>
             </div>
+          ) : routinePackId ? (
+            <div className="aac-page-scroll" role="region" aria-label="Routine topic pack">
+              <button type="button" className="btn btn-ghost" onClick={() => setRoutinePackId(null)}>
+                ← Topics
+              </button>
+              {(() => {
+                const pack = routinePackById(routinePackId)
+                if (!pack) return null
+                return (
+                  <>
+                    <p className="aac-section-label">
+                      {pack.emoji} {pack.title} — {pack.blurb}
+                    </p>
+                    <p className="fine-print">Core 4×4 slots stay fixed. Tap a word to speak / add.</p>
+                    <div className="aac-page-grid" role="list">
+                      {pack.words.map((w) => {
+                        const loc = resolveAacLabel(
+                          { id: w.id, label: w.label, speak: w.speak },
+                          boardLang,
+                        )
+                        return (
+                          <PageTile
+                            key={w.id}
+                            label={loc.label}
+                            emoji={w.emoji}
+                            tone="folder"
+                            theme={prefs.sensoryTheme}
+                            onClick={() =>
+                              activateSuggestion({
+                                id: w.buttonId || w.id,
+                                label: loc.label,
+                                speak: loc.speak,
+                                emoji: w.emoji,
+                                buttonId: w.buttonId,
+                                mulberryFile: w.mulberryFile,
+                              })
+                            }
+                          />
+                        )
+                      })}
+                    </div>
+                  </>
+                )
+              })()}
+            </div>
           ) : peerPackId ? (
             <div className="aac-page-scroll" role="region" aria-label="Peer social pack">
               <button type="button" className="btn btn-ghost" onClick={() => setPeerPackId(null)}>
@@ -2184,7 +2420,7 @@ export function TalkAac() {
                   emoji="ℹ️"
                   tone="social"
                   theme={prefs.sensoryTheme}
-                  onClick={() => speakAboutMe(prefs.aboutMeText, settings.sensory.soundOn, prefs)}
+                  onClick={() => speakAboutMe(prefs.aboutMeText, settings.sensory.soundOn, speakPrefs)}
                 />
               ) : null}
               {prefs.attentionEnabled ? (
@@ -2203,6 +2439,25 @@ export function TalkAac() {
                 badge
                 theme={prefs.sensoryTheme}
                 onClick={() => setVsdOpen(true)}
+              />
+              {AAC_ROUTINE_PACKS.map((pack) => (
+                <PageTile
+                  key={pack.id}
+                  label={pack.title}
+                  emoji={pack.emoji}
+                  tone="folder"
+                  badge
+                  theme={prefs.sensoryTheme}
+                  onClick={() => setRoutinePackId(pack.id)}
+                />
+              ))}
+              <PageTile
+                label="Find symbol"
+                emoji="🔎"
+                tone="folder"
+                badge
+                theme={prefs.sensoryTheme}
+                onClick={() => setSymbolSearchOpen(true)}
               />
               {prefs.peerPacksEnabled
                 ? PEER_SOCIAL_PACKS.map((pack) => (
@@ -2649,6 +2904,133 @@ export function TalkAac() {
           childName={activeProfile?.name}
           onClose={() => setProgressOpen(false)}
         />
+      ) : null}
+
+      {partnerReplayOpen ? (
+        <AacPartnerModelReplay
+          entries={partnerLog.entries}
+          onReplay={(entry: AacPartnerModelEntry) => {
+            const play = (i: number) => {
+              if (i >= entry.labels.length) return
+              const label = entry.labels[i]
+              const id = entry.buttonIds[i]
+              if (id) {
+                const btn = library.buttons.find((b) => b.id === id)
+                if (btn) flashGlow(btn.id, label)
+              }
+              speakCalm(label, settings.sensory.soundOn, ttsOpts({ full: true }))
+              window.setTimeout(() => play(i + 1), Math.min(1400, 380 + label.length * 40))
+            }
+            play(0)
+          }}
+          onClear={() => setPartnerLog(clearPartnerModelLog(settings.activeProfileId))}
+          onClose={() => setPartnerReplayOpen(false)}
+        />
+      ) : null}
+
+      {symbolSearchOpen ? (
+        <AacSymbolSearchPanel
+          onAddFringe={(symbol: MulberrySymbolMeta) => {
+            const id = `mulberry-${symbol.file.replace(/\.svg$/i, '').replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}`
+            if (library.buttons.some((b) => b.id === id || b.mulberryFile === symbol.file)) {
+              const existing = library.buttons.find(
+                (b) => b.id === id || b.mulberryFile === symbol.file,
+              )
+              if (existing) activate(existing)
+              return
+            }
+            const btn: AacButton = {
+              id,
+              label: symbol.label,
+              speak: symbol.label,
+              emoji: '🖼️',
+              categoryId: 'family',
+              partOfSpeech: 'noun',
+              order: Date.now() % 10_000,
+              source: 'custom',
+              mulberryFile: symbol.file,
+              boardContext: 'both',
+            }
+            updateSettings({
+              aacLibrary: { ...library, buttons: [...library.buttons, btn] },
+            })
+          }}
+          onClose={() => setSymbolSearchOpen(false)}
+        />
+      ) : null}
+
+      {draftOffer ? (
+        <div className="aac-overlay-scrim" role="presentation">
+          <div className="dash-card aac-storage-banner" role="dialog" aria-modal="true">
+            <h2>Recover board draft?</h2>
+            <p className="fine-print">
+              Soft Steps found an autosave from{' '}
+              {new Date(draftOffer.savedAt).toLocaleString()}. Restore if Talk closed unexpectedly.
+              Core slots stay in their motor-planning positions.
+            </p>
+            <div className="toggle-row wrap">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  updateSettings({ aacLibrary: draftOffer.library })
+                  clearBoardDraft()
+                  setDraftOffer(null)
+                }}
+              >
+                Restore draft
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  clearBoardDraft()
+                  setDraftOffer(null)
+                }}
+              >
+                Discard
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {showStorageWarn && storagePressure?.warning ? (
+        <div className="aac-overlay-scrim" role="presentation">
+          <div className="dash-card aac-storage-banner" role="alertdialog" aria-modal="true">
+            <h2>Storage getting full</h2>
+            <p className="fine-print">{storagePressure.detail}</p>
+            <p className="fine-print">
+              Used ~{formatBytes(storagePressure.usedBytes)}
+              {storagePressure.quotaBytes
+                ? ` of ~${formatBytes(storagePressure.quotaBytes)}`
+                : ''}
+              . Voice clips and photos stay on this device.
+            </p>
+            <div className="toggle-row wrap">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setShowStorageWarn(false)
+                  setVoiceBankOpen(true)
+                }}
+              >
+                Open Voice banking
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  ackStorageWarn()
+                  setShowStorageWarn(false)
+                }}
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </section>
   )

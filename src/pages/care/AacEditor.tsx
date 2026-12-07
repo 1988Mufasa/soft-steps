@@ -913,7 +913,7 @@ export function AacEditor() {
             />
           </label>
           <label className="field-label">
-            Speed ({library.prefs.speechRate.toFixed(2)})
+            Default speed ({library.prefs.speechRate.toFixed(2)})
             <input
               type="range"
               min={0.6}
@@ -922,6 +922,37 @@ export function AacEditor() {
               value={library.prefs.speechRate}
               onChange={(e) => updatePrefs({ speechRate: Number(e.target.value) })}
             />
+          </label>
+          <label className="field-label">
+            Default volume ({Math.round((library.prefs.speechVolume ?? 1) * 100)}%)
+            <input
+              type="range"
+              min={0.35}
+              max={1}
+              step={0.05}
+              value={library.prefs.speechVolume ?? 1}
+              onChange={(e) => updatePrefs({ speechVolume: Number(e.target.value) })}
+            />
+          </label>
+          <p className="fine-print">
+            Board defaults seed new profiles. Per-child rate/volume live under Grown-ups → Kid
+            profiles and override Speak on Talk.
+          </p>
+          <label className="check-line">
+            <input
+              type="checkbox"
+              checked={library.prefs.lockToTalkOnLaunch}
+              onChange={(e) => updatePrefs({ lockToTalkOnLaunch: e.target.checked })}
+            />
+            Lock to Talk on launch
+          </label>
+          <label className="check-line">
+            <input
+              type="checkbox"
+              checked={library.prefs.softKioskEnabled}
+              onChange={(e) => updatePrefs({ softKioskEnabled: e.target.checked })}
+            />
+            Soft kiosk (trap casual Back while locked)
           </label>
         </article>
 

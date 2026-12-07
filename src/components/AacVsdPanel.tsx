@@ -226,11 +226,15 @@ export function AacVsdPanel({
             </div>
           ) : null}
           <div
-            className={`aac-vsd-scene is-${scene.kind}${editMode ? ' is-editing' : ''}`}
+            className={`aac-vsd-scene is-${scene.kind}${editMode ? ' is-editing' : ''}${
+              scene.sampleSrc && !scene.photoDataUrl ? ' has-sample' : ''
+            }`}
             style={
               scene.photoDataUrl
                 ? { backgroundImage: `url(${scene.photoDataUrl})` }
-                : undefined
+                : scene.sampleSrc
+                  ? { backgroundImage: `url(${scene.sampleSrc})` }
+                  : undefined
             }
             onClick={editMode ? placeHotspot : undefined}
             role={editMode ? 'button' : undefined}
