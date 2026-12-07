@@ -76,9 +76,7 @@ export function AacBoardLock({ locked, prefs, onLock, onUnlock }: Props) {
       onLock()
       return
     }
-    if (prefs.unlockRequireCorners && !prefs.unlockRequireChallenge === false) {
-      // Always allow padlock hold first; corners may follow
-    }
+    // Padlock hold first; optional dual-corner + challenge follow via finishHoldPath.
     doneRef.current = false
     startRef.current = Date.now()
     setHolding(true)

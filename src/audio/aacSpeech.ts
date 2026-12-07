@@ -1,6 +1,7 @@
-import { softBubblePop, speakText } from './calmAudio'
+import { softBubblePop, speakText, type SpeakOverrides } from './calmAudio'
 import type { AacButton, AacPrefs } from '../data/aacPresets'
 import { prosodyOverrides } from '../data/aacTherapist'
+import { pickVoiceForBand } from './voices'
 
 let activeClip: HTMLAudioElement | null = null
 let boostCtx: AudioContext | null = null
@@ -16,22 +17,49 @@ function stopClip() {
   activeClip = null
 }
 
-function aacSpeakOpts(prefs: AacPrefs) {
+export type SpeakAacOpts = SpeakOverrides & {
+  /** Soft exploratory volume (Babble) — Speak path should pass full:true instead */
+  babble?: boolean
+  /** Force TTS even when a custom clip exists (phonics / bilingual label swap) */
+  forceTts?: boolean
+  /** Spoken text override (localized label) */
+  text?: string
+}
+
+function aacSpeakOpts(prefs: AacPrefs, extra?: SpeakAacOpts): SpeakOverrides {
   const mood = prosodyOverrides(
     prefs.prosodyMood ?? 'neutral',
     prefs.speechPitch,
     prefs.speechRate,
   )
+  const langPrefix = prefs.boardLang === 'es' ? 'es' : 'en'
+  const lang = extra?.lang ?? (langPrefix === 'es' ? 'es-ES' : 'en-US')
+  const voiceURI =
+    extra?.voiceURI ?? pickVoiceForBand(prefs.voiceAgeBand, langPrefix)?.voiceURI
+  const babble = Boolean(extra?.babble) && !extra?.forceFullVolume && !prefs.classroomVolumeBoost
   return {
-    pitch: mood.pitch,
-    rate: mood.rate,
-    forceFullVolume: prefs.classroomVolumeBoost,
-    volume: prefs.classroomVolumeBoost ? 1 : mood.volume,
+    pitch: extra?.pitch ?? mood.pitch,
+    rate: extra?.rate ?? mood.rate,
+    forceFullVolume: extra?.forceFullVolume ?? prefs.classroomVolumeBoost,
+    volume:
+      extra?.volume ??
+      (prefs.classroomVolumeBoost || extra?.forceFullVolume
+        ? 1
+        : babble
+          ? Math.min(0.35, mood.volume)
+          : mood.volume),
+    lang,
+    voiceURI,
   }
 }
 
 /** Play a custom clip; classroom boost routes through a GainNode > 1. */
-function playClip(dataUrl: string, prefs: AacPrefs, fallbackText: string) {
+function playClip(
+  dataUrl: string,
+  prefs: AacPrefs,
+  fallbackText: string,
+  opts?: SpeakAacOpts,
+) {
   stopClip()
   try {
     window.speechSynthesis?.cancel()
@@ -41,6 +69,8 @@ function playClip(dataUrl: string, prefs: AacPrefs, fallbackText: string) {
 
   const audio = new Audio(dataUrl)
   activeClip = audio
+  const babble = Boolean(opts?.babble) && !prefs.classroomVolumeBoost && !opts?.forceFullVolume
+  const elementVol = babble ? 0.35 : 1
 
   if (prefs.classroomVolumeBoost) {
     try {
@@ -53,7 +83,7 @@ function playClip(dataUrl: string, prefs: AacPrefs, fallbackText: string) {
       src.connect(gain)
       gain.connect(boostCtx.destination)
       void audio.play().catch(() => {
-        speakText(fallbackText, true, aacSpeakOpts(prefs))
+        speakText(fallbackText, true, aacSpeakOpts(prefs, opts))
       })
       return
     } catch {
@@ -61,24 +91,29 @@ function playClip(dataUrl: string, prefs: AacPrefs, fallbackText: string) {
     }
   }
 
-  audio.volume = prefs.classroomVolumeBoost ? 1 : 1
+  audio.volume = elementVol
   void audio.play().catch(() => {
-    speakText(fallbackText, true, aacSpeakOpts(prefs))
+    speakText(fallbackText, true, aacSpeakOpts(prefs, opts))
   })
 }
 
-/** Prefer custom recorded voice; else on-device TTS with AAC pitch/rate. */
-export function speakAacButton(btn: AacButton, soundOn: boolean, prefs: AacPrefs) {
+/** Prefer custom recorded voice; else on-device TTS with AAC pitch/rate + age-band voice. */
+export function speakAacButton(
+  btn: AacButton,
+  soundOn: boolean,
+  prefs: AacPrefs,
+  opts?: SpeakAacOpts,
+) {
   if (!soundOn) return
   if (prefs.tapSounds) softBubblePop(true)
 
-  const text = (btn.speak || btn.label).trim()
-  if (btn.audioDataUrl) {
-    playClip(btn.audioDataUrl, prefs, text)
+  const text = (opts?.text || btn.speak || btn.label).trim()
+  if (btn.audioDataUrl && !opts?.forceTts) {
+    playClip(btn.audioDataUrl, prefs, text, opts)
     return
   }
 
-  speakText(text, true, aacSpeakOpts(prefs))
+  speakText(text, true, aacSpeakOpts(prefs, opts))
 }
 
 export function speakAacSentence(buttons: AacButton[], soundOn: boolean, prefs: AacPrefs) {

@@ -145,6 +145,10 @@ Keeps decluttered one-screen Talk; core slots never move.
 - Cloud ML personalization of dysarthric speech
 - Server-side IEP delivery / insurance portals
 
+## Audit (PR #2)
+
+Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/soft-steps-audit.md`](./soft-steps-audit.md) (store copy under Project docs).
+
 ## Saved branch / PR
 
 - Branch: `cursor/aac-first-home-5418`

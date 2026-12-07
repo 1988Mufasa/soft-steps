@@ -436,10 +436,20 @@ export function TalkAac() {
     const voiceBtn: AacButton =
       banked && !btn.audioDataUrl ? { ...btn, audioDataUrl: banked } : btn
     if (prefs.speakOnTap || prefs.audioLabels || prefs.modelMode) {
-      if (speakOverride || prefs.babbleMode || prefs.phonicsEnabled || boardLang === 'es') {
-        speakBoard(spoken, { babble: prefs.babbleMode && !prefs.modelMode })
+      const babble = prefs.babbleMode && !prefs.modelMode
+      // Phonics / explicit form override / ES label swap → TTS path (localized).
+      // Otherwise keep custom voice-bank clips; age-band + babble volume apply either way.
+      const forceTts =
+        Boolean(speakOverride) || prefs.phonicsEnabled || boardLang === 'es'
+      if (forceTts) {
+        speakBoard(spoken, { babble, phonics: prefs.phonicsEnabled && !speakOverride })
       } else {
-        speakAacButton(voiceBtn, settings.sensory.soundOn, prefs)
+        speakAacButton(voiceBtn, settings.sensory.soundOn, prefs, {
+          babble,
+          text: spoken,
+          lang: ttsLang,
+          voiceURI: ageVoice(),
+        })
       }
     }
     if (prefs.modelMode) {
@@ -1718,6 +1728,7 @@ export function TalkAac() {
                     }
                     cooldownCalm={cooldownTileId === btn.id}
                     badge={linked}
+                    onAbandon={noteMiss}
                     onActivate={() => activateTile(btn)}
                     onLongPress={() => openForms(btn)}
                     absolute
@@ -1773,6 +1784,7 @@ export function TalkAac() {
                     scanHighlight={false}
                     partnerHighlight={false}
                     cooldownCalm={cooldownTileId === btn.id}
+                    onAbandon={noteMiss}
                     onActivate={() => activate(btn)}
                   />
                 ))}
@@ -1961,6 +1973,7 @@ export function TalkAac() {
                     scanHighlight={false}
                     partnerHighlight={false}
                     cooldownCalm={cooldownTileId === btn.id}
+                    onAbandon={noteMiss}
                     onActivate={() => activate(btn)}
                     onLongPress={() => openForms(btn)}
                   />
@@ -1982,7 +1995,8 @@ export function TalkAac() {
                   scanHighlight={scanHighlightId === btn.id}
                   partnerHighlight={false}
                   cooldownCalm={cooldownTileId === btn.id}
-                  onActivate={() => activateTile(btn, true)}
+                  onAbandon={noteMiss}
+                    onActivate={() => activateTile(btn, true)}
                   onLongPress={() => openForms(btn)}
                 />
               ))}
@@ -2382,6 +2396,7 @@ function AacWordButton({
   theme,
   onActivate,
   onLongPress,
+  onAbandon,
   absolute,
   glowing,
   scanHighlight,
@@ -2399,6 +2414,8 @@ function AacWordButton({
   theme: AacSensoryTheme
   onActivate: () => void
   onLongPress?: () => void
+  /** Short/abandoned taps feed Fatigue Assist */
+  onAbandon?: () => void
   absolute?: boolean
   glowing?: boolean
   scanHighlight?: boolean
@@ -2422,6 +2439,7 @@ function AacWordButton({
     onActivate,
     onLongPress: canForms ? onLongPress : undefined,
     dwellMs: prefs.dwellMs,
+    onAbandon,
   })
   const fitz = fitzgeraldTileStyle(btn.partOfSpeech, theme)
   const isPhoto = visual.kind === 'photo'

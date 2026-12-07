@@ -225,12 +225,13 @@ export const DEFAULT_ONLINE_ACTIVITIES: Record<OnlineActivityId, boolean> = {
   'sync-demo': false,
 }
 
+/** AAC-only product: legacy care modules stay off (Talk covers regulate / First–Then). */
 export const DEFAULT_CARE_MODULES: Record<CareModuleId, boolean> = {
-  calm: true,
-  checkin: true,
-  feelings: true,
-  schedule: true,
-  stories: true,
+  calm: false,
+  checkin: false,
+  feelings: false,
+  schedule: false,
+  stories: false,
   talk: true,
   friends: false,
   interest: false,
