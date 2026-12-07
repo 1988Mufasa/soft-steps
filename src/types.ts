@@ -1,6 +1,8 @@
 import { createDefaultAacLibrary, type AacLibrary } from './data/aacPresets'
+import type { AgeBand } from './data/ageBands'
 
-export type AgeBand = '3-6' | '7-12'
+export type { AgeBand } from './data/ageBands'
+export { normalizeAgeBand, toLegacyAgeBand, isYoungerAgeBand, KID_AGE_BANDS, AGE_BAND_META } from './data/ageBands'
 
 export type ModuleId = 'abc' | 'shapes' | 'colors' | 'numbers' | 'signs' | 'foods'
 
@@ -334,7 +336,7 @@ export const DEFAULT_PROFILES: KidProfile[] = [
     id: DEFAULT_PROFILE_ID,
     name: 'My kid',
     emoji: '🧒',
-    ageBand: '3-6',
+    ageBand: '5-6',
     home: { ...DEFAULT_HOME, favorites: [...DEFAULT_HOME.favorites] },
     interestTheme: 'dinosaurs',
   },
@@ -358,7 +360,7 @@ export const DEFAULT_SETTINGS: ParentSettings = {
   pinHash: '',
   pinSalt: '',
   pinIsDefault: true,
-  ageBand: '3-6',
+  ageBand: '5-6',
   enabledModules: {
     abc: false,
     shapes: false,

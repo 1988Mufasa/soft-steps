@@ -1,7 +1,7 @@
 import { softBubblePop, speakText, type SpeakOverrides } from './calmAudio'
 import type { AacButton, AacPrefs } from '../data/aacPresets'
 import { prosodyOverrides } from '../data/aacTherapist'
-import { pickVoiceForBand } from './voices'
+import { pickVoiceForBand, prosodyForVoiceBand } from './voices'
 
 let activeClip: HTMLAudioElement | null = null
 let boostCtx: AudioContext | null = null
@@ -27,10 +27,14 @@ export type SpeakAacOpts = SpeakOverrides & {
 }
 
 function aacSpeakOpts(prefs: AacPrefs, extra?: SpeakAacOpts): SpeakOverrides {
+  const bandProsody = prosodyForVoiceBand(prefs.voiceAgeBand)
+  // Blend grown-up pitch/rate prefs with warm kid-band defaults (never drop below band warmth for young/child)
+  const basePitch = Math.max(prefs.speechPitch, bandProsody.pitch * 0.92)
+  const baseRate = Math.min(prefs.speechRate, bandProsody.rate * 1.05)
   const mood = prosodyOverrides(
     prefs.prosodyMood ?? 'neutral',
-    prefs.speechPitch,
-    prefs.speechRate,
+    basePitch,
+    baseRate,
   )
   const langPrefix = prefs.boardLang === 'es' ? 'es' : 'en'
   const lang = extra?.lang ?? (langPrefix === 'es' ? 'es-ES' : 'en-US')

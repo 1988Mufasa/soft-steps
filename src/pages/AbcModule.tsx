@@ -9,6 +9,7 @@ import { speakText } from '../audio/calmAudio'
 import { useLearningGame } from '../hooks/useLearningGame'
 import { useApp } from '../store/AppContext'
 import { choiceCount, pickChoices, shuffle } from '../utils/quiz'
+import { isYoungerAgeBand } from '../data/ageBands'
 
 export function AbcModule() {
   const { settings, recordAnswer } = useApp()
@@ -77,7 +78,7 @@ export function AbcModule() {
       feedbackTone={game.tone}
       feedbackMessage={
         game.message ||
-        (settings.ageBand === '3-6'
+        (isYoungerAgeBand(settings.ageBand)
           ? 'Look at the big letter, then tap the same one.'
           : 'Match the letter to the word.')
       }
@@ -92,7 +93,7 @@ export function AbcModule() {
           />
           <div className="target-card letter-target" aria-label={`Letter ${board.target.letter}`}>
             <span className="big-letter">{board.target.letter}</span>
-            {settings.ageBand === '7-12' ? (
+            {!isYoungerAgeBand(settings.ageBand) ? (
               <span className="target-word">{board.target.word}</span>
             ) : null}
             <button
@@ -100,7 +101,7 @@ export function AbcModule() {
               className="btn btn-secondary"
               onClick={() =>
                 speakText(
-                  settings.ageBand === '7-12'
+                  !isYoungerAgeBand(settings.ageBand)
                     ? `${board.target.letter} for ${board.target.word}`
                     : board.target.letter,
                   settings.sensory.soundOn,

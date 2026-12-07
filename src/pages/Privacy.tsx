@@ -21,9 +21,9 @@ export function Privacy() {
       <article className="privacy-block">
         <h2>Who Soft Steps is for</h2>
         <p>
-          Soft Steps is a calm learning and care app for children (roughly ages 3–12) and the
-          grown-ups who support them. Practice games, routines, AAC Talk, check-ins, and social
-          stories run on the device — no child account required.
+          Soft Steps is an AAC communication device for children (ages 3–13) and the grown-ups who
+          support them. Talk board, profiles, and progress run on the device — no child account
+          required.
         </p>
       </article>
 
@@ -31,8 +31,8 @@ export function Privacy() {
         <h2>What we store on the device</h2>
         <ul>
           <li>Parent PIN (salted hash only — never plain digits)</li>
-          <li>Kid profiles, age band, favorites, and practice progress</li>
-          <li>Routines, AAC phrases, custom photos, and social stories you add</li>
+          <li>Kid profiles, age level (3–13), favorites</li>
+          <li>AAC phrases, custom photos, local word/phrase mastery &amp; streaks</li>
           <li>Optional check-in history and sensory / accessibility prefs</li>
         </ul>
         <p>

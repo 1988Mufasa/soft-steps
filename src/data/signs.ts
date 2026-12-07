@@ -1,3 +1,6 @@
+import type { AgeBand } from '../types'
+import { toLegacyAgeBand } from './ageBands'
+
 export type SignPose =
   | 'wave'
   | 'chin-out'
@@ -333,6 +336,7 @@ export const SIGNS: SignItem[] = [
   },
 ]
 
-export function signPool(ageBand: '3-6' | '7-12') {
-  return SIGNS.filter((s) => s.ages.includes(ageBand))
+export function signPool(ageBand: AgeBand | '3-6' | '7-12') {
+  const legacy = ageBand === '3-6' || ageBand === '7-12' ? ageBand : toLegacyAgeBand(ageBand)
+  return SIGNS.filter((s) => s.ages.includes(legacy))
 }

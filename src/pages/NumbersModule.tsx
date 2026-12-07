@@ -9,6 +9,7 @@ import { speakText } from '../audio/calmAudio'
 import { useLearningGame } from '../hooks/useLearningGame'
 import { useApp } from '../store/AppContext'
 import { choiceCount, pickChoices, shuffle } from '../utils/quiz'
+import { isYoungerAgeBand } from '../data/ageBands'
 
 export function NumbersModule() {
   const { settings, recordAnswer } = useApp()
@@ -76,7 +77,7 @@ export function NumbersModule() {
       feedbackTone={game.tone}
       feedbackMessage={
         game.message ||
-        (settings.ageBand === '3-6'
+        (isYoungerAgeBand(settings.ageBand)
           ? 'Count the dots, then tap the number.'
           : 'What number do you see?')
       }
@@ -90,7 +91,7 @@ export function NumbersModule() {
             level={game.level}
           />
           <div className="target-card number-target" aria-label={`${board.target} dots`}>
-            {settings.ageBand === '3-6' || board.target <= 10 ? (
+            {isYoungerAgeBand(settings.ageBand) || board.target <= 10 ? (
               <div className="dot-grid">
                 {dots.map((d) => (
                   <span key={d} className="dot" />

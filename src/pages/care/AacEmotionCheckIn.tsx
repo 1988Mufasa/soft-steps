@@ -10,6 +10,7 @@ import {
   saveCheckIn,
   type SavedCheckIn,
 } from '../../data/checkIn'
+import { toLegacyAgeBand } from '../../data/ageBands'
 import { useApp } from '../../store/AppContext'
 
 type Step = 'body' | 'feeling' | 'need' | 'done'
@@ -32,10 +33,10 @@ export function AacEmotionCheckIn() {
   const [message, setMessage] = useState<string[]>([])
   const [saved, setSaved] = useState<SavedCheckIn | null>(null)
 
-  const feelings = useMemo(
-    () => CHECKIN_FEELINGS.filter((f) => f.ages.includes(settings.ageBand)),
-    [settings.ageBand],
-  )
+  const feelings = useMemo(() => {
+    const legacy = toLegacyAgeBand(settings.ageBand)
+    return CHECKIN_FEELINGS.filter((f) => f.ages.includes(legacy))
+  }, [settings.ageBand])
 
   const body = CHECKIN_BODY.find((b) => b.id === bodyId) ?? CHECKIN_BODY[0]
   const feeling = feelings.find((f) => f.id === feelingId) ?? feelings[0] ?? CHECKIN_FEELINGS[0]

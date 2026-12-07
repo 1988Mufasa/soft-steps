@@ -9,6 +9,7 @@ import { speakText } from '../audio/calmAudio'
 import { FOOD_KIND_META, foodPool, type FoodItem, type FoodKind } from '../data/foods'
 import { useApp } from '../store/AppContext'
 import { choiceCount, pickChoices, shuffle } from '../utils/quiz'
+import { isYoungerAgeBand } from '../data/ageBands'
 
 type Hub = 'hub' | FoodKind
 type Mode = 'menu' | 'learn' | 'match' | 'pick-food' | 'memory' | 'challenge' | 'win'
@@ -87,7 +88,7 @@ export function FoodsModule() {
       setMatchRound(makeMatchRound(source))
     }
     if (next === 'memory') {
-      const picks = shuffle(source).slice(0, settings.ageBand === '3-6' ? 3 : 4)
+      const picks = shuffle(source).slice(0, isYoungerAgeBand(settings.ageBand) ? 3 : 4)
       setMemoryCards(
         shuffle(
           picks.flatMap((food) => [
@@ -485,7 +486,7 @@ export function FoodsModule() {
               <span className="food-emoji-md" aria-hidden="true">
                 {item.emoji}
               </span>
-              {settings.ageBand === '3-6' ? <span className="fine-print">{item.name}</span> : null}
+              {isYoungerAgeBand(settings.ageBand) ? <span className="fine-print">{item.name}</span> : null}
             </button>
           ))}
         </div>

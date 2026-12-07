@@ -1,4 +1,5 @@
 import type { AgeBand } from '../types'
+import { toLegacyAgeBand } from './ageBands'
 
 export type MixItem = {
   id: string
@@ -206,11 +207,12 @@ export async function fetchOnlinePack(ageBand: AgeBand, signal?: AbortSignal): P
     signal?.addEventListener('abort', onAbort, { once: true })
   })
 
-  const mix = ageBand === '3-6' ? MIX_YOUNG : MIX_OLDER
+  const legacy = toLegacyAgeBand(ageBand)
+  const mix = legacy === '3-6' ? MIX_YOUNG : MIX_OLDER
   return {
     mixQuiz: mix,
     gentleRounds: mix.filter((_, i) => i % 2 === 0).concat(mix.filter((_, i) => i % 2 === 1)),
-    matchSequences: ageBand === '3-6' ? MATCH_YOUNG : MATCH_OLDER,
+    matchSequences: legacy === '3-6' ? MATCH_YOUNG : MATCH_OLDER,
     fetchedAt: new Date().toISOString(),
     source: 'on-device',
   }

@@ -9,6 +9,7 @@ import { speakText } from '../audio/calmAudio'
 import { useLearningGame } from '../hooks/useLearningGame'
 import { useApp } from '../store/AppContext'
 import { choiceCount, pickChoices, shuffle } from '../utils/quiz'
+import { isYoungerAgeBand } from '../data/ageBands'
 
 function ShapeSvg({ shape, fill = '#3661B0' }: { shape: ShapeItem; fill?: string }) {
   return (
@@ -82,7 +83,7 @@ export function ShapesModule() {
       feedbackTone={game.tone}
       feedbackMessage={
         game.message ||
-        (settings.ageBand === '3-6'
+        (isYoungerAgeBand(settings.ageBand)
           ? 'Find the same shape.'
           : `Which one is the ${board.target.name}?`)
       }
@@ -95,7 +96,7 @@ export function ShapesModule() {
             stars={game.stars}
             level={game.level}
           />
-          {settings.ageBand === '3-6' ? (
+          {isYoungerAgeBand(settings.ageBand) ? (
             <div className="target-card shape-target">
               <ShapeSvg shape={board.target} fill="#3661B0" />
               <span className="target-word">{board.target.name}</span>

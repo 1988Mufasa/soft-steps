@@ -5,6 +5,7 @@ import { playCorrect, playGentleNudge, playTap } from '../../audio/feedback'
 import { useOnlinePack } from '../../hooks/useOnlinePack'
 import { useApp } from '../../store/AppContext'
 import { shuffle } from '../../utils/quiz'
+import { isYoungerAgeBand } from '../../data/ageBands'
 
 export function MultiMatch() {
   const { settings } = useApp()
@@ -16,7 +17,7 @@ export function MultiMatch() {
   const [locked, setLocked] = useState(false)
   const [completed, setCompleted] = useState(0)
 
-  const choiceCount = settings.ageBand === '3-6' ? 2 : 4
+  const choiceCount = isYoungerAgeBand(settings.ageBand) ? 2 : 4
   const sequences = state.status === 'ready' ? state.pack.matchSequences : []
   const sequence = sequences.length ? sequences[seqIndex % sequences.length] : null
   const step = sequence ? sequence.steps[stepIndex] : null
