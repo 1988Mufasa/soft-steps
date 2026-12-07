@@ -125,3 +125,41 @@ export function createParentalChallenge(
 ): ParentalChallenge {
   return Math.random() < 0.5 ? makeWordsChallenge(difficulty) : makeMathChallenge(difficulty)
 }
+
+/**
+ * Simple add/subtract only — grown-ups unlock path (no spelled numbers, no multiply).
+ * Fresh problem each call; keep operands out of surrounding UI copy.
+ */
+export function createSimpleMathChallenge(
+  difficulty: ParentalChallengeDifficulty = 'easy',
+): ParentalChallenge {
+  const subtract = Math.random() < 0.45
+  if (difficulty === 'easy') {
+    if (subtract) {
+      const a = randInt(5, 12)
+      const b = randInt(1, 4)
+      return { kind: 'math', prompt: `${a} − ${b} = ?`, answer: String(a - b) }
+    }
+    const a = randInt(2, 9)
+    const b = randInt(2, 9)
+    return { kind: 'math', prompt: `${a} + ${b} = ?`, answer: String(a + b) }
+  }
+  if (difficulty === 'hard') {
+    if (subtract) {
+      const a = randInt(20, 48)
+      const b = randInt(7, 19)
+      return { kind: 'math', prompt: `${a} − ${b} = ?`, answer: String(a - b) }
+    }
+    const a = randInt(12, 35)
+    const b = randInt(8, 27)
+    return { kind: 'math', prompt: `${a} + ${b} = ?`, answer: String(a + b) }
+  }
+  if (subtract) {
+    const a = randInt(10, 24)
+    const b = randInt(3, 9)
+    return { kind: 'math', prompt: `${a} − ${b} = ?`, answer: String(a - b) }
+  }
+  const a = randInt(6, 18)
+  const b = randInt(4, 14)
+  return { kind: 'math', prompt: `${a} + ${b} = ?`, answer: String(a + b) }
+}

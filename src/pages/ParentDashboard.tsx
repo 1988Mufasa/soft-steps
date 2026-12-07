@@ -907,8 +907,8 @@ export function ParentDashboard() {
           <h2>Adult Communication Lock</h2>
           <p className="fine-print">
             When locked, Talk hides Edit and grown-up chrome so only communication tiles and the
-            sentence strip stay interactive. Unlock requires a 4-second padlock hold, then PIN or
-            spelled numbers.
+            sentence strip stay interactive. Unlock requires a quick grown-up math check
+            (add or subtract).
           </p>
           <label className="check-line">
             <input

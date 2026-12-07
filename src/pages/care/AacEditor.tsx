@@ -1006,9 +1006,9 @@ export function AacEditor() {
         <article className="dash-card aac-guided-access">
           <h2>Keep Talk open (Guided Access / App Pinning)</h2>
           <p>
-            On Talk, tap the corner <strong>padlock</strong> to hide Home and Edit (hold ~4 seconds
-            to unlock). For stronger device-level locking, use Guided Access / App Pinning so your
-            child can’t leave Soft Steps entirely.
+            On Talk, tap the corner <strong>padlock</strong> to hide Home and Edit (tap again and
+            solve a quick math check to unlock). For stronger device-level locking, use Guided
+            Access / App Pinning so your child can’t leave Soft Steps entirely.
           </p>
           <h3>iPhone / iPad — Guided Access</h3>
           <ol>

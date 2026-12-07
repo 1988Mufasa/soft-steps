@@ -42,7 +42,7 @@ Explorer internals: `internal/aac-talk-board-audit.md`, `internal/aac-admin-shar
 | Medium | Reaction SFX quality | Still Web Audio stubs — fine offline |
 | Medium | Partner mic / ASR | Often online; lang should track board (partial) |
 | Medium | VSD sample art | Emoji/gradient samples; custom photos are real |
-| Low | Dual-corner unlock | Needs multi-touch hardware |
+| Low | Math unlock difficulty | Tune easy/medium/hard if bright kids bypass |
 | Low | Android `allowBackup` | Still true — document / harden later |
 | Low | Word-forms ES tables | Forms popover still EN morphology |
 | Low | Mulberry first-run warm | Runtime cache; not fully precached (intentional) |
