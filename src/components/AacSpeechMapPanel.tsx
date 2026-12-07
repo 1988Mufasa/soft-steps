@@ -4,12 +4,15 @@ import {
   uidTherapist,
   type AacSpeechMapEntry,
 } from '../data/aacTherapist'
+import type { AacBoardLang } from '../data/aacI18n'
 
 type Props = {
   map: AacSpeechMapEntry[]
   onChange: (next: AacSpeechMapEntry[]) => void
   onMatched: (entry: AacSpeechMapEntry) => void
   onClose: () => void
+  /** ASR language tracks Talk board EN/ES */
+  boardLang?: AacBoardLang
 }
 
 type Recog = {
@@ -36,7 +39,13 @@ function getRecog(): Recog | null {
  * Hybrid voice → AAC: local Web Speech Recognition when available.
  * Grown-ups teach approximation → clear phrase maps (on-device only).
  */
-export function AacSpeechMapPanel({ map, onChange, onMatched, onClose }: Props) {
+export function AacSpeechMapPanel({
+  map,
+  onChange,
+  onMatched,
+  onClose,
+  boardLang = 'en',
+}: Props) {
   const [supported, setSupported] = useState(true)
   const [listening, setListening] = useState(false)
   const [lastHeard, setLastHeard] = useState('')
@@ -66,7 +75,7 @@ export function AacSpeechMapPanel({ map, onChange, onMatched, onClose }: Props) 
       return
     }
     recogRef.current = recog
-    recog.lang = 'en-US'
+    recog.lang = boardLang === 'es' ? 'es-ES' : 'en-US'
     recog.continuous = false
     recog.interimResults = false
     recog.onresult = (ev) => {

@@ -124,6 +124,21 @@ Keeps decluttered one-screen Talk; core slots never move.
 | **Reactions & sounds** | Optional strip: laugh / sigh / groan / gasp / silly (local Web Audio) | `media/aac-mvp-reactions.png` |
 | **Phonics bridge** | Optional sound-out letters then word while speaking singles | ⋯ Phonics |
 
+## AAC device upgrades (six)
+
+Keeps decluttered one-screen Talk; core motor-planning slots **never rearrange**. Offline / no cloud accounts.
+
+| # | Feature | Behavior |
+|---|---------|----------|
+| 1 | **Voice banking** | Grown-ups record short local clips for core (+ optional fringe). Speak/tap prefers banked clip over OS TTS when present. Manage/delete in Editor / Full Admin → Voice banking. |
+| 2 | **Find / recent strip** | Search icon opens a thin strip on Core. Search or recent-word chips add to the sentence strip without leaving Core or moving slots. Hidden when closed. |
+| 3 | **Message history** | Last spoken utterances keyed by child profile (`localStorage`). ⋯ → Message history: re-speak, clear, pause logging. No upload. |
+| 4 | **Scanning / switch** | Linear or row→column auto-scan; Pause; Space/Enter/Select. Access panel documents the single-switch path. Touch-exit / dwell / edge pads unchanged. |
+| 5 | **Backup restore UX** | One-tap **board + progress** JSON (Admin Team sync + Grown-ups). Clinic↔home friendly; accepts legacy board-only JSON too. Encrypted full-app backup still available. |
+| 6 | **Store packaging** | `npx cap sync` after build; `docs/STORE_PACKAGING.md` has TestFlight + Play Internal steps Daniel runs on a Mac (no Apple/Google credentials in cloud). |
+
+Also: partner ASR lang tracks board EN/ES; ES word-form tables for common core ids.
+
 ### Hardware / browser limits (documented in UI)
 
 - **No eye-gaze** hardware or fake calibration.
@@ -154,13 +169,17 @@ Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/so
 
 ## Saved branch / PR
 
-- Branch: `cursor/aac-first-home-5418`
-- PR: https://github.com/1988Mufasa/soft-steps/pull/2
+- Branch: `cursor/aac-device-upgrades-62fd` (six AAC device upgrades)
+- Prior AAC MVP: `cursor/aac-first-home-5418` · https://github.com/1988Mufasa/soft-steps/pull/2
 - CI: no GitHub Actions workflows in this repo
 - Capacitor: `npm run mobile:ios` / `mobile:android` — Daniel signs on Mac (`docs/STORE_PACKAGING.md`)
 
 ## Key paths
 
-- Talk board: `/agent/soft-steps/src/pages/care/TalkAac.tsx`
-- Routes: `/agent/soft-steps/src/App.tsx`
-- Grown-ups: `/agent/soft-steps/src/pages/ParentDashboard.tsx`
+- Talk board: `src/pages/care/TalkAac.tsx`
+- Voice bank / Find / History: `src/components/AacVoiceBankModal.tsx`, `AacFindStrip.tsx`, `AacMessageHistoryPanel.tsx`
+- Device package: `src/utils/aacDevicePackage.ts`
+- Message history: `src/data/aacMessageHistory.ts`
+- Grown-ups: `src/pages/ParentDashboard.tsx`
+- Store packaging: `docs/STORE_PACKAGING.md`
+- Routes: `src/App.tsx`

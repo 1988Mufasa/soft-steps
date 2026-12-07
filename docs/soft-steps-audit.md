@@ -40,11 +40,11 @@ Explorer internals: `internal/aac-talk-board-audit.md`, `internal/aac-admin-shar
 | Priority | Item | Notes |
 |----------|------|-------|
 | Medium | Reaction SFX quality | Still Web Audio stubs — fine offline |
-| Medium | Partner mic / ASR | Often online; lang should track board (partial) |
+| Medium | Partner mic / ASR | Often online; **lang now tracks board EN/ES** (Context + Speech map) |
 | Medium | VSD sample art | Emoji/gradient samples; custom photos are real |
 | Low | Math unlock difficulty | Tune easy/medium/hard if bright kids bypass |
 | Low | Android `allowBackup` | Still true — document / harden later |
-| Low | Word-forms ES tables | Forms popover still EN morphology |
+| Low | Word-forms ES tables | **ES morphology tables added** for common core ids |
 | Low | Mulberry first-run warm | Runtime cache; not fully precached (intentional) |
 | Doc | OS voice / phonics letter-name limits | Unchanged — Soft Steps cannot ship aging voices |
 

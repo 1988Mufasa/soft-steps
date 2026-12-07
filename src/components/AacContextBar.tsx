@@ -12,6 +12,7 @@ import {
   uidTherapist,
 } from '../data/aacTherapist'
 import type { AacSensoryTheme } from '../data/aacPresets'
+import type { AacBoardLang } from '../data/aacI18n'
 import {
   geolocationAvailable,
   getDevicePosition,
@@ -25,6 +26,8 @@ type Props = {
   placeManualLock: boolean
   partnerUtterance: string
   theme: AacSensoryTheme
+  /** Partner mic ASR language tracks the Talk board EN/ES toggle */
+  boardLang?: AacBoardLang
   gpsEnabled: boolean
   favoritePlaces: AacFavoritePlace[]
   fringeWords: FringeWordRef[]
@@ -65,6 +68,7 @@ export function AacContextBar({
   placeManualLock,
   partnerUtterance,
   theme,
+  boardLang = 'en',
   gpsEnabled,
   favoritePlaces,
   fringeWords,
@@ -173,7 +177,7 @@ export function AacContextBar({
       return
     }
     recogRef.current = recog
-    recog.lang = 'en-US'
+    recog.lang = boardLang === 'es' ? 'es-ES' : 'en-US'
     recog.continuous = false
     recog.interimResults = false
     recog.onresult = (ev) => {

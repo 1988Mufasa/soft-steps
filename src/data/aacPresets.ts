@@ -205,6 +205,8 @@ export type AacPrefs = {
   /** 1-switch row/column scanning for motor access */
   scanningEnabled: boolean
   scanningSpeedMs: 800 | 1200 | 1800
+  /** Linear auto-scan vs row→column two-step (still one switch) */
+  scanningMode: 'linear' | 'rowcol'
   /** Caregiver battery + offline status chip */
   showDeviceStatus: boolean
   /** Context bar with place/time fringe suggestions (never moves core slots) */
@@ -530,6 +532,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   dwellMs: 0,
   scanningEnabled: false,
   scanningSpeedMs: 1200,
+  scanningMode: 'linear',
   showDeviceStatus: false,
   contextBarEnabled: false,
   activePlaceId: null,
@@ -943,6 +946,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (![0, 500, 800, 1200].includes(merged.dwellMs)) merged.dwellMs = 0
   if (typeof merged.scanningEnabled !== 'boolean') merged.scanningEnabled = false
   if (![800, 1200, 1800].includes(merged.scanningSpeedMs)) merged.scanningSpeedMs = 1200
+  if (merged.scanningMode !== 'rowcol') merged.scanningMode = 'linear'
   if (typeof merged.showDeviceStatus !== 'boolean') merged.showDeviceStatus = false
   if (typeof merged.contextBarEnabled !== 'boolean') merged.contextBarEnabled = false
   if (merged.activePlaceId != null) {

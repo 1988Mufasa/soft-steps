@@ -5154,6 +5154,118 @@ html[data-soft-audio='true'] .game-celebration-title {
   background: rgba(255, 193, 7, 0.18);
   border-bottom: 2px solid rgba(255, 160, 0, 0.45);
 }
+.aac-scan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.aac-find-strip {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem 0.45rem;
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid rgba(40, 60, 80, 0.12);
+  max-height: min(22vh, 160px);
+  overflow: auto;
+}
+.aac-find-strip.is-collapsed {
+  max-height: none;
+  overflow: hidden;
+  padding: 0.15rem 0.55rem;
+  background: transparent;
+  border-bottom: none;
+}
+.aac-find-toggle {
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.7;
+  cursor: pointer;
+  padding: 0.15rem 0.25rem;
+}
+.aac-find-strip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.aac-find-input {
+  flex: 1;
+  min-width: 0;
+  border: 2px solid rgba(40, 60, 80, 0.18);
+  border-radius: 0.65rem;
+  padding: 0.35rem 0.65rem;
+  font: inherit;
+  font-size: 0.95rem;
+}
+.aac-find-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+.aac-find-chip {
+  font-size: 0.85rem;
+}
+.aac-comm.theme-sensory-dark .aac-find-strip {
+  background: rgba(28, 32, 38, 0.92);
+  border-bottom-color: rgba(238, 241, 244, 0.15);
+}
+.aac-comm.theme-sensory-dark .aac-find-input {
+  background: #1c2026;
+  color: #eef1f4;
+  border-color: rgba(238, 241, 244, 0.25);
+}
+
+.aac-message-history {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(245, 246, 248, 0.98);
+  padding: 1rem;
+  overflow: auto;
+}
+.aac-message-history-list {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.aac-message-history-list li {
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  border: 1px solid rgba(40, 60, 80, 0.12);
+}
+.aac-message-history-list time {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+.aac-message-history-list p {
+  margin: 0.35rem 0;
+  font-weight: 700;
+}
+.aac-comm.theme-sensory-dark .aac-message-history {
+  background: rgba(28, 32, 38, 0.98);
+  color: #eef1f4;
+}
+.aac-comm.theme-sensory-dark .aac-message-history-list li {
+  background: #2a3038;
+  border-color: rgba(238, 241, 244, 0.2);
+}
+.aac-voice-bank-words {
+  max-height: 40vh;
+  overflow: auto;
+}
 
 .aac-comm-card.is-scan-highlight {
   outline: 4px solid #ff9800;
@@ -6710,11 +6822,16 @@ html[data-soft-audio='true'] .game-celebration-title {
 .aac-main .aac-context-bar,
 .aac-main .aac-phrases-bar,
 .aac-main .aac-quick-talk,
-.aac-main .aac-scan-bar {
+.aac-main .aac-scan-bar,
+.aac-main .aac-find-strip {
   flex: 0 0 auto;
   max-height: min(28vh, 220px);
   overflow: auto;
   margin: 0;
+}
+.aac-main .aac-find-strip.is-collapsed {
+  max-height: none;
+  overflow: hidden;
 }
 
 .aac-main .aac-context-bar.is-collapsed {
