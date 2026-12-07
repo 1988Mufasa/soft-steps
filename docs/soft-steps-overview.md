@@ -170,6 +170,7 @@ Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/so
 ## Saved branch / PR
 
 - Branch: `cursor/aac-device-upgrades-62fd` (six AAC device upgrades)
+- PR: https://github.com/1988Mufasa/soft-steps/pull/5
 - Prior AAC MVP: `cursor/aac-first-home-5418` · https://github.com/1988Mufasa/soft-steps/pull/2
 - CI: no GitHub Actions workflows in this repo
 - Capacitor: `npm run mobile:ios` / `mobile:android` — Daniel signs on Mac (`docs/STORE_PACKAGING.md`)
