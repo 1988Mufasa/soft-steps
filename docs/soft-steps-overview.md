@@ -210,7 +210,7 @@ Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/so
 ## Saved branch / PR
 
 - Branch: `cursor/parent-slp-feature-wave-c5b3`
-- PR: (open against `main`)
+- PR: https://github.com/1988Mufasa/soft-steps/pull/7
 - Prior merged: `cursor/aac-next-six-da69` · https://github.com/1988Mufasa/soft-steps/pull/6
 - Prior: `cursor/aac-device-upgrades-62fd` · https://github.com/1988Mufasa/soft-steps/pull/5
 - Prior AAC MVP: `cursor/aac-first-home-5418` · https://github.com/1988Mufasa/soft-steps/pull/2
