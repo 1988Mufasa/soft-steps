@@ -126,6 +126,69 @@ export function speakAacSentence(buttons: AacButton[], soundOn: boolean, prefs: 
   speakText(text, true, aacSpeakOpts(prefs))
 }
 
+/**
+ * Speak a sentence preferring banked / custom clips per chip when present.
+ * Plays clips sequentially; falls back to one TTS utterance if none are banked.
+ */
+export function speakAacSentencePreferBank(
+  buttons: AacButton[],
+  soundOn: boolean,
+  prefs: AacPrefs,
+  voiceBank: Record<string, string>,
+  opts?: SpeakAacOpts & { resolveText?: (btn: AacButton) => string },
+) {
+  if (!soundOn || !buttons.length) return
+  const resolve = opts?.resolveText ?? ((b: AacButton) => (b.speak || b.label).trim())
+  const withClips = buttons.map((b) => {
+    const text = resolve(b)
+    const clip = b.audioDataUrl || voiceBank[b.id] || null
+    return { text, clip }
+  })
+  const anyClip = withClips.some((x) => x.clip)
+  if (!anyClip) {
+    speakText(withClips.map((x) => x.text).join(' '), true, {
+      ...aacSpeakOpts(prefs, opts),
+      forceFullVolume: true,
+      volume: 1,
+    })
+    return
+  }
+
+  stopClip()
+  try {
+    window.speechSynthesis?.cancel()
+  } catch {
+    /* ignore */
+  }
+
+  const playAt = (i: number) => {
+    if (i >= withClips.length) return
+    const item = withClips[i]
+    if (item.clip) {
+      const audio = new Audio(item.clip)
+      activeClip = audio
+      audio.volume = 1
+      audio.onended = () => playAt(i + 1)
+      void audio.play().catch(() => {
+        speakText(item.text, true, {
+          ...aacSpeakOpts(prefs, opts),
+          forceFullVolume: true,
+          volume: 1,
+        })
+        window.setTimeout(() => playAt(i + 1), Math.min(1200, 280 + item.text.length * 40))
+      })
+      return
+    }
+    speakText(item.text, true, {
+      ...aacSpeakOpts(prefs, opts),
+      forceFullVolume: true,
+      volume: 1,
+    })
+    window.setTimeout(() => playAt(i + 1), Math.min(1400, 320 + item.text.length * 45))
+  }
+  playAt(0)
+}
+
 export function speakAboutMe(text: string, soundOn: boolean, prefs: AacPrefs) {
   speakText(text.trim(), soundOn, {
     ...aacSpeakOpts(prefs),

@@ -3,6 +3,7 @@
 ## App identity
 - **Name:** Soft Steps  
 - **Short:** Soft Steps  
+- **Bundle / application id:** `com.softsteps.aac`  
 - **Category:** Education / Kids  
 - **Age:** 3–12 (grown-up gated controls)
 
@@ -19,7 +20,7 @@
 ## Permissions checklist (real device)
 1. Install via **Add to Home Screen** (or TestFlight / internal APK)  
 2. Open from the home icon (not Safari tab)  
-3. Tap install banner **Check camera & mic** or add a story photo  
+3. Tap install banner **Check camera & mic** or add a story photo / voice-bank clip  
 4. Confirm OS prompts; Soft Steps does not upload media to Soft Steps servers  
 
 ## Store listing blurbs (draft)
@@ -27,48 +28,69 @@
 
 **Description (short):** Soft Steps is an AAC communication device for autistic and non-verbal kids ages 3–12. Fixed-position Talk board, Mulberry symbols, First–Then, feelings check-in, and calm supports — 100% offline. No learning-games hub, no account, no IAP. Grown-ups unlock setup with a PIN.
 
-**Description (long — AAC / COPPA trust angle):** Soft Steps is built as an AAC device, not a learning app. The Talk board uses fixed motor-planning slots, Fitzgerald Key colors, Mulberry symbols, folders, QuickFires, phrases/scripts, First–Then, body/feelings check-in, and calm tools. Speech is on-device TTS. Soft Steps is 100% offline after install. It does not create child accounts, does not collect payments, does not send AAC usage to the cloud, and does not embed YouTube Kids.
+**Description (long — AAC / COPPA trust angle):** Soft Steps is built as an AAC device, not a learning app. The Talk board uses fixed motor-planning slots, Fitzgerald Key colors, Mulberry symbols, folders, QuickFires, phrases/scripts, First–Then, body/feelings check-in, and calm tools. Speech is on-device TTS (or grown-up voice-bank clips). Soft Steps is 100% offline after install. It does not create child accounts, does not collect payments, does not send AAC usage to the cloud, and does not embed YouTube Kids.
 
 **Keywords:** autism, AAC, non-verbal, communication board, first then, calm, offline AAC, COPPA
 
-## Build notes
+## Build notes (this environment)
 - Web PWA: `npm run build`  
-- Native shell: Capacitor project already present (`ios/`, `android/`)  
+- Native shells: Capacitor 8 (`ios/`, `android/`) already present  
+- **`npx cap sync` has been run** after the latest web build — Android + iOS public assets updated  
 - No payment server / Stripe / in-app purchases  
+- **Apple / Google developer credentials are not required in the cloud VM** — Daniel signs and uploads on a Mac
 
-## TestFlight prep (needs Mac + Apple Developer)
-1. On a Mac with Xcode: `npm run build && npx cap sync ios`
-2. Open `ios/App/App.xcworkspace` in Xcode
-3. Set Team / signing, bump version + build number
-4. Product → Archive → Distribute App → App Store Connect
-5. In App Store Connect → TestFlight: add internal testers, wait for processing
-6. Smoke-test on device: Talk board, Mulberry offline, camera/mic for voice banking, board lock
+## TestFlight prep (needs Mac + Apple Developer — Daniel)
+Cloud agents cannot open Xcode or upload to App Store Connect. On your Mac:
 
-## Play Internal testing prep
-1. `npm run build && npx cap sync android`
-2. Open `android/` in Android Studio; set `applicationId` / signing config
-3. Build → Generate Signed Bundle / APK (AAB preferred)
-4. Play Console → Internal testing track → upload AAB
-5. Add testers by email/list; install via Play Store internal link
-6. Smoke-test: Talk AAC offline, scan/dwell prefs, print backup, parental gate
+```bash
+cd soft-steps
+git pull
+npm install
+npm run build && npx cap sync ios
+# or: npm run mobile:ios
+```
+
+1. Open `ios/App/App.xcworkspace` in Xcode (not the `.xcodeproj` alone if using SPM packages).  
+2. Select target **App** → Signing & Capabilities → Team (your Apple Developer team).  
+3. Confirm Bundle Identifier `com.softsteps.aac`. Bump **Version** + **Build**.  
+4. Product → Destination → Any iOS Device → **Archive**.  
+5. Organizer → Distribute App → App Store Connect → Upload.  
+6. App Store Connect → TestFlight → wait for processing → add internal testers.  
+7. Smoke-test on device: Talk board landscape, voice banking mic, Find strip, switch scanning, board+progress import, offline after airplane mode.
+
+## Play Internal testing prep (needs Android Studio — Daniel)
+
+```bash
+cd soft-steps
+npm run build && npx cap sync android
+# or: npm run mobile:android
+```
+
+1. Open `android/` in Android Studio.  
+2. Confirm `applicationId` / namespace `com.softsteps.aac`. Configure signing (upload keystore — local only).  
+3. Build → Generate Signed Bundle / APK (**AAB** preferred).  
+4. Play Console → Testing → Internal testing → create release → upload AAB.  
+5. Add testers by email/list; install via the internal Play link.  
+6. Smoke-test: Talk AAC offline, dwell/scan prefs, voice bank, board+progress JSON, parental gate.
 
 ## AAC feature checklist for store QA
-- [ ] Phrases bar save/speak + Scripts folder
-- [ ] Mulberry picker in Edit; symbols render offline
-- [ ] Partner path highlight + Model mode
-- [ ] Dwell + switch scanning Select
-- [ ] Big grid overlay (temporary)
-- [ ] Printable board backup
-- [ ] Voice banking + session notes (on-device only)
-- [ ] Device status chip (battery when supported)
-
+- [ ] Core 4×4 slots never rearrange; landscape board fits without page scroll  
+- [ ] Voice banking (core + optional fringe); Speak/tap prefers banked clip  
+- [ ] Find / recent strip adds to sentence without leaving Core  
+- [ ] Message history (profile-keyed) + clear / pause  
+- [ ] Switch scanning: linear + row→column; Access docs; Space/Enter/Select  
+- [ ] One-tap board + progress JSON export/import (Admin / Grown-ups)  
+- [ ] Phrases / scripts / Mulberry offline  
+- [ ] Partner path + Model mode  
+- [ ] Dwell + touch-exit + edge dead zone  
+- [ ] Printable / encrypted full backup still available  
 
 ## Mac Terminal (web preview — no cloud ports)
 
 ```bash
 git clone https://github.com/1988Mufasa/soft-steps.git
 cd soft-steps
-git checkout cursor/aac-first-home-5418
+git checkout main   # or the feature branch under review
 chmod +x scripts/run-local.sh
 ./scripts/run-local.sh
 ```

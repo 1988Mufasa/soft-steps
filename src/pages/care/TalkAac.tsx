@@ -10,6 +10,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import {
   speakAacButton,
+  speakAacSentencePreferBank,
   speakAboutMe,
   speakAttention,
 } from '../../audio/aacSpeech'
@@ -42,6 +43,9 @@ import { AacRegulationBoard } from '../../components/AacRegulationBoard'
 import { AacScanController } from '../../components/AacScanController'
 import { AacScriptsPanel } from '../../components/AacScriptsPanel'
 import { AacSpeechMapPanel } from '../../components/AacSpeechMapPanel'
+import { AacFindStrip } from '../../components/AacFindStrip'
+import { AacMessageHistoryPanel } from '../../components/AacMessageHistoryPanel'
+import { AacVoiceBankModal } from '../../components/AacVoiceBankModal'
 import { AacWordFormsPopover } from '../../components/AacWordFormsPopover'
 import { ParentalGateModal } from '../../components/ParentalGateModal'
 import {
@@ -70,6 +74,14 @@ import {
 } from '../../data/aacPresets'
 import type { BodyCheckItem } from '../../data/aacBodyCheck'
 import { wordFormsFor } from '../../data/aacWordForms'
+import {
+  appendMessageHistory,
+  clearMessageHistory,
+  loadMessageHistory,
+  saveMessageHistory,
+  setMessageHistoryPaused,
+  type AacMessageHistoryState,
+} from '../../data/aacMessageHistory'
 import { PEER_SOCIAL_PACKS } from '../../data/aacPeerPacks'
 import { applyMaskPreset, type AacMaskPresetId } from '../../data/aacMaskPresets'
 import {
@@ -121,6 +133,12 @@ export function TalkAac() {
   const folderId = page.startsWith('folder:') ? page.slice('folder:'.length) : null
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchText, setSearchText] = useState('')
+  const [findStripOpen, setFindStripOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [voiceBankOpen, setVoiceBankOpen] = useState(false)
+  const [msgHistory, setMsgHistory] = useState<AacMessageHistoryState>(() =>
+    loadMessageHistory(settings.activeProfileId),
+  )
   const [speechMapOpen, setSpeechMapOpen] = useState(false)
   const [accessOpen, setAccessOpen] = useState(false)
   const [partnerGate, setPartnerGate] = useState<'enter' | 'exit' | null>(null)
@@ -183,7 +201,11 @@ export function TalkAac() {
   const ttsLang = boardLang === 'es' ? 'es-ES' : 'en-US'
   const ageVoice = () => pickVoiceForBand(prefs.voiceAgeBand, boardLang)?.voiceURI
 
-  // Keep local AAC progress in sync with active child profile / age level
+  // Keep local AAC progress + message history in sync with active child profile
+  useEffect(() => {
+    setMsgHistory(loadMessageHistory(settings.activeProfileId))
+  }, [settings.activeProfileId])
+
   useEffect(() => {
     const next = loadAacProgress(settings.activeProfileId, settings.ageBand)
     setAacProgress(next)
@@ -549,10 +571,10 @@ export function TalkAac() {
       banked && !btn.audioDataUrl ? { ...btn, audioDataUrl: banked } : btn
     if (prefs.speakOnTap || prefs.audioLabels || prefs.modelMode) {
       const babble = prefs.babbleMode && !prefs.modelMode
-      // Phonics / explicit form override / ES label swap → TTS path (localized).
-      // Otherwise keep custom voice-bank clips; age-band + babble volume apply either way.
+      // Phonics / explicit form override → TTS. Banked clips always win over OS TTS when present.
       const usePhonics = prefs.phonicsEnabled && !babble && !speakOverride
-      const forceTts = Boolean(speakOverride) || usePhonics || boardLang === 'es'
+      const hasBanked = Boolean(voiceBtn.audioDataUrl)
+      const forceTts = Boolean(speakOverride) || usePhonics || (boardLang === 'es' && !hasBanked)
       if (forceTts) {
         speakBoard(spoken, { babble, phonics: usePhonics })
       } else {
@@ -764,9 +786,23 @@ export function TalkAac() {
     const text = message
       .map((b) => resolveAacLabel(b, boardLang).speak)
       .join(' ')
-    // Speak is always full room volume — even in Babble mode
-    speakBoard(text, { full: true })
+    // Prefer banked clips per chip when present; Speak stays full room volume
+    speakAacSentencePreferBank(message, settings.sensory.soundOn, prefs, library.voiceBank, {
+      forceFullVolume: true,
+      volume: 1,
+      lang: ttsLang,
+      voiceURI: ageVoice(),
+      resolveText: (b) => resolveAacLabel(b, boardLang).speak,
+    })
     pushRecentFromMessage(message)
+    setMsgHistory((prev) => {
+      const next = appendMessageHistory(prev, {
+        text,
+        buttonIds: message.map((b) => b.id),
+      })
+      saveMessageHistory(next)
+      return next
+    })
     const phraseKey = message.map((b) => b.id).join('+').slice(0, 80)
     setAacProgress((prev) => {
       const next = recordSpeakPress(prev, {
@@ -778,6 +814,30 @@ export function TalkAac() {
     })
     if (sessionRef.current) sessionRef.current.spoke += 1
   }
+
+  const recentWordButtons = useMemo(() => {
+    const seen = new Set<string>()
+    const out: AacButton[] = []
+    const pushBtn = (btn: AacButton | undefined) => {
+      if (!btn || btn.masked || btn.folderTile || seen.has(btn.id)) return
+      seen.add(btn.id)
+      out.push(btn)
+    }
+    // Recent Speak utterances → match words to board buttons
+    for (const entry of msgHistory.entries) {
+      for (const id of entry.buttonIds ?? []) {
+        pushBtn(library.buttons.find((b) => b.id === id))
+        if (out.length >= 16) return out
+      }
+    }
+    // Recent child taps from local progress
+    const mastered = Object.values(aacProgress.masteredWords).sort((a, b) => b.lastAt - a.lastAt)
+    for (const w of mastered) {
+      pushBtn(library.buttons.find((b) => b.id === w.id))
+      if (out.length >= 16) break
+    }
+    return out
+  }, [msgHistory.entries, library.buttons, aacProgress.masteredWords])
 
   const cols = gridColumns(prefs.gridLayout)
   const rows = gridRows(prefs.gridLayout)
@@ -805,7 +865,9 @@ export function TalkAac() {
 
   const openForms = (btn: AacButton) => {
     if (!prefs.wordFormsEnabled || locked) return
-    const forms = btn.forms?.length ? btn.forms : wordFormsFor(btn.id, btn.label)
+    const forms = btn.forms?.length
+      ? btn.forms
+      : wordFormsFor(btn.id, btn.label, boardLang)
     if (forms.length <= 1) return
     setFormsFor(btn)
   }
@@ -919,12 +981,15 @@ export function TalkAac() {
           </button>
           <button
             type="button"
-            className={`aac-top-btn ${page === 'search' ? 'is-active' : ''}`}
+            className={`aac-top-btn ${findStripOpen || page === 'search' ? 'is-active' : ''}`}
             onClick={() => {
               setSearchText('')
-              goTo('search')
+              // Stay on Core — thin Find strip (no slot rearrange / no page jump clutter)
+              if (page !== 'core') goTop('core')
+              setFindStripOpen((v) => !v)
             }}
             aria-label="Find a word"
+            title="Find / recent — adds to sentence"
           >
             <Icon name="search" />
           </button>
@@ -1242,6 +1307,16 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
+                  setHistoryOpen(true)
+                }}
+              >
+                <span aria-hidden="true">💬</span> Message history
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
                   if (prefs.fatigueAssistManual === true) {
                     patchPrefs({ fatigueAssistManual: false })
                     setFatigueActive(false)
@@ -1451,11 +1526,28 @@ export function TalkAac() {
       {prefs.scanningEnabled ? (
         <AacScanController
           buttons={scanButtons}
+          columns={cols}
           speedMs={prefs.scanningSpeedMs}
+          mode={prefs.scanningMode}
           enabled={prefs.scanningEnabled}
           onSelect={(btn) => activateTile(btn, Boolean(folderId))}
           highlightId={scanHighlightId}
           setHighlightId={setScanHighlightId}
+        />
+      ) : null}
+
+      {page === 'core' && !prefs.regulationMode && findStripOpen ? (
+        <AacFindStrip
+          open={findStripOpen}
+          onToggle={() => setFindStripOpen(false)}
+          searchText={searchText}
+          onSearchText={setSearchText}
+          results={searchResults}
+          recentWords={recentWordButtons}
+          boardLang={boardLang}
+          onPick={(btn) => {
+            activate(btn)
+          }}
         />
       ) : null}
 
@@ -1594,6 +1686,7 @@ export function TalkAac() {
           placeManualLock={prefs.placeManualLock}
           partnerUtterance={library.lastPartnerUtterance}
           theme={prefs.sensoryTheme}
+          boardLang={boardLang}
           gpsEnabled={prefs.gpsContextEnabled}
           favoritePlaces={library.favoritePlaces}
           fringeWords={fringeWordsForContext}
@@ -2217,7 +2310,11 @@ export function TalkAac() {
         <AacWordFormsPopover
           baseLabel={formsFor.label}
           anchorLabel={formsFor.label}
-          forms={formsFor.forms?.length ? formsFor.forms : wordFormsFor(formsFor.id, formsFor.label)}
+          forms={
+            formsFor.forms?.length
+              ? formsFor.forms
+              : wordFormsFor(formsFor.id, formsFor.label, boardLang)
+          }
           onPick={(form) => {
             setFormsFor(null)
             activate(formsFor, form, Boolean(folderId))
@@ -2272,9 +2369,19 @@ export function TalkAac() {
               usageLog={library.usageLog || []}
               onChangePrefs={patchPrefs}
               onExportBackup={exportBackup}
+              onImportLibrary={(nextLib) => {
+                updateSettings({ aacLibrary: nextLib })
+                setAacProgress(loadAacProgress(settings.activeProfileId, settings.ageBand))
+                setMsgHistory(loadMessageHistory(settings.activeProfileId))
+                setAdminOpen(false)
+              }}
               onOpenEditor={() => {
                 setAdminOpen(false)
                 navigate('/talk/edit')
+              }}
+              onOpenVoiceBank={() => {
+                setAdminOpen(false)
+                setVoiceBankOpen(true)
               }}
               onStartCoaching={(id) => {
                 startCoaching(id)
@@ -2432,6 +2539,7 @@ export function TalkAac() {
         <div className="aac-overlay-scrim">
           <AacSpeechMapPanel
             map={library.speechMap.length ? library.speechMap : []}
+            boardLang={boardLang}
             onChange={(speechMap) => updateSettings({ aacLibrary: { ...library, speechMap } })}
             onMatched={onSpeechMatched}
             onClose={() => setSpeechMapOpen(false)}
@@ -2447,6 +2555,51 @@ export function TalkAac() {
             onClose={() => setAccessOpen(false)}
           />
         </div>
+      ) : null}
+
+      {historyOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacMessageHistoryPanel
+            history={msgHistory}
+            onPause={(paused) => {
+              setMsgHistory((prev) => {
+                const next = setMessageHistoryPaused(prev, paused)
+                saveMessageHistory(next)
+                return next
+              })
+            }}
+            onClear={() => {
+              setMsgHistory((prev) => {
+                const next = clearMessageHistory(prev)
+                saveMessageHistory(next)
+                return next
+              })
+            }}
+            onRespeak={(text) => speakBoard(text, { full: true })}
+            onClose={() => setHistoryOpen(false)}
+          />
+        </div>
+      ) : null}
+
+      {voiceBankOpen ? (
+        <AacVoiceBankModal
+          buttons={library.buttons}
+          voiceBank={library.voiceBank}
+          onSave={(buttonId, dataUrl) =>
+            updateSettings({
+              aacLibrary: {
+                ...library,
+                voiceBank: { ...library.voiceBank, [buttonId]: dataUrl },
+              },
+            })
+          }
+          onClear={(buttonId) => {
+            const next = { ...library.voiceBank }
+            delete next[buttonId]
+            updateSettings({ aacLibrary: { ...library, voiceBank: next } })
+          }}
+          onClose={() => setVoiceBankOpen(false)}
+        />
       ) : null}
 
       {gpsGate ? (
@@ -2685,7 +2838,9 @@ function AacWordButton({
   onToggleMask?: () => void
 }) {
   const visual = resolveAacVisual(btn, prefs.displayMode)
-  const forms = btn.forms?.length ? btn.forms : wordFormsFor(btn.id, btn.label)
+  const forms = btn.forms?.length
+    ? btn.forms
+    : wordFormsFor(btn.id, btn.label, prefs.boardLang === 'es' ? 'es' : 'en')
   const canForms = Boolean(prefs.wordFormsEnabled && forms.length > 1 && onLongPress)
   const touch = useAacTouch({
     delayMs: prefs.touchDelayMs,

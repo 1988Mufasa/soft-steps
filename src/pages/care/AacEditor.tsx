@@ -797,6 +797,23 @@ export function AacEditor() {
             />
             Switch scanning (Space / Enter / Select)
           </label>
+          <p className="field-label">Scan pattern</p>
+          <div className="toggle-row wrap" role="group" aria-label="Scan pattern">
+            <button
+              type="button"
+              className={`chip ${library.prefs.scanningMode === 'linear' ? 'is-active' : ''}`}
+              onClick={() => updatePrefs({ scanningMode: 'linear' })}
+            >
+              Linear
+            </button>
+            <button
+              type="button"
+              className={`chip ${library.prefs.scanningMode === 'rowcol' ? 'is-active' : ''}`}
+              onClick={() => updatePrefs({ scanningMode: 'rowcol' })}
+            >
+              Row → column
+            </button>
+          </div>
           <label className="check-line">
             <input
               type="checkbox"

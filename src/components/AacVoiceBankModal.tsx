@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { AacButton } from '../data/aacPresets'
 
 type Props = {
@@ -9,26 +9,49 @@ type Props = {
   onClose: () => void
 }
 
-/** Guided voice banking — record a caregiver/sibling voice per key word. */
+type Tab = 'core' | 'fringe'
+
+/** Guided voice banking — record a caregiver/sibling voice per key word (local clips only). */
 export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose }: Props) {
-  const [activeId, setActiveId] = useState(buttons[0]?.id ?? '')
+  const [tab, setTab] = useState<Tab>('core')
+  const core = useMemo(
+    () => buttons.filter((b) => b.categoryId === 'core' && !b.folderTile && !b.masked),
+    [buttons],
+  )
+  const fringe = useMemo(
+    () =>
+      buttons
+        .filter((b) => b.categoryId !== 'core' && !b.folderTile && !b.masked)
+        .slice(0, 48),
+    [buttons],
+  )
+  const list = tab === 'core' ? core : fringe
+  const [activeId, setActiveId] = useState(core[0]?.id ?? fringe[0]?.id ?? '')
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState('')
   const media = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
 
+  const bankedCount = Object.keys(voiceBank).length
+  const active = list.find((b) => b.id === activeId) ?? buttons.find((b) => b.id === activeId)
+
   const start = async () => {
     setError('')
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const rec = new MediaRecorder(stream)
+      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
+          ? 'audio/webm'
+          : ''
+      const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream)
       chunks.current = []
       rec.ondataavailable = (e) => {
         if (e.data.size) chunks.current.push(e.data)
       }
       rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop())
-        const blob = new Blob(chunks.current, { type: 'audio/webm' })
+        const blob = new Blob(chunks.current, { type: rec.mimeType || 'audio/webm' })
         const reader = new FileReader()
         reader.onload = () => {
           if (typeof reader.result === 'string' && activeId) onSave(activeId, reader.result)
@@ -50,7 +73,11 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
     media.current = null
   }
 
-  const core = buttons.filter((b) => b.categoryId === 'core' && !b.masked).slice(0, 24)
+  const clearAll = () => {
+    if (!bankedCount) return
+    if (!window.confirm(`Delete all ${bankedCount} banked clips on this device?`)) return
+    Object.keys(voiceBank).forEach((id) => onClear(id))
+  }
 
   return (
     <div className="aac-voice-bank" role="dialog" aria-label="Voice banking">
@@ -61,11 +88,45 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
         </button>
       </header>
       <p className="fine-print">
-        Record a parent or sibling saying each word. Soft Steps prefers this clip over TTS.
+        Grown-ups record short local clips. Talk Speak/tap prefers a banked clip over OS TTS when
+        present. Clips stay on this device — no cloud.
       </p>
       {error ? <p className="empty-note">{error}</p> : null}
-      <div className="toggle-row wrap">
-        {core.map((b) => (
+
+      <div className="toggle-row wrap" role="tablist" aria-label="Voice bank vocabulary">
+        <button
+          type="button"
+          role="tab"
+          className={`chip ${tab === 'core' ? 'is-active' : ''}`}
+          aria-selected={tab === 'core'}
+          onClick={() => {
+            setTab('core')
+            if (core[0]) setActiveId(core[0].id)
+          }}
+        >
+          Core ({core.filter((b) => voiceBank[b.id]).length}/{core.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className={`chip ${tab === 'fringe' ? 'is-active' : ''}`}
+          aria-selected={tab === 'fringe'}
+          onClick={() => {
+            setTab('fringe')
+            if (fringe[0]) setActiveId(fringe[0].id)
+          }}
+        >
+          Fringe optional ({fringe.filter((b) => voiceBank[b.id]).length})
+        </button>
+        {bankedCount ? (
+          <button type="button" className="btn btn-ghost" onClick={clearAll}>
+            Delete all clips ({bankedCount})
+          </button>
+        ) : null}
+      </div>
+
+      <div className="toggle-row wrap aac-voice-bank-words">
+        {list.map((b) => (
           <button
             key={b.id}
             type="button"
@@ -76,11 +137,13 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
             {voiceBank[b.id] ? ' ✓' : ''}
           </button>
         ))}
+        {!list.length ? <p className="empty-note">No words in this list.</p> : null}
       </div>
+
       <div className="aac-voice-bank-actions">
         {!recording ? (
           <button type="button" className="btn btn-primary" disabled={!activeId} onClick={() => void start()}>
-            Record “{core.find((b) => b.id === activeId)?.label ?? 'word'}”
+            Record “{active?.label ?? 'word'}”
           </button>
         ) : (
           <button type="button" className="btn btn-secondary" onClick={stop}>
@@ -91,7 +154,7 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
           <>
             <audio src={voiceBank[activeId]} controls />
             <button type="button" className="btn btn-ghost" onClick={() => onClear(activeId)}>
-              Clear clip
+              Delete clip
             </button>
           </>
         ) : null}

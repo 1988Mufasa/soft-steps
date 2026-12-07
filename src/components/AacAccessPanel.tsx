@@ -21,8 +21,9 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
       </header>
       <p className="fine-print">
         Soft Steps has no eye-tracker. Self-calibrating eye-gaze needs dedicated hardware later.
-        Use touch-exit, dwell, edge dead zones, and larger targets for motor access today. Core
-        motor-planning slots never auto-rearrange when you add words or update the app.
+        Use touch-exit, dwell, edge dead zones, larger targets, and single-switch scanning for motor
+        access today. Core motor-planning slots never auto-rearrange when you add words or update
+        the app.
       </p>
 
       <label className="field-label">
@@ -94,13 +95,45 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
         </select>
       </label>
 
+      <h3 className="aac-access-subhead">Single-switch / auto-scan</h3>
+      <p className="fine-print">
+        Turn on Switch scanning, then leave auto-highlight running. One switch (or Space / Enter /
+        on-screen Select) activates the highlighted tile. Optional row→column mode: first Select
+        locks a row, second Select picks the word. Press <kbd>P</kbd> to pause, Esc to reset row
+        scan. Layout never changes.
+      </p>
       <label className="check-line">
         <input
           type="checkbox"
           checked={prefs.scanningEnabled}
           onChange={(e) => onChange({ scanningEnabled: e.target.checked })}
         />
-        Switch scanning
+        Switch scanning (auto-scan)
+      </label>
+      <label className="field-label">
+        Scan pattern
+        <select
+          value={prefs.scanningMode}
+          onChange={(e) =>
+            onChange({ scanningMode: e.target.value as AacPrefs['scanningMode'] })
+          }
+        >
+          <option value="linear">Linear (one tile at a time)</option>
+          <option value="rowcol">Row → column (faster on 4×4)</option>
+        </select>
+      </label>
+      <label className="field-label">
+        Scan speed
+        <select
+          value={prefs.scanningSpeedMs}
+          onChange={(e) =>
+            onChange({ scanningSpeedMs: Number(e.target.value) as AacPrefs['scanningSpeedMs'] })
+          }
+        >
+          <option value={800}>Fast (0.8 s)</option>
+          <option value={1200}>Medium (1.2 s)</option>
+          <option value={1800}>Slow (1.8 s)</option>
+        </select>
       </label>
 
       <h3 className="aac-access-subhead">Age growth (positions stay put)</h3>

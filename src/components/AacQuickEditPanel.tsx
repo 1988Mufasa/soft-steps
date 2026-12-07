@@ -117,6 +117,10 @@ export function AacQuickEditPanel({
         />
         Pause data logging
       </label>
+      <p className="fine-print">
+        Message history (⋯ → Message history) has its own pause/clear. Backups &amp; voice banking
+        live in Full Admin → Team sync.
+      </p>
 
       <h3 className="aac-access-subhead">Weekly coaching (10 min highlight)</h3>
       <div className="aac-chip-row">

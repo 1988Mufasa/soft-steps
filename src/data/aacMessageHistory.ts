@@ -1,0 +1,105 @@
+/**
+ * Local last-utterance history for communication partners.
+ * Profile-keyed, on-device only — never uploaded.
+ */
+
+export type AacMessageHistoryEntry = {
+  id: string
+  at: number
+  text: string
+  /** Button ids when spoken from strip (optional) */
+  buttonIds?: string[]
+}
+
+export type AacMessageHistoryState = {
+  profileId: string
+  /** When true, Speak does not append (independent of usage analytics pause) */
+  paused: boolean
+  entries: AacMessageHistoryEntry[]
+}
+
+const STORAGE_KEY = 'soft-steps-aac-message-history-by-profile'
+export const AAC_MESSAGE_HISTORY_MAX = 40
+
+function loadMap(): Record<string, AacMessageHistoryState> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw) as Record<string, AacMessageHistoryState>
+    if (!parsed || typeof parsed !== 'object') return {}
+    return parsed
+  } catch {
+    return {}
+  }
+}
+
+function saveMap(map: Record<string, AacMessageHistoryState>) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(map))
+  } catch {
+    /* quota / private mode */
+  }
+}
+
+export function emptyMessageHistory(profileId: string): AacMessageHistoryState {
+  return { profileId, paused: false, entries: [] }
+}
+
+export function loadMessageHistory(profileId: string): AacMessageHistoryState {
+  const map = loadMap()
+  const existing = map[profileId]
+  if (!existing) return emptyMessageHistory(profileId)
+  return {
+    profileId,
+    paused: Boolean(existing.paused),
+    entries: Array.isArray(existing.entries) ? existing.entries.slice(0, AAC_MESSAGE_HISTORY_MAX) : [],
+  }
+}
+
+export function saveMessageHistory(state: AacMessageHistoryState) {
+  const map = loadMap()
+  map[state.profileId] = {
+    profileId: state.profileId,
+    paused: Boolean(state.paused),
+    entries: state.entries.slice(0, AAC_MESSAGE_HISTORY_MAX),
+  }
+  saveMap(map)
+}
+
+export function appendMessageHistory(
+  state: AacMessageHistoryState,
+  opts: { text: string; buttonIds?: string[]; at?: number },
+): AacMessageHistoryState {
+  if (state.paused) return state
+  const text = opts.text.trim().slice(0, 200)
+  if (!text) return state
+  const entry: AacMessageHistoryEntry = {
+    id: `mh-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    at: opts.at ?? Date.now(),
+    text,
+    buttonIds: opts.buttonIds?.slice(0, 24),
+  }
+  return {
+    ...state,
+    entries: [entry, ...state.entries.filter((e) => e.text !== text)].slice(0, AAC_MESSAGE_HISTORY_MAX),
+  }
+}
+
+export function clearMessageHistory(state: AacMessageHistoryState): AacMessageHistoryState {
+  return { ...state, entries: [] }
+}
+
+export function setMessageHistoryPaused(
+  state: AacMessageHistoryState,
+  paused: boolean,
+): AacMessageHistoryState {
+  return { ...state, paused }
+}
+
+export function loadAllMessageHistory(): Record<string, AacMessageHistoryState> {
+  return loadMap()
+}
+
+export function saveAllMessageHistory(map: Record<string, AacMessageHistoryState>) {
+  saveMap(map)
+}

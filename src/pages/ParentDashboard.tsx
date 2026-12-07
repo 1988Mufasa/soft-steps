@@ -33,6 +33,7 @@ import {
   type SoftStepsEncryptedBackup,
   type SoftStepsLegacyBackup,
 } from '../utils/backup'
+import { downloadDevicePackage, parseFlexibleAacImport } from '../utils/aacDevicePackage'
 import { buildWeekInsightsText } from '../utils/insights'
 
 /** AAC-only: legacy care routes redirect to Talk — do not expose dead toggles. */
@@ -92,6 +93,7 @@ export function ParentDashboard() {
   const [editEmoji, setEditEmoji] = useState(activeProfile?.emoji ?? '🧒')
   const [backupPin, setBackupPin] = useState('')
   const restoreRef = useRef<HTMLInputElement>(null)
+  const aacPackageRef = useRef<HTMLInputElement>(null)
   const { remainingMs } = useParentSessionGuard()
 
   useEffect(() => {
@@ -501,11 +503,56 @@ export function ParentDashboard() {
         <article className="dash-card">
           <h2>Backup &amp; restore</h2>
           <p className="fine-print">
-            Backups are AES‑GCM encrypted with your PIN. PIN hashes are never written into the file.
-            On restore, this device keeps its current PIN.
+            Clinic ↔ home: one-tap JSON of the AAC board + progress (no account). Full app backups
+            below are AES‑GCM encrypted with your PIN — PIN hashes are never written into the file.
           </p>
+          <div className="confirm-row" style={{ marginBottom: '0.75rem' }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                downloadDevicePackage(settings.aacLibrary)
+                setSaved('Downloaded AAC board + progress JSON (share offline).')
+              }}
+            >
+              Download board + progress
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => aacPackageRef.current?.click()}
+            >
+              Import board package…
+            </button>
+            <input
+              ref={aacPackageRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (!file) return
+                const reader = new FileReader()
+                reader.onload = () => {
+                  const parsed = parseFlexibleAacImport(String(reader.result ?? ''))
+                  if (!parsed) {
+                    setSaved('That file is not a Soft Steps AAC package.')
+                    return
+                  }
+                  updateSettings({ aacLibrary: parsed.library })
+                  setSaved(
+                    parsed.appliedProgress
+                      ? 'AAC board + progress restored.'
+                      : 'AAC board restored (no progress in file).',
+                  )
+                }
+                reader.readAsText(file)
+              }}
+            />
+          </div>
           <label className="field-label">
-            PIN for encrypt / decrypt
+            PIN for encrypt / decrypt (full app backup)
             <input
               className="pin-input"
               inputMode="numeric"
