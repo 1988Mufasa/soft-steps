@@ -164,10 +164,24 @@ export function GuidedAccessGuide({
                   2
                 </span>
                 <div>
-                  <strong>Soft kiosk hints</strong>
+                  <strong>Soft kiosk</strong>
                   <p>
-                    Soft Steps gently blocks casual Back / swipe-away while locked. This is not MDM —
-                    a determined exit still needs OS unlock.
+                    While locked, Soft Steps traps casual Back, Escape, and alt-left so kids cannot
+                    easily bounce into browser tabs or videos. This is not MDM — OS Guided Access /
+                    screen pin is still required to block Home and multitasking.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span className="ga-step-num" aria-hidden="true">
+                  3
+                </span>
+                <div>
+                  <strong>Stim / babble dampening</strong>
+                  <p>
+                    Quick-Edit → Anti-distraction: Gentle or Strong softens exploratory tile volume
+                    and lengthens same-tile cooldown so endless stim-taps are quieter. Speak stays
+                    full room volume.
                   </p>
                 </div>
               </li>
@@ -189,7 +203,7 @@ export function GuidedAccessGuide({
                   checked={Boolean(softKioskEnabled)}
                   onChange={(e) => onSoftKioskChange(e.target.checked)}
                 />
-                Soft kiosk — reduce accidental Back while locked
+                Soft kiosk — trap Back / Escape while locked
               </label>
             ) : null}
             {onEnableLockNow ? (

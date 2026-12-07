@@ -38,7 +38,7 @@ export type InterestTheme = 'trains' | 'dinosaurs' | 'space' | 'patterns' | 'ani
 
 export type RewardTheme = 'trains' | 'space' | 'animals'
 
-export type VoiceStyle = 'child' | 'gentle' | 'clear'
+export type VoiceStyle = 'child' | 'gentle' | 'clear' | 'expressive'
 
 export type SensoryPrefs = {
   soundOn: boolean

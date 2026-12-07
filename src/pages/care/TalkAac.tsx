@@ -19,7 +19,8 @@ import {
   speakText as speakCalm,
   type PhonicsProgress,
 } from '../../audio/calmAudio'
-import { pickVoiceForBand, prosodyForVoiceBand } from '../../audio/voices'
+import { pickVoiceForBand, pickVoiceForRegion, prosodyForVoiceBand } from '../../audio/voices'
+import { AacAdvocacyStrip } from '../../components/AacAdvocacyStrip'
 import { AacBigGridOverlay } from '../../components/AacBigGridOverlay'
 import { AacProgressView } from '../../components/AacProgressView'
 import { AacBoardLock } from '../../components/AacBoardLock'
@@ -57,12 +58,14 @@ import {
 } from '../../data/aacExtras'
 import {
   AAC_BOARD_CONTEXTS,
+  AAC_SENSORY_THEMES,
   buttonsForCategory,
   coreButtonsInViewport,
   fitzgeraldTileStyle,
   fringeCategories,
   gridColumns,
   gridRows,
+  nextSensoryTheme,
   resolveAacVisual,
   type AacBoardContextId,
   type AacBoardTarget,
@@ -177,8 +180,10 @@ export function TalkAac() {
   const [quickEditOpen, setQuickEditOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(false)
   const [snapAddOpen, setSnapAddOpen] = useState(false)
+  const [snapAddPhotoFirst, setSnapAddPhotoFirst] = useState(false)
+  const [menuAdvancedOpen, setMenuAdvancedOpen] = useState(false)
   const [quickEditGate, setQuickEditGate] = useState(false)
-  const [gateTarget, setGateTarget] = useState<'quick' | 'admin'>('quick')
+  const [gateTarget, setGateTarget] = useState<'quick' | 'admin' | 'snap'>('quick')
   const [grownUpToolGate, setGrownUpToolGate] = useState<
     null | 'mask' | 'qr' | 'access' | 'speech' | 'logging' | 'clear-masks'
   >(null)
@@ -243,7 +248,11 @@ export function TalkAac() {
 
   const boardLang: AacBoardLang = prefs.boardLang === 'es' ? 'es' : 'en'
   const ttsLang = boardLang === 'es' ? 'es-ES' : 'en-US'
-  const ageVoice = () => pickVoiceForBand(prefs.voiceAgeBand, boardLang)?.voiceURI
+  const ageVoice = () => {
+    const region = prefs.voiceRegion ?? 'auto'
+    if (region !== 'auto') return pickVoiceForRegion(region, prefs.voiceAgeBand)?.voiceURI
+    return pickVoiceForBand(prefs.voiceAgeBand, boardLang)?.voiceURI
+  }
 
   const kidVoice = useMemo(
     () =>
@@ -350,7 +359,7 @@ export function TalkAac() {
     }
   }, [library, settings.activeProfileId])
 
-  // Soft kiosk — trap casual Back while locked (not MDM)
+  // Soft kiosk — trap casual Back / Escape while locked (not MDM; pairs with Guided Access)
   useEffect(() => {
     if (!locked || !prefs.softKioskEnabled) return
     const push = () => {
@@ -364,8 +373,20 @@ export function TalkAac() {
     const onPop = () => {
       push()
     }
+    const onKey = (e: KeyboardEvent) => {
+      // Reduce accidental exits to browser chrome / video tabs
+      if (e.key === 'Escape' || e.key === 'BrowserBack' || (e.altKey && e.key === 'ArrowLeft')) {
+        e.preventDefault()
+        e.stopPropagation()
+        push()
+      }
+    }
     window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      window.removeEventListener('keydown', onKey, true)
+    }
   }, [locked, prefs.softKioskEnabled])
 
   useEffect(() => {
@@ -401,7 +422,12 @@ export function TalkAac() {
     const pitch = Math.max(speakPrefs.speechPitch, bandProsody.pitch * 0.92)
     const rate = Math.min(speakPrefs.speechRate, bandProsody.rate * 1.05)
     const mood = prosodyOverrides(speakPrefs.prosodyMood ?? 'neutral', pitch, rate)
-    const babble = Boolean(opts?.babble ?? speakPrefs.babbleMode) && !opts?.full
+    const dampen =
+      speakPrefs.stimDampening !== 'off' &&
+      (speakPrefs.babbleMode || locked || speakPrefs.stimDampening === 'strong')
+    const babble =
+      (Boolean(opts?.babble ?? speakPrefs.babbleMode) || dampen) && !opts?.full
+    const babbleCap = speakPrefs.stimDampening === 'strong' ? 0.22 : 0.35
     const vol = speakPrefs.speechVolume ?? 1
     return {
       pitch: mood.pitch,
@@ -411,7 +437,7 @@ export function TalkAac() {
         opts?.full || speakPrefs.classroomVolumeBoost
           ? 1
           : babble
-            ? Math.min(0.35, Math.min(mood.volume, vol))
+            ? Math.min(babbleCap, Math.min(mood.volume, vol))
             : Math.min(mood.volume, vol),
       lang: ttsLang,
       voiceURI: ageVoice(),
@@ -683,7 +709,14 @@ export function TalkAac() {
     if (btn.masked) return false
 
     // Anti-stimming repeat cooldown — same tile only; other tiles stay instant.
-    const cooldownMs = prefs.repeatCooldownMs
+    // Stim dampening escalates cooldown while locked / exploratory tapping.
+    const dampenMs =
+      prefs.stimDampening === 'strong'
+        ? 2000
+        : prefs.stimDampening === 'gentle' && locked
+          ? 1000
+          : 0
+    const cooldownMs = Math.max(prefs.repeatCooldownMs, dampenMs)
     const now = Date.now()
     if (
       cooldownMs > 0 &&
@@ -737,7 +770,10 @@ export function TalkAac() {
     const voiceBtn: AacButton =
       banked && !btn.audioDataUrl ? { ...btn, audioDataUrl: banked } : btn
     if (prefs.speakOnTap || prefs.audioLabels || prefs.modelMode) {
-      const babble = speakPrefs.babbleMode && !prefs.modelMode
+      const dampenOn =
+        prefs.stimDampening !== 'off' &&
+        (prefs.babbleMode || locked || prefs.stimDampening === 'strong')
+      const babble = (speakPrefs.babbleMode || dampenOn) && !prefs.modelMode
       // Phonics / explicit form override → TTS. Banked clips always win over OS TTS when present.
       const usePhonics = speakPrefs.phonicsEnabled && !babble && !speakOverride
       const hasBanked = Boolean(voiceBtn.audioDataUrl)
@@ -1192,19 +1228,33 @@ export function TalkAac() {
               <button
                 type="button"
                 className="aac-top-btn"
-                onClick={() =>
-                  patchPrefs({
-                    sensoryTheme: prefs.sensoryTheme === 'sensory-dark' ? 'calm-light' : 'sensory-dark',
-                  })
-                }
-                aria-label={
-                  prefs.sensoryTheme === 'sensory-dark'
-                    ? 'Switch to Calm Light'
-                    : 'Switch to Sensory Dark'
-                }
-                title={prefs.sensoryTheme === 'sensory-dark' ? 'Calm Light' : 'Sensory Dark'}
+                onClick={() => patchPrefs({ sensoryTheme: nextSensoryTheme(prefs.sensoryTheme) })}
+                aria-label={`Display: ${
+                  AAC_SENSORY_THEMES.find((t) => t.id === prefs.sensoryTheme)?.label ?? 'theme'
+                }. Tap to cycle.`}
+                title={`Display · ${
+                  AAC_SENSORY_THEMES.find((t) => t.id === prefs.sensoryTheme)?.label ??
+                  prefs.sensoryTheme
+                }`}
               >
                 <Icon name={prefs.sensoryTheme === 'sensory-dark' ? 'bulb' : 'moon'} />
+              </button>
+              <button
+                type="button"
+                className="aac-top-btn"
+                onClick={() => {
+                  if (isParentSessionValid()) {
+                    setSnapAddPhotoFirst(true)
+                    setSnapAddOpen(true)
+                  } else {
+                    setGateTarget('snap')
+                    setQuickEditGate(true)
+                  }
+                }}
+                aria-label="Snap and add personal word"
+                title="Snap & Add photo word"
+              >
+                <span aria-hidden="true">📷</span>
               </button>
               <button
                 type="button"
@@ -1333,17 +1383,6 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  setGpsGate(true)
-                }}
-              >
-                <span aria-hidden="true">📍</span>{' '}
-                {prefs.gpsContextEnabled ? 'GPS place detection is on' : 'Enable GPS places…'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
                   patchPrefs({ modelMode: !prefs.modelMode })
                 }}
               >
@@ -1361,6 +1400,71 @@ export function TalkAac() {
                 <span aria-hidden="true">🤝</span>{' '}
                 {prefs.partnerModelEnabled ? 'Exit Partner Mode' : 'Partner Mode…'}
               </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ regulationMode: true })
+                }}
+              >
+                <span aria-hidden="true">🛡️</span> Regulate corner
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  if (isParentSessionValid()) {
+                    setSnapAddPhotoFirst(false)
+                    setSnapAddOpen(true)
+                  } else {
+                    setGateTarget('snap')
+                    setQuickEditGate(true)
+                  }
+                }}
+              >
+                <span aria-hidden="true">📷</span> Snap &amp; Add word…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  if (isParentSessionValid()) setQuickEditOpen(true)
+                  else {
+                    setGateTarget('quick')
+                    setQuickEditGate(true)
+                  }
+                }}
+              >
+                <span aria-hidden="true">⚡</span> Quick-Edit…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  if (isParentSessionValid()) setAdminOpen(true)
+                  else {
+                    setGateTarget('admin')
+                    setQuickEditGate(true)
+                  }
+                }}
+              >
+                <span aria-hidden="true">🛠️</span> Full Admin…
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => setMenuAdvancedOpen((v) => !v)}
+                aria-expanded={menuAdvancedOpen}
+              >
+                <span aria-hidden="true">⋯</span>{' '}
+                {menuAdvancedOpen ? 'Hide more tools' : 'More tools…'}
+              </button>
+              {menuAdvancedOpen ? (
+                <>
               <button
                 type="button"
                 role="menuitem"
@@ -1387,10 +1491,41 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  patchPrefs({ regulationMode: true })
+                  setGpsGate(true)
                 }}
               >
-                <span aria-hidden="true">🛡️</span> Regulate corner
+                <span aria-hidden="true">📍</span>{' '}
+                {prefs.gpsContextEnabled ? 'GPS place detection is on' : 'Enable GPS places…'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({
+                    talkPathMode:
+                      prefs.talkPathMode === 'builders'
+                        ? 'gestalt'
+                        : prefs.talkPathMode === 'gestalt'
+                          ? 'both'
+                          : 'builders',
+                    gestaltBarEnabled:
+                      prefs.talkPathMode === 'builders' || prefs.talkPathMode === 'gestalt',
+                  })
+                }}
+              >
+                <span aria-hidden="true">🧩</span> Path: {prefs.talkPathMode}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ advocacyStripEnabled: !prefs.advocacyStripEnabled })
+                }}
+              >
+                <span aria-hidden="true">🗣️</span>{' '}
+                {prefs.advocacyStripEnabled ? 'Hide advocacy strip' : 'Show advocacy strip'}
               </button>
               <button
                 type="button"
@@ -1441,11 +1576,19 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  patchPrefs({ babbleMode: !prefs.babbleMode })
+                  const next =
+                    prefs.stimDampening === 'off'
+                      ? 'gentle'
+                      : prefs.stimDampening === 'gentle'
+                        ? 'strong'
+                        : 'off'
+                  patchPrefs({
+                    stimDampening: next,
+                    babbleMode: next !== 'off',
+                  })
                 }}
               >
-                <span aria-hidden="true">🫧</span>{' '}
-                {prefs.babbleMode ? 'Babble mode off' : 'Babble / stimming (soft taps)'}
+                <span aria-hidden="true">🫧</span> Stim dampening: {prefs.stimDampening}
               </button>
               <button
                 type="button"
@@ -1532,51 +1675,11 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  patchPrefs({ gestaltBarEnabled: !prefs.gestaltBarEnabled })
-                }}
-              >
-                <span aria-hidden="true">🧩</span>{' '}
-                {prefs.gestaltBarEnabled ? 'Hide chunks / voice' : 'Show chunks / voice'}
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
                   patchPrefs({ firstThenBarEnabled: !prefs.firstThenBarEnabled })
                 }}
               >
                 <span aria-hidden="true">1️⃣</span>{' '}
                 {prefs.firstThenBarEnabled ? 'Hide First–Then bar' : 'Show First–Then bar'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  if (isParentSessionValid()) setQuickEditOpen(true)
-                  else {
-                    setGateTarget('quick')
-                    setQuickEditGate(true)
-                  }
-                }}
-              >
-                <span aria-hidden="true">⚡</span> Quick-Edit…
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  if (isParentSessionValid()) setAdminOpen(true)
-                  else {
-                    setGateTarget('admin')
-                    setQuickEditGate(true)
-                  }
-                }}
-              >
-                <span aria-hidden="true">🛠️</span> Full Admin…
               </button>
               <button
                 type="button"
@@ -1631,7 +1734,7 @@ export function TalkAac() {
                   requireGrownUp('qr', () => setQrShareOpen(true))
                 }}
               >
-                <span aria-hidden="true">▦</span> QR share folder
+                <span aria-hidden="true">▦</span> QR / copy to another device
               </button>
               <button
                 type="button"
@@ -1687,6 +1790,8 @@ export function TalkAac() {
               >
                 <span aria-hidden="true">♿</span> Access settings
               </button>
+                </>
+              ) : null}
               <button
                 type="button"
                 role="menuitem"
@@ -1780,7 +1885,7 @@ export function TalkAac() {
         </p>
       ) : null}
 
-      {prefs.gestaltBarEnabled && !locked ? (
+      {(prefs.gestaltBarEnabled || prefs.talkPathMode === 'gestalt' || prefs.talkPathMode === 'both') && !locked ? (
         <AacGestaltBar
           gestalts={library.gestalts}
           prosodyMood={prefs.prosodyMood}
@@ -2061,6 +2166,14 @@ export function TalkAac() {
             <span>Clear</span>
           </button>
         </div>
+      ) : null}
+
+      {prefs.advocacyStripEnabled && !prefs.regulationMode ? (
+        <AacAdvocacyStrip
+          theme={prefs.sensoryTheme}
+          onActivate={activateSuggestion}
+          onOpenRegulate={() => patchPrefs({ regulationMode: true })}
+        />
       ) : null}
 
       {showQuickTalk && quickTalk ? (
@@ -2579,7 +2692,7 @@ export function TalkAac() {
       ) : null}
 
 
-      {!prefs.regulationMode && !locked ? (
+      {!prefs.regulationMode ? (
         <button
           type="button"
           className="aac-regulate-fab"
@@ -2599,6 +2712,7 @@ export function TalkAac() {
             onApplyMaskPreset={applyMask}
             onOpenSnapAdd={() => {
               setQuickEditOpen(false)
+              setSnapAddPhotoFirst(false)
               setSnapAddOpen(true)
             }}
             onOpenAdmin={() => {
@@ -2608,6 +2722,10 @@ export function TalkAac() {
             onStartCoaching={(id) => {
               startCoaching(id)
               setQuickEditOpen(false)
+            }}
+            onTogglePartnerMode={() => {
+              setQuickEditOpen(false)
+              setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
             }}
             onClose={() => setQuickEditOpen(false)}
           />
@@ -2642,6 +2760,10 @@ export function TalkAac() {
                 startCoaching(id)
                 setAdminOpen(false)
               }}
+              onOpenQr={() => {
+                setAdminOpen(false)
+                setQrShareOpen(true)
+              }}
               onClose={() => setAdminOpen(false)}
             />
           </Suspense>
@@ -2653,7 +2775,11 @@ export function TalkAac() {
           <AacSnapAddWizard
             prefs={prefs}
             soundOn={settings.sensory.soundOn}
-            onClose={() => setSnapAddOpen(false)}
+            startOnPhoto={snapAddPhotoFirst}
+            onClose={() => {
+              setSnapAddOpen(false)
+              setSnapAddPhotoFirst(false)
+            }}
             onSave={(btn) => {
               updateSettings({
                 aacLibrary: {
@@ -2662,6 +2788,7 @@ export function TalkAac() {
                 },
               })
               setSnapAddOpen(false)
+              setSnapAddPhotoFirst(false)
             }}
           />
         </div>
@@ -2670,7 +2797,7 @@ export function TalkAac() {
       {quickEditGate ? (
         <ParentalGateModal
           difficulty={prefs.unlockChallengeDifficulty}
-          title={gateTarget === 'admin' ? 'Grown-up Full Admin' : 'Grown-up Quick-Edit'}
+          title={gateTarget === 'admin' ? 'Grown-up Full Admin' : gateTarget === 'snap' ? 'Snap & Add word' : 'Grown-up Quick-Edit'}
           blurb={
             gateTarget === 'admin'
               ? 'Unlock Full Admin for this session. The AAC editor still needs the parent PIN.'
@@ -2681,7 +2808,10 @@ export function TalkAac() {
             openParentSession()
             setQuickEditGate(false)
             if (gateTarget === 'admin') setAdminOpen(true)
-            else setQuickEditOpen(true)
+            else if (gateTarget === 'snap') {
+              setSnapAddPhotoFirst(true)
+              setSnapAddOpen(true)
+            } else setQuickEditOpen(true)
           }}
         />
       ) : null}

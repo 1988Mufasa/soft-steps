@@ -117,8 +117,17 @@ export type AacCategory = {
   minStage?: AacStage
 }
 
-/** Board lighting for light sensitivity — Calm Light (default) or Sensory Dark */
-export type AacSensoryTheme = 'calm-light' | 'sensory-dark'
+/** Board lighting for light sensitivity — calm Soft Steps look with optional high-contrast / softer modes */
+export type AacSensoryTheme = 'calm-light' | 'sensory-dark' | 'high-contrast' | 'soft-palette'
+
+/** Single-word builders vs GLP gestalt scripts — dual path without cluttering first viewport */
+export type AacTalkPathMode = 'builders' | 'gestalt' | 'both'
+
+/** Anti-stim dampening while locked / exploratory tapping */
+export type AacStimDampening = 'off' | 'gentle' | 'strong'
+
+/** Prefer a regional Web Speech pack when available (OS-limited) */
+export type AacVoiceRegion = 'auto' | 'en-US' | 'en-GB' | 'en-AU' | 'es'
 
 export type AacPrefs = {
   gridLayout: AacGridLayout
@@ -202,6 +211,22 @@ export type AacPrefs = {
    * Persisted with AAC prefs in local storage.
    */
   sensoryTheme: AacSensoryTheme
+  /**
+   * Always-visible thin self-advocacy strip on Talk (boundary phrases).
+   * Does not move the fixed 4×4 core; works while board-locked.
+   */
+  advocacyStripEnabled: boolean
+  /**
+   * Layout path: core single-word builders, GLP gestalt scripts, or both.
+   * Gestalt chrome stays collapsed unless path is gestalt/both.
+   */
+  talkPathMode: AacTalkPathMode
+  /**
+   * Soft anti-stim: escalate cooldown + soft babble volume while exploratory tapping.
+   */
+  stimDampening: AacStimDampening
+  /** Prefer regional OS voice packs when present (Web Speech only). */
+  voiceRegion: AacVoiceRegion
   /**
    * After tapping a word inside a category folder, return to the core board.
    * Helps kids build multi-word sentences (I + want + [folder word]).
@@ -292,6 +317,58 @@ export type AacPrefs = {
   /** Bumped when the default Talk page layout changes (one-time prefs migration). */
   layoutVersion: number
 }
+
+export const AAC_TALK_PATH_MODES: {
+  id: AacTalkPathMode
+  label: string
+  blurb: string
+}[] = [
+  {
+    id: 'builders',
+    label: 'Word builders',
+    blurb: 'Core 4×4 first — build sentences one word at a time.',
+  },
+  {
+    id: 'gestalt',
+    label: 'Gestalt scripts',
+    blurb: 'Show tone / chunks bar for GLP whole phrases (core stays fixed).',
+  },
+  {
+    id: 'both',
+    label: 'Builders + scripts',
+    blurb: 'Core builders with gestalt scripts available under Tone / chunks.',
+  },
+]
+
+export const AAC_STIM_DAMPENING: {
+  id: AacStimDampening
+  label: string
+  blurb: string
+}[] = [
+  { id: 'off', label: 'Off', blurb: 'No extra anti-stim (Speak still full volume).' },
+  {
+    id: 'gentle',
+    label: 'Gentle',
+    blurb: 'Soft tap volume + short same-tile cooldown while locked.',
+  },
+  {
+    id: 'strong',
+    label: 'Strong',
+    blurb: 'Softer babble + longer same-tile lockout to cut endless stim-taps.',
+  },
+]
+
+export const AAC_VOICE_REGIONS: {
+  id: AacVoiceRegion
+  label: string
+  langPrefix: string
+}[] = [
+  { id: 'auto', label: 'Auto (device)', langPrefix: '' },
+  { id: 'en-US', label: 'US English', langPrefix: 'en-US' },
+  { id: 'en-GB', label: 'UK English', langPrefix: 'en-GB' },
+  { id: 'en-AU', label: 'Australian', langPrefix: 'en-AU' },
+  { id: 'es', label: 'Spanish', langPrefix: 'es' },
+]
 
 export const AAC_BOARD_CONTEXTS: {
   id: AacBoardContextId
@@ -409,6 +486,28 @@ export const FITZGERALD_DARK: Record<AacPartOfSpeech, { bg: string; border: stri
   folder: { bg: '#242730', border: '#F48FB1' },
 }
 
+/** Softer desaturated Fitzgerald fills — still calm Soft Steps, less punchy */
+export const FITZGERALD_SOFT: Record<AacPartOfSpeech, { bg: string; border: string }> = {
+  pronoun: { bg: '#F3EBD0', border: '#C9B86A' },
+  verb: { bg: '#C5E6CE', border: '#6AAB7E' },
+  noun: { bg: '#F0D2B5', border: '#C99468' },
+  adjective: { bg: '#F0D2B5', border: '#C99468' },
+  social: { bg: '#F7F5F2', border: '#C5CBD3' },
+  misc: { bg: '#F7F5F2', border: '#C5CBD3' },
+  folder: { bg: '#EBCFDB', border: '#C48BA8' },
+}
+
+/** High-contrast Fitzgerald — near-black ink on bright fills */
+export const FITZGERALD_HC: Record<AacPartOfSpeech, { bg: string; border: string; color: string }> = {
+  pronoun: { bg: '#FFE566', border: '#000000', color: '#000000' },
+  verb: { bg: '#3DDB6A', border: '#000000', color: '#000000' },
+  noun: { bg: '#FF9A3D', border: '#000000', color: '#000000' },
+  adjective: { bg: '#FF9A3D', border: '#000000', color: '#000000' },
+  social: { bg: '#FFFFFF', border: '#000000', color: '#000000' },
+  misc: { bg: '#FFFFFF', border: '#000000', color: '#000000' },
+  folder: { bg: '#FF8FC4', border: '#000000', color: '#000000' },
+}
+
 /** Inline Fitzgerald styles for tiles / sentence chips by sensory theme */
 export function fitzgeraldTileStyle(
   partOfSpeech: AacPartOfSpeech,
@@ -417,6 +516,14 @@ export function fitzgeraldTileStyle(
   if (theme === 'sensory-dark') {
     const d = FITZGERALD_DARK[partOfSpeech]
     return { background: d.bg, borderColor: d.border, color: '#FFFFFF' }
+  }
+  if (theme === 'high-contrast') {
+    const h = FITZGERALD_HC[partOfSpeech]
+    return { background: h.bg, borderColor: h.border, color: h.color }
+  }
+  if (theme === 'soft-palette') {
+    const s = FITZGERALD_SOFT[partOfSpeech]
+    return { background: s.bg, borderColor: s.border }
   }
   const c = FITZGERALD_COLORS[partOfSpeech]
   return { background: c.bg, borderColor: c.border }
@@ -429,15 +536,38 @@ export const AAC_SENSORY_THEMES: {
 }[] = [
   {
     id: 'calm-light',
-    label: 'Calm Light Mode',
+    label: 'Calm Light',
     blurb: 'Soft warm off-white board with crisp Fitzgerald Key tiles.',
   },
   {
     id: 'sensory-dark',
-    label: 'Sensory Dark Mode',
+    label: 'Sensory Dark',
     blurb: 'Deep charcoal board, slate tiles, bright text — easier on light-sensitive eyes.',
   },
+  {
+    id: 'high-contrast',
+    label: 'High contrast',
+    blurb: 'Bright Fitzgerald fills with black borders for clearer edges.',
+  },
+  {
+    id: 'soft-palette',
+    label: 'Softer palette',
+    blurb: 'Quieter, desaturated tiles — still calm Soft Steps, less visual punch.',
+  },
 ]
+
+/** Cycle order for one-tap grown-up theme switch on Talk */
+export const AAC_SENSORY_THEME_CYCLE: AacSensoryTheme[] = [
+  'calm-light',
+  'soft-palette',
+  'high-contrast',
+  'sensory-dark',
+]
+
+export function nextSensoryTheme(current: AacSensoryTheme): AacSensoryTheme {
+  const i = AAC_SENSORY_THEME_CYCLE.indexOf(current)
+  return AAC_SENSORY_THEME_CYCLE[(i < 0 ? 0 : i + 1) % AAC_SENSORY_THEME_CYCLE.length]
+}
 
 export const GRID_LAYOUTS: {
   id: AacGridLayout
@@ -541,6 +671,10 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   attentionPhrase: DEFAULT_ATTENTION_PHRASE,
   bodyCheckEnabled: true,
   sensoryTheme: 'calm-light',
+  advocacyStripEnabled: true,
+  talkPathMode: 'builders',
+  stimDampening: 'gentle',
+  voiceRegion: 'auto',
   autoReturnFromFolder: true,
   phrasesBarEnabled: true,
   scriptsFolderEnabled: true,
@@ -579,7 +713,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   phonicsEnabled: false,
   reactionsStripEnabled: false,
   floorHoldEnabled: true,
-  layoutVersion: 3,
+  layoutVersion: 4,
 }
 
 export const REPEAT_COOLDOWN_OPTIONS: { ms: AacPrefs['repeatCooldownMs']; label: string }[] = [
@@ -961,7 +1095,19 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (typeof merged.firstThenBarEnabled !== 'boolean') merged.firstThenBarEnabled = false
   if (typeof merged.classroomVolumeBoost !== 'boolean') merged.classroomVolumeBoost = false
   if (typeof merged.strongTapHighlight !== 'boolean') merged.strongTapHighlight = true
-  if (merged.sensoryTheme !== 'sensory-dark') merged.sensoryTheme = 'calm-light'
+  if (!['calm-light', 'sensory-dark', 'high-contrast', 'soft-palette'].includes(merged.sensoryTheme)) {
+    merged.sensoryTheme = 'calm-light'
+  }
+  if (typeof merged.advocacyStripEnabled !== 'boolean') merged.advocacyStripEnabled = true
+  if (!['builders', 'gestalt', 'both'].includes(merged.talkPathMode as string)) {
+    merged.talkPathMode = 'builders'
+  }
+  if (!['off', 'gentle', 'strong'].includes(merged.stimDampening as string)) {
+    merged.stimDampening = 'gentle'
+  }
+  if (!['auto', 'en-US', 'en-GB', 'en-AU', 'es'].includes(merged.voiceRegion as string)) {
+    merged.voiceRegion = 'auto'
+  }
   if (typeof merged.autoReturnFromFolder !== 'boolean') merged.autoReturnFromFolder = true
   if (typeof merged.phrasesBarEnabled !== 'boolean') merged.phrasesBarEnabled = true
   if (typeof merged.scriptsFolderEnabled !== 'boolean') merged.scriptsFolderEnabled = true
@@ -1041,6 +1187,18 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
       // Clear transient coaching chrome on migrate
       merged.coachingPromptId = null
       merged.coachingStartedAt = null
+    }
+    // v4: parent/SLP wave — advocacy strip on; builders path; gentle stim dampening.
+    if (from < 4) {
+      if (typeof saved?.advocacyStripEnabled !== 'boolean') merged.advocacyStripEnabled = true
+      if (!saved?.talkPathMode) merged.talkPathMode = 'builders'
+      if (!saved?.stimDampening) merged.stimDampening = 'gentle'
+      if (!saved?.voiceRegion) merged.voiceRegion = 'auto'
+      // Keep gestalt chrome collapsed unless grown-up already enabled it or chose gestalt path
+      if (merged.talkPathMode === 'builders') merged.gestaltBarEnabled = false
+      if (merged.talkPathMode === 'gestalt' || merged.talkPathMode === 'both') {
+        merged.gestaltBarEnabled = true
+      }
     }
     merged.layoutVersion = DEFAULT_AAC_PREFS.layoutVersion
   }

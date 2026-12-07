@@ -1,4 +1,4 @@
-export type VoiceStyle = 'child' | 'gentle' | 'clear'
+export type VoiceStyle = 'child' | 'gentle' | 'clear' | 'expressive'
 
 export type VoiceOption = {
   uri: string
@@ -8,6 +8,8 @@ export type VoiceOption = {
   score: number
   /** Heuristic: name looks like a child / junior / kid pack */
   kidLikely: boolean
+  /** Best-effort region tag from lang / name */
+  region: 'US' | 'GB' | 'AU' | 'ES' | 'other'
 }
 
 type SpeechPrefs = {
@@ -39,14 +41,29 @@ const WARM_FEMALE_RE =
 
 const PREMIUM_RE = /premium|enhanced|neural|natural|superstar|wavenet|studio|online \(natural\)/
 
+function regionOf(v: SpeechSynthesisVoice): VoiceOption['region'] {
+  const lang = v.lang.toLowerCase()
+  const name = v.name.toLowerCase()
+  if (lang.startsWith('es') || /spanish|méxico|mexico|español/.test(name)) return 'ES'
+  if (lang.includes('en-gb') || lang.includes('en_gb') || /british|uk english|daniel|serena|kate/.test(name))
+    return 'GB'
+  if (lang.includes('en-au') || lang.includes('en_au') || /australian|karen|lee/.test(name)) return 'AU'
+  if (lang.includes('en-us') || lang.includes('en_us') || /us english|samantha|zoe|ava|siri/.test(name))
+    return 'US'
+  if (lang.startsWith('en')) return 'US'
+  return 'other'
+}
+
 function scoreVoice(v: SpeechSynthesisVoice): {
   score: number
   quality: VoiceOption['quality']
   kidLikely: boolean
+  region: VoiceOption['region']
 } {
   const name = `${v.name} ${v.lang}`.toLowerCase()
   let score = 0
   const kidLikely = CHILD_NAME_RE.test(name)
+  const region = regionOf(v)
 
   // Prefer true child / junior packs when the OS provides them
   if (kidLikely) score += 90
@@ -57,6 +74,8 @@ function scoreVoice(v: SpeechSynthesisVoice): {
   if (/google us english|google uk english female|microsoft (aria|jenny|emma|sonia)/.test(name)) {
     score += 65
   }
+  // Expressive / neural packs — better for natural kid-aged tone when present
+  if (/expressive|friendly|cheerful|warm|conversational/.test(name)) score += 25
   if (/female|woman|girl/.test(name)) score += 15
   if (v.localService) score += 10
   if (/^en(-|_)|en$/.test(v.lang.toLowerCase()) || name.includes('english')) score += 25
@@ -71,14 +90,14 @@ function scoreVoice(v: SpeechSynthesisVoice): {
 
   const quality: VoiceOption['quality'] =
     score >= 100 ? 'high' : score >= 40 ? 'good' : 'basic'
-  return { score, quality, kidLikely }
+  return { score, quality, kidLikely, region }
 }
 
 export function listSpeechVoices(): VoiceOption[] {
   if (!('speechSynthesis' in window)) return []
   const raw = window.speechSynthesis.getVoices()
   const options = raw.map((v) => {
-    const { score, quality, kidLikely } = scoreVoice(v)
+    const { score, quality, kidLikely, region } = scoreVoice(v)
     return {
       uri: v.voiceURI,
       name: v.name,
@@ -86,6 +105,7 @@ export function listSpeechVoices(): VoiceOption[] {
       quality,
       score,
       kidLikely,
+      region,
     }
   })
   options.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
@@ -161,6 +181,32 @@ export function prosodyForVoiceBand(band: VoiceAgeBand): { pitch: number; rate: 
   }
 }
 
+/**
+ * Prefer a regional OS voice pack when available.
+ * Soft Steps cannot install packs — documents limits in VoicePicker / Grown-ups.
+ */
+export function pickVoiceForRegion(
+  region: 'auto' | 'en-US' | 'en-GB' | 'en-AU' | 'es',
+  band: VoiceAgeBand = 'child',
+): SpeechSynthesisVoice | null {
+  if (region === 'auto') return pickVoiceForBand(band, 'en')
+  const prefix = region === 'es' ? 'es' : region.toLowerCase()
+  if (!('speechSynthesis' in window)) return null
+  const voices = window.speechSynthesis.getVoices()
+  if (!voices.length) return null
+  const ranked = listSpeechVoices()
+    .filter((o) => {
+      if (region === 'es') return o.lang.toLowerCase().startsWith('es') || o.region === 'ES'
+      if (region === 'en-GB') return o.region === 'GB' || o.lang.toLowerCase().includes('en-gb')
+      if (region === 'en-AU') return o.region === 'AU' || o.lang.toLowerCase().includes('en-au')
+      return o.region === 'US' || o.lang.toLowerCase().includes('en-us') || o.lang.toLowerCase().startsWith('en')
+    })
+    .sort((a, b) => Number(b.kidLikely) - Number(a.kidLikely) || b.score - a.score)
+  const hit = ranked[0]
+  if (hit) return voices.find((v) => v.voiceURI === hit.uri) ?? null
+  return pickVoiceForBand(band, prefix.slice(0, 2))
+}
+
 export function resolveVoice(
   langHint?: string,
   voiceURIOverride?: string,
@@ -207,6 +253,9 @@ export function styleToProsody(style: VoiceStyle): { pitch: number; rate: number
       return { pitch: 1.15, rate: 0.88 }
     case 'clear':
       return { pitch: 1.05, rate: 0.92 }
+    case 'expressive':
+      // Slightly more dynamic — still within Web Speech limits (no true emotion engine)
+      return { pitch: 1.32, rate: 1.0 }
     case 'child':
     default:
       // Warm kid-friendly — slightly raised pitch, moderate rate (not cartoonish)
@@ -222,7 +271,7 @@ export function getCachedVoiceOptions() {
 export function kidVoiceOsLimitNote(voices: VoiceOption[] = getCachedVoiceOptions()): string {
   const hasKid = voices.some((v) => v.kidLikely)
   if (hasKid) {
-    return 'A child/junior system voice was found. Soft Steps prefers it and still raises pitch slightly for warmth.'
+    return 'A child/junior system voice was found. Soft Steps prefers it and still raises pitch slightly for warmth. Regional / expressive tone still depends on installed OS packs.'
   }
-  return 'No true child voice pack is installed on this device. Soft Steps picks the warmest available system voice and raises pitch / eases rate. On Mac: System Settings → Accessibility → Spoken Content → Manage Voices. On iOS/Android: install a kid/junior TTS voice if the OS offers one.'
+  return 'No true child voice pack is installed on this device. Soft Steps picks the warmest available system voice and raises pitch / eases rate. On Mac: System Settings → Accessibility → Spoken Content → Manage Voices. On iOS/Android: install a kid/junior TTS voice if the OS offers one. Soft Steps cannot ship aging or regional packs — only pitch, rate, and pack selection.'
 }

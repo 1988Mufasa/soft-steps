@@ -1,7 +1,7 @@
 import { softBubblePop, speakText, type SpeakOverrides } from './calmAudio'
 import type { AacButton, AacPrefs } from '../data/aacPresets'
 import { prosodyOverrides } from '../data/aacTherapist'
-import { pickVoiceForBand, prosodyForVoiceBand } from './voices'
+import { pickVoiceForBand, pickVoiceForRegion, prosodyForVoiceBand } from './voices'
 
 let activeClip: HTMLAudioElement | null = null
 let boostCtx: AudioContext | null = null
@@ -36,14 +36,29 @@ function aacSpeakOpts(prefs: AacPrefs, extra?: SpeakAacOpts): SpeakOverrides {
     basePitch,
     baseRate,
   )
-  const langPrefix = prefs.boardLang === 'es' ? 'es' : 'en'
-  const lang = extra?.lang ?? (langPrefix === 'es' ? 'es-ES' : 'en-US')
-  const voiceURI =
-    extra?.voiceURI ?? pickVoiceForBand(prefs.voiceAgeBand, langPrefix)?.voiceURI
+  const region = prefs.voiceRegion ?? 'auto'
+  const langPrefix =
+    prefs.boardLang === 'es' || region === 'es' ? 'es' : region === 'auto' ? 'en' : region.slice(0, 2)
+  const lang =
+    extra?.lang ??
+    (region === 'en-GB'
+      ? 'en-GB'
+      : region === 'en-AU'
+        ? 'en-AU'
+        : langPrefix === 'es'
+          ? 'es-ES'
+          : 'en-US')
+  const picked =
+    region === 'auto'
+      ? pickVoiceForBand(prefs.voiceAgeBand, langPrefix)
+      : pickVoiceForRegion(region, prefs.voiceAgeBand)
+  const voiceURI = extra?.voiceURI ?? picked?.voiceURI
   const babble = Boolean(extra?.babble) && !extra?.forceFullVolume && !prefs.classroomVolumeBoost
   const profileVol =
     typeof prefs.speechVolume === 'number' ? Math.min(1, Math.max(0.35, prefs.speechVolume)) : 1
   const moodVol = Math.min(mood.volume, profileVol)
+  // Strong stim dampening whispers exploratory taps further
+  const babbleCap = prefs.stimDampening === 'strong' ? 0.22 : 0.35
   return {
     pitch: extra?.pitch ?? mood.pitch,
     rate: extra?.rate ?? mood.rate,
@@ -53,7 +68,7 @@ function aacSpeakOpts(prefs: AacPrefs, extra?: SpeakAacOpts): SpeakOverrides {
       (prefs.classroomVolumeBoost || extra?.forceFullVolume
         ? 1
         : babble
-          ? Math.min(0.35, moodVol)
+          ? Math.min(babbleCap, moodVol)
           : moodVol),
     lang,
     voiceURI,

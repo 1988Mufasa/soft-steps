@@ -38,11 +38,11 @@ Kids always land on Talk. There is no hub that markets learning modules.
 ## Talk board
 
 - Landscape tablet-first, fixed 4×4 Fitzgerald grid — **fits the viewport with no page scroll** (tested 1024×768, 1366×1024, phone landscape)
-- First viewport = one calm board: Speak | strip | Clear + left nav (Back / Core Words / QuickFires / Topics) + core 4×4 + one Regulate corner FAB
-- **Collapsed by default** (⋯ / Quick-Edit / Admin): Context bar, First–Then, Tone/chunks, Model/Partner chips, device status, coaching banners
+- First viewport = one calm board: Speak | strip | Clear + **self-advocacy strip** + left nav (Back / Core Words / QuickFires / Topics) + core 4×4 + Regulate FAB (works while locked)
+- **Collapsed by default** (⋯ primary: Model / Partner / Snap & Add / Quick-Edit / Admin; More tools… for the rest)
 - Topics (AAC only): Phrases, First/Then, Body check, Feelings, Calm, Big grid, About me, Excuse me — **no Learn games folder**
 - Motor-planning slots, mask/stage, Model mode, word forms, parental gate, board lock
-- Calm Light / Sensory Dark; Mulberry symbols offline
+- Display: Calm Light / Softer palette / High contrast / Sensory Dark; Mulberry symbols offline
 
 Screenshots: `media/aac-main-fit-screen.png`, `media/aac-main-decluttered.png`, `media/aac-device-core.png`, `media/aac-main-screen-calm-light.png`
 
@@ -139,6 +139,27 @@ Keeps decluttered one-screen Talk; core motor-planning slots **never rearrange**
 
 Also: partner ASR lang tracks board EN/ES; ES word-form tables for common core ids.
 
+## Parent / SLP feature wave — UX, advocacy, voices, lock, display
+
+Same invariants: AAC-only Talk, no-scroll landscape board, fixed 4×4 core, offline / no cloud accounts, COPPA-safe. Cross-device = local JSON/QR restore (no login).
+
+| Theme | What landed |
+|-------|-------------|
+| **1. Faster grown-up UX** | Quick-Edit leads with Partner / Model / coaching; ⋯ menu flattened (primary actions + More tools…); Snap & Add from top bar |
+| **2. Snap & Add** | Photo-first + **Save now** (skip mic); 📷 on Talk when unlocked; fringe only |
+| **3. Cross-device / offline** | Full Admin + Grown-ups **Copy to another device** handoff (phone/tablet/home/school); QR blurb; PWA offline after install |
+| **4. Self-advocacy** | Always-on advocacy strip + Regulate + QuickFires: *I don't want to*, *Leave me alone*, *I need space*, *Bathroom*… Core 4×4 unchanged |
+| **5. Voices** | Kid-aged / expressive / regional (US·UK·AU·ES) picks in VoicePicker + voice bank; OS pack limits documented |
+| **6. Builders + GLP** | Talk path toggle: Word builders / Gestalt scripts / Both (gestalt chrome only when needed) |
+| **7. Lock & anti-stim** | Soft kiosk traps Back + Escape; stim dampening gentle/strong; Regulate FAB while locked; Guided Access kit updated |
+| **8. Sensory display** | Four themes with one-tap cycle on Talk + Grown-ups / Quick-Edit chips |
+
+### Known limits
+- Soft kiosk is **not** MDM — still need iOS Guided Access / Android pin to block Home and videos.
+- Web Speech cannot ship true aging / regional packs; empty region falls back to Auto.
+- QR still strips photos; large boards use JSON package.
+- No cloud accounts / sync.
+
 ## AAC next six — lock kit, voice, routines, replay, symbols, autosave
 
 Same invariants: AAC-only Talk, no-scroll landscape board, fixed 4×4 core, offline / no accounts, COPPA-safe local storage.
@@ -188,9 +209,10 @@ Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/so
 
 ## Saved branch / PR
 
-- Branch: `cursor/aac-next-six-da69` (next six AAC upgrades)
-- PR: https://github.com/1988Mufasa/soft-steps/pull/6
-- Prior merged: `cursor/aac-device-upgrades-62fd` · https://github.com/1988Mufasa/soft-steps/pull/5
+- Branch: `cursor/parent-slp-feature-wave-c5b3`
+- PR: (open against `main`)
+- Prior merged: `cursor/aac-next-six-da69` · https://github.com/1988Mufasa/soft-steps/pull/6
+- Prior: `cursor/aac-device-upgrades-62fd` · https://github.com/1988Mufasa/soft-steps/pull/5
 - Prior AAC MVP: `cursor/aac-first-home-5418` · https://github.com/1988Mufasa/soft-steps/pull/2
 - CI: no GitHub Actions workflows in this repo
 - Capacitor: `npm run mobile:ios` / `mobile:android` — Daniel signs on Mac (`docs/STORE_PACKAGING.md`)
@@ -198,14 +220,12 @@ Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/so
 ## Key paths
 
 - Talk board: `src/pages/care/TalkAac.tsx`
+- Advocacy strip: `src/components/AacAdvocacyStrip.tsx`
+- Device handoff: `src/components/AacDeviceHandoff.tsx`
+- Quick-Edit / Snap & Add: `src/components/AacQuickEditPanel.tsx`, `AacSnapAddWizard.tsx`
 - Lock kit: `src/components/GuidedAccessGuide.tsx`
-- Routine packs: `src/data/aacRoutinePacks.ts`
-- Partner replay: `src/data/aacPartnerModelLog.ts`, `src/components/AacPartnerModelReplay.tsx`
-- Symbol search: `src/components/AacSymbolSearchPanel.tsx`
-- Autosave / storage: `src/utils/aacBoardAutosave.ts`
-- Mulberry precache: `src/utils/mulberryPrecache.ts`
-- Profile voice: `src/data/aacProfileVoice.ts`
-- Voice bank / Find / History: `src/components/AacVoiceBankModal.tsx`, `AacFindStrip.tsx`, `AacMessageHistoryPanel.tsx`
+- Voices: `src/audio/voices.ts`, `src/components/VoicePicker.tsx`
+- Prefs / themes: `src/data/aacPresets.ts`
 - Grown-ups: `src/pages/ParentDashboard.tsx`
 - Store packaging: `docs/STORE_PACKAGING.md`
 - Routes: `src/App.tsx`

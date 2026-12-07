@@ -212,6 +212,29 @@ export type AacQuickFire = {
 }
 
 export const QUICKFIRES: AacQuickFire[] = [
+  // Self-advocacy & boundaries first — immediate Talk access (also on advocacy strip / Regulate)
+  {
+    id: 'qf-dont-want',
+    label: "I don't want to",
+    speak: "I don't want to",
+    emoji: '🙅',
+    partOfSpeech: 'social',
+  },
+  {
+    id: 'qf-leave-alone',
+    label: 'Leave me alone',
+    speak: 'Leave me alone',
+    emoji: '🚪',
+    partOfSpeech: 'social',
+  },
+  {
+    id: 'qf-need-space',
+    label: 'I need space',
+    speak: 'I need space',
+    emoji: '↔️',
+    partOfSpeech: 'social',
+  },
+  { id: 'qf-bathroom', label: 'Bathroom', speak: 'Bathroom', emoji: '🚻', partOfSpeech: 'noun' },
   { id: 'qf-yes', label: 'Yes', emoji: '👍', partOfSpeech: 'social' },
   { id: 'qf-no', label: 'No', emoji: '👎', partOfSpeech: 'social' },
   { id: 'qf-please', label: 'Please', emoji: '🙏', partOfSpeech: 'social' },

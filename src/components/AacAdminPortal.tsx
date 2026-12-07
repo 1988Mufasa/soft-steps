@@ -5,6 +5,12 @@ import { downloadBlob, generateIepProgressPdf, summarizeUsage } from '../data/aa
 import { AacMotorSandbox } from './AacMotorSandbox'
 import { AAC_COACHING_PROMPTS } from '../data/aacCoaching'
 import { downloadDevicePackage, parseFlexibleAacImport } from '../utils/aacDevicePackage'
+import { AacDeviceHandoff } from './AacDeviceHandoff'
+import {
+  AAC_SENSORY_THEMES,
+  AAC_STIM_DAMPENING,
+  AAC_TALK_PATH_MODES,
+} from '../data/aacPresets'
 
 type Props = {
   library: AacLibrary
@@ -18,6 +24,7 @@ type Props = {
   onOpenEditor: () => void
   onOpenVoiceBank: () => void
   onStartCoaching: (promptId: string) => void
+  onOpenQr?: () => void
   onClose: () => void
 }
 
@@ -36,9 +43,10 @@ export function AacAdminPortal({
   onOpenEditor,
   onOpenVoiceBank,
   onStartCoaching,
+  onOpenQr,
   onClose,
 }: Props) {
-  const [tab, setTab] = useState<'unlock' | 'motor' | 'reports' | 'team' | 'customize'>('reports')
+  const [tab, setTab] = useState<'unlock' | 'motor' | 'reports' | 'team' | 'customize'>('team')
   const [importMsg, setImportMsg] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const summary30 = useMemo(() => summarizeUsage(usageLog, 30), [usageLog])
@@ -194,33 +202,21 @@ export function AacAdminPortal({
 
       {tab === 'team' ? (
         <div className="aac-admin-pane">
-          <h3>Clinic ↔ home backup</h3>
-          <p className="fine-print">
-            One-tap JSON export includes the AAC board, voice-bank clips, and local progress.
-            Import on another device offline. No accounts, no upload.
-          </p>
-          <div className="confirm-row" style={{ marginTop: '0.5rem' }}>
-            <button type="button" className="btn btn-primary" onClick={exportDevice}>
-              Download board + progress
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => fileRef.current?.click()}
-            >
-              Import package…
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json,.json"
-              hidden
-              onChange={(e) => {
-                onPickImport(e.target.files?.[0] ?? null)
-                e.target.value = ''
-              }}
-            />
-          </div>
+          <AacDeviceHandoff
+            onExportPackage={exportDevice}
+            onImportPackage={() => fileRef.current?.click()}
+            onOpenQr={onOpenQr}
+          />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              onPickImport(e.target.files?.[0] ?? null)
+              e.target.value = ''
+            }}
+          />
           {importMsg ? <p className="fine-print" role="status">{importMsg}</p> : null}
           <div className="confirm-row" style={{ marginTop: '0.75rem' }}>
             <button type="button" className="btn btn-ghost" onClick={onExportBackup}>
@@ -258,9 +254,61 @@ export function AacAdminPortal({
         <div className="aac-admin-pane">
           <h3>Deep customize</h3>
           <p className="fine-print">
-            Opens the full AAC editor (PIN session). Prefer Snap &amp; Add / Quick-Edit for fast
-            session work.
+            Prefer Snap &amp; Add / Quick-Edit for fast session work. Editor still needs the parent
+            PIN.
           </p>
+          <p className="field-label">Talk path</p>
+          <div className="aac-chip-row">
+            {AAC_TALK_PATH_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className={`chip ${prefs.talkPathMode === m.id ? 'is-active' : ''}`}
+                onClick={() =>
+                  onChangePrefs({
+                    talkPathMode: m.id,
+                    gestaltBarEnabled: m.id === 'gestalt' || m.id === 'both',
+                  })
+                }
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <p className="field-label">Sensory theme</p>
+          <div className="aac-chip-row">
+            {AAC_SENSORY_THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`chip ${prefs.sensoryTheme === t.id ? 'is-active' : ''}`}
+                onClick={() => onChangePrefs({ sensoryTheme: t.id })}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <p className="field-label">Stim dampening</p>
+          <div className="aac-chip-row">
+            {AAC_STIM_DAMPENING.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`chip ${prefs.stimDampening === s.id ? 'is-active' : ''}`}
+                onClick={() => onChangePrefs({ stimDampening: s.id })}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <label className="check-line">
+            <input
+              type="checkbox"
+              checked={prefs.advocacyStripEnabled}
+              onChange={(e) => onChangePrefs({ advocacyStripEnabled: e.target.checked })}
+            />
+            Self-advocacy strip on Talk
+          </label>
           <label className="field-label">
             Hidden tile style
             <select

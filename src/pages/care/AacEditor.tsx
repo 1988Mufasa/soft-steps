@@ -894,9 +894,17 @@ export function AacEditor() {
           <VoicePicker
             voiceURI={settings.sensory.voiceURI}
             voiceStyle={settings.sensory.voiceStyle}
-            onChange={({ voiceURI, voiceStyle }) => {
+            voiceRegion={library.prefs.voiceRegion}
+            onChange={({ voiceURI, voiceStyle, voiceRegion }) => {
               updateSettings({
                 sensory: { ...settings.sensory, voiceURI, voiceStyle },
+                aacLibrary: {
+                  ...library,
+                  prefs: {
+                    ...library.prefs,
+                    voiceRegion: voiceRegion ?? library.prefs.voiceRegion,
+                  },
+                },
               })
               setMsg('Voice updated.')
             }}
