@@ -39,6 +39,7 @@ import {
   type SoftStepsLegacyBackup,
 } from '../utils/backup'
 import { downloadDevicePackage, parseFlexibleAacImport } from '../utils/aacDevicePackage'
+import { AacDeviceHandoff } from '../components/AacDeviceHandoff'
 import { buildWeekInsightsText } from '../utils/insights'
 
 /** AAC-only: legacy care routes redirect to Talk — do not expose dead toggles. */
@@ -574,55 +575,43 @@ export function ParentDashboard() {
 
         <article className="dash-card">
           <h2>Backup &amp; restore</h2>
-          <p className="fine-print">
-            Clinic ↔ home: one-tap JSON of the AAC board + progress (no account). Full app backups
-            below are AES‑GCM encrypted with your PIN — PIN hashes are never written into the file.
-          </p>
-          <div className="confirm-row" style={{ marginBottom: '0.75rem' }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                downloadDevicePackage(settings.aacLibrary)
-                setSaved('Downloaded AAC board + progress JSON (share offline).')
-              }}
-            >
-              Download board + progress
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => aacPackageRef.current?.click()}
-            >
-              Import board package…
-            </button>
-            <input
-              ref={aacPackageRef}
-              type="file"
-              accept="application/json,.json"
-              hidden
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                e.target.value = ''
-                if (!file) return
-                const reader = new FileReader()
-                reader.onload = () => {
-                  const parsed = parseFlexibleAacImport(String(reader.result ?? ''))
-                  if (!parsed) {
-                    setSaved('That file is not a Soft Steps AAC package.')
-                    return
-                  }
-                  updateSettings({ aacLibrary: parsed.library })
-                  setSaved(
-                    parsed.appliedProgress
-                      ? 'AAC board + progress restored.'
-                      : 'AAC board restored (no progress in file).',
-                  )
+          <AacDeviceHandoff
+            onExportPackage={() => {
+              downloadDevicePackage(settings.aacLibrary)
+              setSaved('Downloaded AAC board + progress JSON (share offline).')
+            }}
+            onImportPackage={() => aacPackageRef.current?.click()}
+          />
+          <input
+            ref={aacPackageRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              const reader = new FileReader()
+              reader.onload = () => {
+                const parsed = parseFlexibleAacImport(String(reader.result ?? ''))
+                if (!parsed) {
+                  setSaved('That file is not a Soft Steps AAC package.')
+                  return
                 }
-                reader.readAsText(file)
-              }}
-            />
-          </div>
+                updateSettings({ aacLibrary: parsed.library })
+                setSaved(
+                  parsed.appliedProgress
+                    ? 'AAC board + progress restored.'
+                    : 'AAC board restored (no progress in file).',
+                )
+              }
+              reader.readAsText(file)
+            }}
+          />
+          <p className="fine-print" style={{ marginTop: '0.75rem' }}>
+            Full app backups below are AES‑GCM encrypted with your PIN — PIN hashes are never written
+            into the file. Soft Steps stays offline after Home Screen / PWA install.
+          </p>
           <label className="field-label">
             PIN for encrypt / decrypt (full app backup)
             <input
@@ -921,9 +910,17 @@ export function ParentDashboard() {
           <VoicePicker
             voiceURI={settings.sensory.voiceURI}
             voiceStyle={settings.sensory.voiceStyle}
-            onChange={({ voiceURI, voiceStyle }) => {
+            voiceRegion={settings.aacLibrary.prefs.voiceRegion}
+            onChange={({ voiceURI, voiceStyle, voiceRegion }) => {
               updateSettings({
                 sensory: { ...settings.sensory, voiceURI, voiceStyle },
+                aacLibrary: {
+                  ...settings.aacLibrary,
+                  prefs: {
+                    ...settings.aacLibrary.prefs,
+                    voiceRegion: voiceRegion ?? settings.aacLibrary.prefs.voiceRegion,
+                  },
+                },
               })
               setSaved('Voice updated — tap Preview to hear it.')
             }}
@@ -1064,12 +1061,22 @@ export function ParentDashboard() {
               [
                 {
                   id: 'calm-light' as const,
-                  label: 'Calm Light Mode',
-                  hint: 'Soft off-white (#F5F6F8)',
+                  label: 'Calm Light',
+                  hint: 'Soft off-white board',
+                },
+                {
+                  id: 'soft-palette' as const,
+                  label: 'Softer palette',
+                  hint: 'Quieter, desaturated tiles',
+                },
+                {
+                  id: 'high-contrast' as const,
+                  label: 'High contrast',
+                  hint: 'Bright fills · black borders',
                 },
                 {
                   id: 'sensory-dark' as const,
-                  label: 'Sensory Dark Mode',
+                  label: 'Sensory Dark',
                   hint: 'Charcoal board · less glare',
                 },
               ] as const
@@ -1092,11 +1099,7 @@ export function ParentDashboard() {
                       },
                     },
                   })
-                  setSaved(
-                    opt.id === 'sensory-dark'
-                      ? 'Sensory Dark Mode on for Talk board.'
-                      : 'Calm Light Mode on for Talk board.',
-                  )
+                  setSaved(`${opt.label} on for Talk board.`)
                 }}
               >
                 {opt.label}

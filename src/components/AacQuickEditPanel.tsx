@@ -1,6 +1,14 @@
 import type { AacPrefs } from '../data/aacPresets'
-import { AAC_MASK_PRESETS, type AacMaskPresetId } from '../data/aacMaskPresets'
+import {
+  AAC_MASK_PRESETS,
+  type AacMaskPresetId,
+} from '../data/aacMaskPresets'
 import { AAC_COACHING_PROMPTS } from '../data/aacCoaching'
+import {
+  AAC_SENSORY_THEMES,
+  AAC_STIM_DAMPENING,
+  AAC_TALK_PATH_MODES,
+} from '../data/aacPresets'
 
 type Props = {
   prefs: AacPrefs
@@ -9,12 +17,14 @@ type Props = {
   onOpenSnapAdd: () => void
   onOpenAdmin: () => void
   onStartCoaching: (promptId: string) => void
+  /** One-tap Partner Mode (parental gate handled by caller) */
+  onTogglePartnerMode: () => void
   onClose: () => void
 }
 
 /**
  * Quick-Edit overlay — fast session tweaks on Talk without leaving the board.
- * Deep customize lives in Full Admin.
+ * Model language + Snap & Add first; deep customize lives in Full Admin.
  */
 export function AacQuickEditPanel({
   prefs,
@@ -23,6 +33,7 @@ export function AacQuickEditPanel({
   onOpenSnapAdd,
   onOpenAdmin,
   onStartCoaching,
+  onTogglePartnerMode,
   onClose,
 }: Props) {
   return (
@@ -34,9 +45,112 @@ export function AacQuickEditPanel({
         </button>
       </header>
       <p className="fine-print">
-        Session tweaks for SLPs / teachers. Core slots never move. Use Full Admin for reports &amp;
-        backups.
+        Fast SLP / parent tools. Core 4×4 never moves. Full Admin for reports &amp; device handoff.
       </p>
+
+      <h3 className="aac-access-subhead">Model language</h3>
+      <div className="confirm-row">
+        <button
+          type="button"
+          className={`btn ${prefs.partnerModelEnabled ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={onTogglePartnerMode}
+        >
+          {prefs.partnerModelEnabled ? 'Exit Partner Mode' : 'Partner Mode'}
+        </button>
+        <button
+          type="button"
+          className={`btn ${prefs.modelMode ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => onChange({ modelMode: !prefs.modelMode })}
+        >
+          {prefs.modelMode ? 'Exit Model' : 'Model mode'}
+        </button>
+      </div>
+      <div className="aac-chip-row" style={{ marginTop: '0.4rem' }}>
+        {AAC_COACHING_PROMPTS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="chip"
+            title={p.blurb}
+            onClick={() => onStartCoaching(p.id)}
+          >
+            {p.emoji} {p.title}
+          </button>
+        ))}
+      </div>
+
+      <h3 className="aac-access-subhead">Add a personal word</h3>
+      <button type="button" className="btn btn-primary" onClick={onOpenSnapAdd}>
+        Snap &amp; Add / photo word
+      </button>
+      <p className="fine-print">Type or photo → save. Fringe only — core slots stay put.</p>
+
+      <h3 className="aac-access-subhead">Talk path</h3>
+      <div className="aac-chip-row" role="radiogroup" aria-label="Builders or gestalt">
+        {AAC_TALK_PATH_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            role="radio"
+            aria-checked={prefs.talkPathMode === m.id}
+            className={`chip ${prefs.talkPathMode === m.id ? 'is-active' : ''}`}
+            title={m.blurb}
+            onClick={() =>
+              onChange({
+                talkPathMode: m.id,
+                gestaltBarEnabled: m.id === 'gestalt' || m.id === 'both',
+              })
+            }
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      <h3 className="aac-access-subhead">Display</h3>
+      <div className="aac-chip-row" role="radiogroup" aria-label="Sensory theme">
+        {AAC_SENSORY_THEMES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="radio"
+            aria-checked={prefs.sensoryTheme === t.id}
+            className={`chip ${prefs.sensoryTheme === t.id ? 'is-active' : ''}`}
+            title={t.blurb}
+            onClick={() => onChange({ sensoryTheme: t.id })}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <label className="check-line">
+        <input
+          type="checkbox"
+          checked={prefs.advocacyStripEnabled}
+          onChange={(e) => onChange({ advocacyStripEnabled: e.target.checked })}
+        />
+        Self-advocacy strip on Talk
+      </label>
+
+      <h3 className="aac-access-subhead">Anti-distraction</h3>
+      <div className="aac-chip-row">
+        {AAC_STIM_DAMPENING.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className={`chip ${prefs.stimDampening === s.id ? 'is-active' : ''}`}
+            title={s.blurb}
+            onClick={() =>
+              onChange({
+                stimDampening: s.id,
+                babbleMode: s.id !== 'off' ? true : prefs.babbleMode,
+              })
+            }
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
 
       <h3 className="aac-access-subhead">Mask presets</h3>
       <div className="aac-chip-row">
@@ -66,81 +180,59 @@ export function AacQuickEditPanel({
         </select>
       </label>
 
-      <h3 className="aac-access-subhead">Talk chrome (hidden by default)</h3>
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.contextBarEnabled}
-          onChange={(e) => onChange({ contextBarEnabled: e.target.checked })}
-        />
-        Context bar
-      </label>
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.firstThenBarEnabled}
-          onChange={(e) => onChange({ firstThenBarEnabled: e.target.checked })}
-        />
-        First–Then bar
-      </label>
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.gestaltBarEnabled}
-          onChange={(e) => onChange({ gestaltBarEnabled: e.target.checked })}
-        />
-        Tone / chunks (GLP)
-      </label>
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.showDeviceStatus}
-          onChange={(e) => onChange({ showDeviceStatus: e.target.checked })}
-        />
-        Device status chip
-      </label>
-
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.maskPaintMode}
-          onChange={(e) => onChange({ maskPaintMode: e.target.checked })}
-        />
-        Mask Mode (eye / drag to hide)
-      </label>
-
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.pauseDataLogging}
-          onChange={(e) => onChange({ pauseDataLogging: e.target.checked })}
-        />
-        Pause data logging
-      </label>
-      <p className="fine-print">
-        Message history (⋯ → Message history) has its own pause/clear. Backups &amp; voice banking
-        live in Full Admin → Team sync.
-      </p>
-
-      <h3 className="aac-access-subhead">Weekly coaching (10 min highlight)</h3>
-      <div className="aac-chip-row">
-        {AAC_COACHING_PROMPTS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className="chip"
-            title={p.blurb}
-            onClick={() => onStartCoaching(p.id)}
-          >
-            {p.emoji} {p.title}
-          </button>
-        ))}
-      </div>
+      <details className="aac-quick-more">
+        <summary>More session chrome</summary>
+        <label className="check-line">
+          <input
+            type="checkbox"
+            checked={prefs.contextBarEnabled}
+            onChange={(e) => onChange({ contextBarEnabled: e.target.checked })}
+          />
+          Context bar
+        </label>
+        <label className="check-line">
+          <input
+            type="checkbox"
+            checked={prefs.firstThenBarEnabled}
+            onChange={(e) => onChange({ firstThenBarEnabled: e.target.checked })}
+          />
+          First–Then bar
+        </label>
+        <label className="check-line">
+          <input
+            type="checkbox"
+            checked={prefs.gestaltBarEnabled}
+            onChange={(e) => onChange({ gestaltBarEnabled: e.target.checked })}
+          />
+          Tone / chunks (GLP)
+        </label>
+        <label className="check-line">
+          <input
+            type="checkbox"
+            checked={prefs.showDeviceStatus}
+            onChange={(e) => onChange({ showDeviceStatus: e.target.checked })}
+          />
+          Device status chip
+        </label>
+        <label className="check-line">
+          <input
+            type="checkbox"
+            checked={prefs.maskPaintMode}
+            onChange={(e) => onChange({ maskPaintMode: e.target.checked })}
+          />
+          Mask Mode (eye / drag to hide)
+        </label>
+        <label className="check-line">
+          <input
+            type="checkbox"
+            checked={prefs.pauseDataLogging}
+            onChange={(e) => onChange({ pauseDataLogging: e.target.checked })}
+          />
+          Pause data logging
+        </label>
+      </details>
 
       <div className="confirm-row" style={{ marginTop: '0.75rem' }}>
-        <button type="button" className="btn btn-secondary" onClick={onOpenSnapAdd}>
-          Snap &amp; Add word
-        </button>
         <button type="button" className="btn btn-primary" onClick={onOpenAdmin}>
           Full Admin…
         </button>

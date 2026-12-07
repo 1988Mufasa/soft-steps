@@ -157,6 +157,10 @@ export function AacQrSharePanel({
         </button>
       </header>
       <p className="fine-print">{AAC_QR_LIMITS_NOTE}</p>
+      <p className="fine-print">
+        Phone ↔ tablet ↔ home ↔ school: scan this QR on the other device (or paste JSON). No cloud
+        login. For full board + progress + voice bank, use Full Admin → Copy to another device.
+      </p>
 
       <label className="field-label">
         Folder to share

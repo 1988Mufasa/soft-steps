@@ -8,25 +8,36 @@ import { prosodyOverrides, type AacProsodyMood } from '../data/aacTherapist'
 type Props = {
   prefs: AacPrefs
   soundOn: boolean
+  /** Open directly on photo capture for one-tap Snap */
+  startOnPhoto?: boolean
   onSave: (button: Omit<AacButton, 'order' | 'source'> & { order?: number; source?: 'custom' }) => void
   onClose: () => void
 }
 
 /**
- * Zero-friction 3-step Snap & Add — type → Mulberry or photo → TTS / emotion / mic.
- * New words land in a custom fringe folder; core slots never move.
+ * Zero-friction Snap & Add — type / photo → optional voice.
+ * Express path: photo or Mulberry + Save now (skip mic). Fringe only; core never moves.
  */
-export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
-  const [step, setStep] = useState<1 | 2 | 3>(1)
+export function AacSnapAddWizard({
+  prefs,
+  soundOn,
+  startOnPhoto = false,
+  onSave,
+  onClose,
+}: Props) {
+  const [step, setStep] = useState<1 | 2 | 3>(startOnPhoto ? 2 : 1)
   const [label, setLabel] = useState('')
   const [emoji, setEmoji] = useState('💬')
   const [mulberryFile, setMulberryFile] = useState<string | undefined>()
   const [photoDataUrl, setPhotoDataUrl] = useState<string | undefined>()
   const [audioDataUrl, setAudioDataUrl] = useState<string | undefined>()
   const [mood, setMood] = useState<AacProsodyMood>(prefs.prosodyMood ?? 'neutral')
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState(
+    startOnPhoto ? 'Take a photo or pick Mulberry, then name the word.' : '',
+  )
   const rec = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
+  const photoInputRef = useRef<HTMLInputElement>(null)
 
   const speakPreview = () => {
     const o = prosodyOverrides(mood, prefs.speechPitch, prefs.speechRate)
@@ -37,17 +48,18 @@ export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
     })
   }
 
-  const autoMulberry = () => {
+  const autoMulberry = (forLabel = label) => {
     const file =
-      resolveMulberryFileSync(label, mulberryLookup.byKey) ||
-      resolveMulberryFileSync(label.trim().toLowerCase(), mulberryLookup.byKey)
+      resolveMulberryFileSync(forLabel, mulberryLookup.byKey) ||
+      resolveMulberryFileSync(forLabel.trim().toLowerCase(), mulberryLookup.byKey)
     if (file) {
       setMulberryFile(file)
       setPhotoDataUrl(undefined)
       setStatus(`Mulberry symbol: ${file}`)
-    } else {
-      setStatus('No Mulberry match — take a photo or keep emoji.')
+      return true
     }
+    setStatus('No Mulberry match — take a photo or keep emoji.')
+    return false
   }
 
   const onPhoto = async (file: File | null) => {
@@ -57,7 +69,11 @@ export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
       if (typeof reader.result === 'string') {
         setPhotoDataUrl(reader.result)
         setMulberryFile(undefined)
-        setStatus('Photo attached (stored on device only).')
+        if (!label.trim()) {
+          const base = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 24)
+          if (base) setLabel(base)
+        }
+        setStatus('Photo attached (on device only). Save now or add a voice.')
       }
     }
     reader.readAsDataURL(file)
@@ -92,12 +108,13 @@ export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
     }
   }
 
-  const finish = () => {
-    const id = `custom-${label.toLowerCase().replace(/\W+/g, '-').slice(0, 24)}-${Date.now().toString(36)}`
+  const finish = (word = label) => {
+    const trimmed = word.trim() || (photoDataUrl ? 'Photo word' : 'New word')
+    const id = `custom-${trimmed.toLowerCase().replace(/\W+/g, '-').slice(0, 24)}-${Date.now().toString(36)}`
     onSave({
       id,
-      label: label.trim() || 'New word',
-      speak: label.trim() || 'New word',
+      label: trimmed,
+      speak: trimmed,
       emoji: emoji || '💬',
       categoryId: 'family',
       partOfSpeech: 'noun',
@@ -109,6 +126,9 @@ export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
     })
   }
 
+  const canSave =
+    Boolean(label.trim()) || Boolean(photoDataUrl) || Boolean(mulberryFile)
+
   return (
     <div className="aac-snap-add" role="dialog" aria-label="Snap and add word">
       <header className="aac-speech-map-head">
@@ -117,7 +137,35 @@ export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
           Close
         </button>
       </header>
-      <p className="fine-print">Adds a fringe word only — core motor-planning slots never move.</p>
+      <p className="fine-print">
+        SLP-friendly: photo or type → Save now. Voice optional. Core motor-planning slots never move.
+      </p>
+
+      <div className="confirm-row" style={{ marginBottom: '0.5rem' }}>
+        <label className="btn btn-secondary aac-file-btn">
+          📷 Photo
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(e) => {
+              void onPhoto(e.target.files?.[0] ?? null)
+              setStep(2)
+              e.target.value = ''
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={!canSave}
+          onClick={() => finish()}
+        >
+          Save now
+        </button>
+      </div>
 
       {step === 1 ? (
         <div className="aac-snap-step">
@@ -126,7 +174,7 @@ export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
             <input
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. splash"
+              placeholder="e.g. splash · Grandma · blue cup"
               autoFocus
             />
           </label>
@@ -134,24 +182,48 @@ export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
             Emoji fallback
             <input value={emoji} onChange={(e) => setEmoji(e.target.value.slice(0, 4))} />
           </label>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={!label.trim()}
-            onClick={() => {
-              autoMulberry()
-              setStep(2)
-            }}
-          >
-            Next — symbol
-          </button>
+          <div className="confirm-row">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={!label.trim()}
+              onClick={() => {
+                autoMulberry()
+                setStep(2)
+              }}
+            >
+              Next — symbol
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!label.trim()}
+              onClick={() => {
+                autoMulberry()
+                finish()
+              }}
+            >
+              Save with auto symbol
+            </button>
+          </div>
         </div>
       ) : null}
 
       {step === 2 ? (
         <div className="aac-snap-step">
+          {!label.trim() ? (
+            <label className="field-label">
+              Name this word
+              <input
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder="What should Soft Steps say?"
+                autoFocus
+              />
+            </label>
+          ) : null}
           <div className="confirm-row">
-            <button type="button" className="btn btn-secondary" onClick={autoMulberry}>
+            <button type="button" className="btn btn-secondary" onClick={() => autoMulberry()}>
               Auto Mulberry
             </button>
             <label className="btn btn-secondary aac-file-btn">
@@ -173,15 +245,23 @@ export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
             ) : (
               <span className="aac-comm-emoji">{emoji}</span>
             )}
-            <strong>{label}</strong>
+            <strong>{label || '…'}</strong>
           </div>
           {status ? <p className="fine-print">{status}</p> : null}
           <div className="confirm-row">
             <button type="button" className="btn btn-ghost" onClick={() => setStep(1)}>
               Back
             </button>
-            <button type="button" className="btn btn-primary" onClick={() => setStep(3)}>
-              Next — voice
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!canSave}
+              onClick={() => finish()}
+            >
+              Save now
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => setStep(3)}>
+              Add voice…
             </button>
           </div>
         </div>
@@ -207,7 +287,9 @@ export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => (rec.current?.state === 'recording' ? rec.current.stop() : void startMic())}
+              onClick={() =>
+                rec.current?.state === 'recording' ? rec.current.stop() : void startMic()
+              }
             >
               {rec.current?.state === 'recording' ? 'Stop mic' : 'Mic record'}
             </button>
@@ -218,7 +300,7 @@ export function AacSnapAddWizard({ prefs, soundOn, onSave, onClose }: Props) {
             <button type="button" className="btn btn-ghost" onClick={() => setStep(2)}>
               Back
             </button>
-            <button type="button" className="btn btn-primary" onClick={finish}>
+            <button type="button" className="btn btn-primary" disabled={!canSave} onClick={() => finish()}>
               Save word
             </button>
           </div>

@@ -476,6 +476,76 @@ export const REGULATION_BUTTONS: AacContextSuggestion[] = [
   { id: 'reg-dont-touch', label: "Don't touch", speak: "Don't touch", emoji: '🙅' },
   { id: 'reg-done', label: 'All done', speak: 'All done', emoji: '✅', buttonId: 'alldone' },
   { id: 'reg-stop', label: 'Stop', speak: 'Stop', emoji: '🛑', buttonId: 'stop' },
+  {
+    id: 'reg-dont-want',
+    label: "I don't want to",
+    speak: "I don't want to",
+    emoji: '🙅‍♂️',
+  },
+  {
+    id: 'reg-leave-alone',
+    label: 'Leave me alone',
+    speak: 'Leave me alone',
+    emoji: '🚪',
+  },
+  {
+    id: 'reg-need-space',
+    label: 'I need space',
+    speak: 'I need space',
+    emoji: '↔️',
+  },
+  {
+    id: 'reg-bathroom',
+    label: 'Bathroom',
+    speak: 'Bathroom',
+    emoji: '🚻',
+    buttonId: 'bathroom',
+  },
+]
+
+/**
+ * Always-visible Talk strip — boundary / self-advocacy phrases for immediate access.
+ * Core 4×4 never moves; strip sits above the board body.
+ */
+export const ADVOCACY_STRIP: AacContextSuggestion[] = [
+  {
+    id: 'adv-dont-want',
+    label: "I don't want to",
+    speak: "I don't want to",
+    emoji: '🙅',
+  },
+  {
+    id: 'adv-leave',
+    label: 'Leave me alone',
+    speak: 'Leave me alone',
+    emoji: '🚪',
+  },
+  {
+    id: 'adv-space',
+    label: 'I need space',
+    speak: 'I need space',
+    emoji: '↔️',
+  },
+  {
+    id: 'adv-bathroom',
+    label: 'Bathroom',
+    speak: 'Bathroom',
+    emoji: '🚻',
+    buttonId: 'bathroom',
+  },
+  {
+    id: 'adv-break',
+    label: 'Need a break',
+    speak: 'I need a break',
+    emoji: '⏸️',
+  },
+  {
+    id: 'adv-stop',
+    label: 'Stop',
+    speak: 'Stop',
+    emoji: '🛑',
+    buttonId: 'stop',
+  },
 ]
 
 export const PARTNER_ROUTINES: {
