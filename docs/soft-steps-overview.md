@@ -109,15 +109,32 @@ Core 4×4 motor-planning slots **never auto-rearrange** on updates, new words, p
 | **QR + audio** | Optional short audio in QR when it still fits (else stripped + multi-QR). Photos never in QR | Team sync / QR panel |
 | **Weekly coaching** | Bath / Snack / Playground / Bedtime prompts highlight target words ~10 min for parents | `media/aac-mvp-coaching-bath.png` |
 
+## AAC MVP wave 3 — repair, bilingual, fatigue, VSD, voices
+
+Keeps decluttered one-screen Talk; core slots never move.
+
+| Feature | MVP behavior | Screenshot |
+|---------|--------------|------------|
+| **Floor-hold + repair** | Compact Hold on / Wait / I have something — speaks **without clearing** the strip. Repair menu: That’s not what I meant / Listen again / I’m joking | `media/aac-mvp-floor-hold.png` |
+| **EN↔ES code-switch** | One-tap **ES/EN** on Talk; same grid spots; labels + TTS lang swap; strip keeps chips (labels refresh) | `media/aac-mvp-bilingual-es.png` |
+| **Fatigue Assist** | Heuristic on rapid blocked/miss taps → widen edge pad / dwell / targets (slots unchanged). Manual force on/off in ⋯ | toast when active |
+| **Babble / stimming** | Soft volume on exploratory tile taps; **Speak** stays full room volume | ⋯ menu |
+| **VSD + grid** | Playground + snack sample scenes with hotspots → core/fringe suggestions under scene; grown-up photo upload (local) | `media/aac-mvp-vsd-playground.png`, `media/aac-mvp-vsd-hotspot.png` |
+| **Age-band voices** | young / child / teen picks best available Web Speech voice (OS packs limit true aging) | ⋯ Voice: … |
+| **Reactions & sounds** | Optional strip: laugh / sigh / groan / gasp / silly (local Web Audio) | `media/aac-mvp-reactions.png` |
+| **Phonics bridge** | Optional sound-out letters then word while speaking singles | ⋯ Phonics |
+
 ### Hardware / browser limits (documented in UI)
 
 - **No eye-gaze** hardware or fake calibration.
-- **Web Speech** prosody is device-voice limited (pitch/rate/volume only).
+- **Web Speech** prosody is device-voice limited (pitch/rate/volume only). Spanish/EN voices and age-band picks depend on **installed OS / browser voice packs** — Soft Steps cannot ship true aging voices.
 - **QR camera import** needs Chrome/Edge `BarcodeDetector` + camera permission; otherwise paste QR JSON.
 - **Video on gestalts** needs mic/camera permission; some browsers only store short WebM locally; large data URLs can fill device storage — keep clips short.
 - **QR size**: ~900 chars/chunk; short audio only when under multi-QR budget (≤8 pages); photos never embedded — use JSON backup for large boards.
 - **IEP PDF** generated fully on-device; Soft Steps does not email or upload it.
 - Dual-corner unlock needs two simultaneous touches (tablet / multi-touch); mouse desktop can still use padlock hold + challenge.
+- Phonics uses letter names from the active TTS engine (not full IPA).
+- Reaction SFX are synthesized locally (not studio libraries).
 - No cloud accounts, no upload.
 
 ### Deferred

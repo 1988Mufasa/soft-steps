@@ -248,6 +248,22 @@ export type AacPrefs = {
   coachingPromptId: string | null
   /** When coaching highlight started (epoch ms) */
   coachingStartedAt: number | null
+  /** Board UI + TTS language (EN↔ES code-switch; slots unchanged) */
+  boardLang: import('./aacI18n').AacBoardLang
+  /** Soft exploratory taps (Speak button still full volume) */
+  babbleMode: boolean
+  /** Auto motor soften when rapid miss/short-tap heuristic fires */
+  fatigueAssistAuto: boolean
+  /** Grown-up locked fatigue assist on/off (overrides auto) */
+  fatigueAssistManual: boolean | null
+  /** Age-band voice preference (best-effort Web Speech) */
+  voiceAgeBand: 'young' | 'child' | 'teen'
+  /** Sound-out letters while speaking (literacy bridge) */
+  phonicsEnabled: boolean
+  /** Show compact reactions/SFX strip */
+  reactionsStripEnabled: boolean
+  /** Show floor-hold + repair row (default on — ultra-fast social) */
+  floorHoldEnabled: boolean
   /** Bumped when the default Talk page layout changes (one-time prefs migration). */
   layoutVersion: number
 }
@@ -339,6 +355,8 @@ export type AacLibrary = {
   favoritePlaces: import('./aacTherapist').AacFavoritePlace[]
   /** Affirming local usage log (pause anytime) */
   usageLog: import('./aacUsage').AacUsageEvent[]
+  /** Custom / sample visual scene displays */
+  vsdScenes: import('./aacVsd').AacVsdScene[]
 }
 
 /** Fitzgerald Key fills — yellow pronouns, green verbs, orange nouns/descriptors, white social, pink lists. */
@@ -524,6 +542,14 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   includeAudioInQr: true,
   coachingPromptId: null,
   coachingStartedAt: null,
+  boardLang: 'en',
+  babbleMode: false,
+  fatigueAssistAuto: true,
+  fatigueAssistManual: null,
+  voiceAgeBand: 'child',
+  phonicsEnabled: false,
+  reactionsStripEnabled: false,
+  floorHoldEnabled: true,
   layoutVersion: 3,
 }
 
@@ -783,6 +809,7 @@ export function createDefaultAacLibrary(): AacLibrary {
     lastPartnerUtterance: '',
     favoritePlaces: [],
     usageLog: [],
+    vsdScenes: [],
   }
 }
 
@@ -941,6 +968,16 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (merged.coachingStartedAt != null && typeof merged.coachingStartedAt !== 'number') {
     merged.coachingStartedAt = null
   }
+  if (merged.boardLang !== 'es') merged.boardLang = 'en'
+  if (typeof merged.babbleMode !== 'boolean') merged.babbleMode = false
+  if (typeof merged.fatigueAssistAuto !== 'boolean') merged.fatigueAssistAuto = true
+  if (merged.fatigueAssistManual != null && typeof merged.fatigueAssistManual !== 'boolean') {
+    merged.fatigueAssistManual = null
+  }
+  if (!['young', 'child', 'teen'].includes(merged.voiceAgeBand as string)) merged.voiceAgeBand = 'child'
+  if (typeof merged.phonicsEnabled !== 'boolean') merged.phonicsEnabled = false
+  if (typeof merged.reactionsStripEnabled !== 'boolean') merged.reactionsStripEnabled = false
+  if (typeof merged.floorHoldEnabled !== 'boolean') merged.floorHoldEnabled = true
   if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
     // One-time migrations — never rearrange core motor-planning slots.
     const neverConfigured = !saved?.setupComplete
@@ -1094,6 +1131,9 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
     usageLog: Array.isArray((saved as AacLibrary).usageLog)
       ? ((saved as AacLibrary).usageLog as import('./aacUsage').AacUsageEvent[])
       : baseExtras.usageLog,
+    vsdScenes: Array.isArray((saved as { vsdScenes?: unknown }).vsdScenes)
+      ? ((saved as AacLibrary).vsdScenes as import('./aacVsd').AacVsdScene[])
+      : baseExtras.vsdScenes,
     partnerModelPath: Array.isArray(saved.partnerModelPath)
       ? saved.partnerModelPath.filter((x): x is string => typeof x === 'string')
       : baseExtras.partnerModelPath,

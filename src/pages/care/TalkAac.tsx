@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   speakAacButton,
-  speakAacSentence,
   speakAboutMe,
   speakAttention,
 } from '../../audio/aacSpeech'
-import { speakText as speakCalm } from '../../audio/calmAudio'
+import { speakPhonics, speakText as speakCalm } from '../../audio/calmAudio'
+import { pickVoiceForBand } from '../../audio/voices'
 import { AacBigGridOverlay } from '../../components/AacBigGridOverlay'
 import { AacBoardLock } from '../../components/AacBoardLock'
 import { AacBodyCheck } from '../../components/AacBodyCheck'
@@ -20,6 +20,8 @@ import { AacQrSharePanel } from '../../components/AacQrSharePanel'
 import { AacQuickEditPanel } from '../../components/AacQuickEditPanel'
 import { AacAdminPortal } from '../../components/AacAdminPortal'
 import { AacSnapAddWizard } from '../../components/AacSnapAddWizard'
+import { AacFloorHoldBar } from '../../components/AacFloorHoldBar'
+import { AacVsdPanel } from '../../components/AacVsdPanel'
 import { AacRegulationBoard } from '../../components/AacRegulationBoard'
 import { AacScanController } from '../../components/AacScanController'
 import { AacScriptsPanel } from '../../components/AacScriptsPanel'
@@ -54,6 +56,11 @@ import type { BodyCheckItem } from '../../data/aacBodyCheck'
 import { wordFormsFor } from '../../data/aacWordForms'
 import { PEER_SOCIAL_PACKS } from '../../data/aacPeerPacks'
 import { applyMaskPreset, type AacMaskPresetId } from '../../data/aacMaskPresets'
+import {
+  resolveAacLabel,
+  type AacBoardLang,
+} from '../../data/aacI18n'
+import { AAC_REACTIONS, playReaction } from '../../data/aacReactions'
 import { activeCoachingWordIds, AAC_COACHING_PROMPTS } from '../../data/aacCoaching'
 import { appendUsageEvent, type AacUsageEvent } from '../../data/aacUsage'
 import {
@@ -98,6 +105,9 @@ export function TalkAac() {
   const [adminOpen, setAdminOpen] = useState(false)
   const [snapAddOpen, setSnapAddOpen] = useState(false)
   const [quickEditGate, setQuickEditGate] = useState(false)
+  const [vsdOpen, setVsdOpen] = useState(false)
+  const [fatigueActive, setFatigueActive] = useState(false)
+  const missBurst = useRef<{ at: number; n: number }>({ at: 0, n: 0 })
   const maskPaintRef = useRef(false)
   const paintMaskIfDragging = (btnId: string) => {
     if (!prefs.maskPaintMode || !maskPaintRef.current) return
@@ -112,14 +122,62 @@ export function TalkAac() {
       },
     })
   }
-  const ttsOpts = () => {
+
+  const fatigueOn =
+    prefs.fatigueAssistManual === true ||
+    (prefs.fatigueAssistManual == null && prefs.fatigueAssistAuto && fatigueActive)
+  const effectivePrefs: AacPrefs = fatigueOn
+    ? {
+        ...prefs,
+        edgeDeadZonePx: Math.max(prefs.edgeDeadZonePx, 24) as AacPrefs['edgeDeadZonePx'],
+        dwellMs: prefs.dwellMs === 0 ? 500 : prefs.dwellMs,
+        largeButtons: true,
+      }
+    : prefs
+
+  const boardLang: AacBoardLang = prefs.boardLang === 'es' ? 'es' : 'en'
+  const ttsLang = boardLang === 'es' ? 'es-ES' : 'en-US'
+  const ageVoice = () => pickVoiceForBand(prefs.voiceAgeBand, boardLang)?.voiceURI
+
+  const ttsOpts = (opts?: { babble?: boolean; full?: boolean }) => {
     const mood = prosodyOverrides(prefs.prosodyMood ?? 'neutral', prefs.speechPitch, prefs.speechRate)
+    const babble = Boolean(opts?.babble ?? prefs.babbleMode) && !opts?.full
     return {
       pitch: mood.pitch,
       rate: mood.rate,
-      forceFullVolume: prefs.classroomVolumeBoost,
-      volume: prefs.classroomVolumeBoost ? 1 : mood.volume,
+      forceFullVolume: Boolean(opts?.full) || prefs.classroomVolumeBoost,
+      volume:
+        opts?.full || prefs.classroomVolumeBoost
+          ? 1
+          : babble
+            ? Math.min(0.35, mood.volume)
+            : mood.volume,
+      lang: ttsLang,
+      voiceURI: ageVoice(),
     }
+  }
+
+  const speakBoard = (
+    text: string,
+    opts?: { babble?: boolean; full?: boolean; phonics?: boolean },
+  ) => {
+    if (
+      opts?.phonics ||
+      (prefs.phonicsEnabled && !opts?.full && text.trim().split(/\s+/).length === 1)
+    ) {
+      speakPhonics(text, settings.sensory.soundOn, ttsOpts(opts))
+      return
+    }
+    speakCalm(text, settings.sensory.soundOn, ttsOpts(opts))
+  }
+
+  const noteMiss = () => {
+    if (!prefs.fatigueAssistAuto || prefs.fatigueAssistManual === false) return
+    const now = Date.now()
+    if (now - missBurst.current.at > 20_000) missBurst.current = { at: now, n: 0 }
+    missBurst.current.n += 1
+    missBurst.current.at = now
+    if (missBurst.current.n >= 5) setFatigueActive(true)
   }
 
   const partnerRoutine = PARTNER_ROUTINES.find((r) => r.id === prefs.partnerRoutineId)
@@ -347,6 +405,7 @@ export function TalkAac() {
       now - lastTap.current.at < cooldownMs
     ) {
       // No TTS/custom audio, no sentence-strip duplicate, no glow/bounce.
+      noteMiss()
       return false
     }
     lastTap.current = { id: btn.id, at: now }
@@ -359,7 +418,8 @@ export function TalkAac() {
       }, cooldownMs)
     }
 
-    const spoken = (speakOverride || btn.speak || btn.label).trim()
+    const localized = resolveAacLabel(btn, boardLang)
+    const spoken = (speakOverride || localized.speak || localized.label).trim()
     flashGlow(btn.id, spoken)
     logUsage(
       prefs.regulationMode ? 'regulation' : 'single',
@@ -376,16 +436,10 @@ export function TalkAac() {
     const voiceBtn: AacButton =
       banked && !btn.audioDataUrl ? { ...btn, audioDataUrl: banked } : btn
     if (prefs.speakOnTap || prefs.audioLabels || prefs.modelMode) {
-      if (speakOverride) {
-        speakCalm(spoken, settings.sensory.soundOn, ttsOpts())
+      if (speakOverride || prefs.babbleMode || prefs.phonicsEnabled || boardLang === 'es') {
+        speakBoard(spoken, { babble: prefs.babbleMode && !prefs.modelMode })
       } else {
-        speakAacButton(
-          speakOverride
-            ? { ...voiceBtn, speak: speakOverride, label: speakOverride }
-            : voiceBtn,
-          settings.sensory.soundOn,
-          prefs,
-        )
+        speakAacButton(voiceBtn, settings.sensory.soundOn, prefs)
       }
     }
     if (prefs.modelMode) {
@@ -584,7 +638,11 @@ export function TalkAac() {
 
   const speakMessage = () => {
     if (!message.length || prefs.modelMode) return
-    speakAacSentence(message, settings.sensory.soundOn, prefs)
+    const text = message
+      .map((b) => resolveAacLabel(b, boardLang).speak)
+      .join(' ')
+    // Speak is always full room volume — even in Babble mode
+    speakBoard(text, { full: true })
     pushRecentFromMessage(message)
   }
 
@@ -696,7 +754,7 @@ export function TalkAac() {
       data-aac-theme={prefs.sensoryTheme}
       style={
         {
-          ['--aac-edge-pad' as string]: `${prefs.edgeDeadZonePx}px`,
+          ['--aac-edge-pad' as string]: `${effectivePrefs.edgeDeadZonePx}px`,
           ['--aac-symbol-scale' as string]: String(1.15 - prefs.symbolTextBalance * 0.55),
           ['--aac-text-scale' as string]: String(0.85 + prefs.symbolTextBalance * 0.55),
         } as CSSProperties
@@ -777,6 +835,17 @@ export function TalkAac() {
                 title={prefs.sensoryTheme === 'sensory-dark' ? 'Calm Light' : 'Sensory Dark'}
               >
                 <Icon name={prefs.sensoryTheme === 'sensory-dark' ? 'bulb' : 'moon'} />
+              </button>
+              <button
+                type="button"
+                className="aac-top-btn aac-lang-toggle"
+                onClick={() => patchPrefs({ boardLang: boardLang === 'en' ? 'es' : 'en' })}
+                aria-label={
+                  boardLang === 'en' ? 'Switch board to Spanish' : 'Switch board to English'
+                }
+                title="Code-switch EN ↔ ES — same slots"
+              >
+                {boardLang === 'en' ? 'ES' : 'EN'}
               </button>
               <button
                 type="button"
@@ -953,6 +1022,93 @@ export function TalkAac() {
               >
                 <span aria-hidden="true">📶</span>{' '}
                 {prefs.showDeviceStatus ? 'Hide device status' : 'Show device status'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ floorHoldEnabled: !prefs.floorHoldEnabled })
+                }}
+              >
+                <span aria-hidden="true">✋</span>{' '}
+                {prefs.floorHoldEnabled ? 'Hide Hold on / Repair' : 'Show Hold on / Repair'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ reactionsStripEnabled: !prefs.reactionsStripEnabled })
+                }}
+              >
+                <span aria-hidden="true">😂</span>{' '}
+                {prefs.reactionsStripEnabled ? 'Hide reactions & sounds' : 'Reactions & sounds'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ babbleMode: !prefs.babbleMode })
+                }}
+              >
+                <span aria-hidden="true">🫧</span>{' '}
+                {prefs.babbleMode ? 'Babble mode off' : 'Babble / stimming (soft taps)'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  patchPrefs({ phonicsEnabled: !prefs.phonicsEnabled })
+                }}
+              >
+                <span aria-hidden="true">🔤</span>{' '}
+                {prefs.phonicsEnabled ? 'Phonics off' : 'Phonics sound-out'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  const next =
+                    prefs.voiceAgeBand === 'young'
+                      ? 'child'
+                      : prefs.voiceAgeBand === 'child'
+                        ? 'teen'
+                        : 'young'
+                  patchPrefs({ voiceAgeBand: next })
+                }}
+              >
+                <span aria-hidden="true">🎙️</span> Voice: {prefs.voiceAgeBand}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  if (prefs.fatigueAssistManual === true) {
+                    patchPrefs({ fatigueAssistManual: false })
+                    setFatigueActive(false)
+                  } else {
+                    patchPrefs({ fatigueAssistManual: true })
+                    setFatigueActive(true)
+                  }
+                }}
+              >
+                <span aria-hidden="true">🦾</span>{' '}
+                {fatigueOn ? 'Fatigue Assist on (tap to force off)' : 'Fatigue Assist'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setVsdOpen(true)
+                }}
+              >
+                <span aria-hidden="true">🛝</span> Visual scenes (VSD)
               </button>
               <button
                 type="button"
@@ -1282,6 +1438,50 @@ export function TalkAac() {
         />
       ) : null}
 
+      {prefs.floorHoldEnabled ? (
+        <AacFloorHoldBar
+          lang={boardLang}
+          onSpeak={(text) => speakBoard(text, { full: true })}
+          onListenAgain={() => speakMessage()}
+        />
+      ) : null}
+
+      {prefs.reactionsStripEnabled ? (
+        <div className="aac-reactions" role="toolbar" aria-label="Reactions and sounds">
+          {AAC_REACTIONS.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              className="aac-reaction-chip"
+              onClick={() => {
+                playReaction(r.id)
+                if (r.speak) speakBoard(r.speak, { babble: true })
+              }}
+            >
+              <span aria-hidden="true">{r.emoji}</span>
+              {r.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {fatigueOn ? (
+        <p className="aac-chrome-toast" role="status">
+          <strong>Fatigue Assist</strong>
+          <span className="fine-print">wider targets · slots unchanged</span>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => {
+              patchPrefs({ fatigueAssistManual: false })
+              setFatigueActive(false)
+            }}
+          >
+            Off
+          </button>
+        </p>
+      ) : null}
+
       {prefs.messageBar ? (
         <div className="aac-speakbar" aria-label="Sentence strip">
           <button
@@ -1330,7 +1530,7 @@ export function TalkAac() {
                       ) : (
                         <span aria-hidden="true">{visual.emoji}</span>
                       )}
-                      <em>{b.label}</em>
+                      <em>{resolveAacLabel(b, boardLang).label}</em>
                     </span>
                   )
                 })
@@ -1483,7 +1683,8 @@ export function TalkAac() {
                   <AacWordButton
                     key={btn.id}
                     btn={btn}
-                    prefs={prefs}
+                    prefs={effectivePrefs}
+                    displayLabel={resolveAacLabel(btn, boardLang).label}
                     theme={prefs.sensoryTheme}
                     glowing={glowId === btn.id}
                     scanHighlight={scanHighlightId === btn.id}
@@ -1649,6 +1850,14 @@ export function TalkAac() {
                   onClick={ringAttention}
                 />
               ) : null}
+              <PageTile
+                label="Visual scenes"
+                emoji="🛝"
+                tone="folder"
+                badge
+                theme={prefs.sensoryTheme}
+                onClick={() => setVsdOpen(true)}
+              />
               {prefs.peerPacksEnabled
                 ? PEER_SOCIAL_PACKS.map((pack) => (
                     <PageTile
@@ -1885,6 +2094,31 @@ export function TalkAac() {
             setQuickEditOpen(true)
           }}
         />
+      ) : null}
+
+      {vsdOpen ? (
+        <div className="aac-overlay-scrim">
+          <AacVsdPanel
+            customScenes={library.vsdScenes || []}
+            buttons={library.buttons}
+            onClose={() => setVsdOpen(false)}
+            onSpeakHotspot={(text) => speakBoard(text, { full: true })}
+            onActivateSuggestion={(btn) => {
+              activate(btn)
+            }}
+            onSaveCustom={(scene) =>
+              updateSettings({
+                aacLibrary: {
+                  ...library,
+                  vsdScenes: [
+                    ...(library.vsdScenes || []).filter((x) => x.id !== scene.id),
+                    scene,
+                  ],
+                },
+              })
+            }
+          />
+        </div>
       ) : null}
 
       {qrShareOpen ? (
@@ -2144,6 +2378,7 @@ function PageTile({
 function AacWordButton({
   btn,
   prefs,
+  displayLabel,
   theme,
   onActivate,
   onLongPress,
@@ -2160,6 +2395,7 @@ function AacWordButton({
 }: {
   btn: AacButton
   prefs: AacPrefs
+  displayLabel?: string
   theme: AacSensoryTheme
   onActivate: () => void
   onLongPress?: () => void
@@ -2227,7 +2463,7 @@ function AacWordButton({
       }`}
       role="listitem"
       style={style}
-      aria-label={btn.speak || btn.label}
+      aria-label={displayLabel || btn.speak || btn.label}
       onPointerDown={touch.onPointerDown}
       onPointerUp={touch.onPointerUp}
       onPointerCancel={touch.onPointerCancel}
@@ -2257,7 +2493,7 @@ function AacWordButton({
         </button>
       ) : null}
       {prefs.showLabels || prefs.audioLabels ? (
-        <span className="aac-comm-label">{btn.label}</span>
+        <span className="aac-comm-label">{displayLabel || btn.label}</span>
       ) : null}
       <span
         className={`aac-comm-visual ${isPhoto ? 'is-photo-frame' : ''} ${

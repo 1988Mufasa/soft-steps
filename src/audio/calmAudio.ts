@@ -70,6 +70,10 @@ export type SpeakOverrides = {
   volume?: number
   /** Skip soft-audio quieting (noisy classroom AAC) */
   forceFullVolume?: boolean
+  /** BCP-47 hint for bilingual TTS (en / es) — OS voice packs limit quality */
+  lang?: string
+  /** Prefer a specific system voiceURI for this utterance */
+  voiceURI?: string
 }
 
 /**
@@ -86,7 +90,8 @@ export function speakText(text: string, soundOn: boolean, overrides?: SpeakOverr
     const prosody = styleToProsody(prefs.style)
     const { softAudio } = getAudioSensory()
     const u = new SpeechSynthesisUtterance(text)
-    const voice = resolveVoice()
+    if (overrides?.lang) u.lang = overrides.lang
+    const voice = resolveVoice(overrides?.lang, overrides?.voiceURI)
     if (voice) u.voice = voice
     const pitch = overrides?.pitch ?? prosody.pitch
     const rate = overrides?.rate ?? prosody.rate
@@ -111,6 +116,23 @@ export function speakText(text: string, soundOn: boolean, overrides?: SpeakOverr
   } catch {
     /* ignore */
   }
+}
+
+/** Speak letters then the whole word (literacy bridge). OS letter names vary by voice. */
+export function speakPhonics(word: string, soundOn: boolean, overrides?: SpeakOverrides) {
+  if (!soundOn || !word.trim()) return
+  const letters = word
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-záéíóúüñ]/gi, '')
+    .split('')
+  if (!letters.length) {
+    speakText(word, soundOn, overrides)
+    return
+  }
+  const slow = { ...overrides, rate: Math.min(overrides?.rate ?? 0.85, 0.78) }
+  speakText(letters.join('… '), soundOn, slow)
+  window.setTimeout(() => speakText(word, soundOn, overrides), 280 + letters.length * 220)
 }
 
 /** Preview helper for Parent tools — always speaks a short sample. */
