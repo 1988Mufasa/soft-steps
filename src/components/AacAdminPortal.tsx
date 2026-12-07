@@ -36,12 +36,11 @@ export function AacAdminPortal({
   const summary30 = useMemo(() => summarizeUsage(usageLog, 30), [usageLog])
 
   const makePdf = (days: 30 | 90) => {
-    const blob = generateIepProgressPdf({
+    void generateIepProgressPdf({
       childLabel,
       log: usageLog,
       days,
-    })
-    downloadBlob(blob, `soft-steps-aac-progress-${days}d.pdf`)
+    }).then((blob) => downloadBlob(blob, `soft-steps-aac-progress-${days}d.pdf`))
   }
 
   return (

@@ -1,11 +1,23 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   speakAacButton,
   speakAboutMe,
   speakAttention,
 } from '../../audio/aacSpeech'
-import { speakPhonics, speakText as speakCalm } from '../../audio/calmAudio'
+import {
+  speakPhonics,
+  speakText as speakCalm,
+  type PhonicsProgress,
+} from '../../audio/calmAudio'
 import { pickVoiceForBand } from '../../audio/voices'
 import { AacBigGridOverlay } from '../../components/AacBigGridOverlay'
 import { AacBoardLock } from '../../components/AacBoardLock'
@@ -18,8 +30,11 @@ import { AacGestaltBar } from '../../components/AacGestaltBar'
 import { AacPhrasesBar } from '../../components/AacPhrasesBar'
 import { AacQrSharePanel } from '../../components/AacQrSharePanel'
 import { AacQuickEditPanel } from '../../components/AacQuickEditPanel'
-import { AacAdminPortal } from '../../components/AacAdminPortal'
 import { AacSnapAddWizard } from '../../components/AacSnapAddWizard'
+
+const AacAdminPortal = lazy(() =>
+  import('../../components/AacAdminPortal').then((m) => ({ default: m.AacAdminPortal })),
+)
 import { AacFloorHoldBar } from '../../components/AacFloorHoldBar'
 import { AacVsdPanel } from '../../components/AacVsdPanel'
 import { AacRegulationBoard } from '../../components/AacRegulationBoard'
@@ -106,8 +121,12 @@ export function TalkAac() {
   const [snapAddOpen, setSnapAddOpen] = useState(false)
   const [quickEditGate, setQuickEditGate] = useState(false)
   const [gateTarget, setGateTarget] = useState<'quick' | 'admin'>('quick')
+  const [grownUpToolGate, setGrownUpToolGate] = useState<
+    null | 'mask' | 'qr' | 'access' | 'speech' | 'logging' | 'clear-masks'
+  >(null)
   const [vsdOpen, setVsdOpen] = useState(false)
   const [fatigueActive, setFatigueActive] = useState(false)
+  const [phonicsHl, setPhonicsHl] = useState<PhonicsProgress | null>(null)
   const missBurst = useRef<{ at: number; n: number }>({ at: 0, n: 0 })
   const maskPaintRef = useRef(false)
   const paintMaskIfDragging = (btnId: string) => {
@@ -168,9 +187,13 @@ export function TalkAac() {
       opts?.phonics ||
       (prefs.phonicsEnabled && !opts?.full && text.trim().split(/\s+/).length === 1)
     ) {
-      speakPhonics(text, settings.sensory.soundOn, ttsOpts(opts))
+      speakPhonics(text, settings.sensory.soundOn, ttsOpts(opts), (p) => {
+        if (p.phase === 'done') setPhonicsHl(null)
+        else setPhonicsHl(p)
+      })
       return
     }
+    setPhonicsHl(null)
     speakCalm(text, settings.sensory.soundOn, ttsOpts(opts))
   }
 
@@ -181,6 +204,22 @@ export function TalkAac() {
     missBurst.current.n += 1
     missBurst.current.at = now
     if (missBurst.current.n >= 5) setFatigueActive(true)
+  }
+
+  const noteSuccessTap = () => {
+    if (!fatigueActive) return
+    missBurst.current = { at: Date.now(), n: Math.max(0, missBurst.current.n - 2) }
+    if (missBurst.current.n <= 0 && prefs.fatigueAssistManual == null) {
+      setFatigueActive(false)
+    }
+  }
+
+  const requireGrownUp = (tool: NonNullable<typeof grownUpToolGate>, run: () => void) => {
+    if (isParentSessionValid()) {
+      run()
+      return
+    }
+    setGrownUpToolGate(tool)
   }
 
   const partnerRoutine = PARTNER_ROUTINES.find((r) => r.id === prefs.partnerRoutineId)
@@ -417,6 +456,7 @@ export function TalkAac() {
       return false
     }
     lastTap.current = { id: btn.id, at: now }
+    noteSuccessTap()
     if (cooldownMs > 0) {
       setCooldownTileId(btn.id)
       if (cooldownClearTimer.current != null) window.clearTimeout(cooldownClearTimer.current)
@@ -618,14 +658,15 @@ export function TalkAac() {
 
   const saveStripAsGestalt = () => {
     if (!message.length) return
-    const speak = message.map((b) => b.speak || b.label).join(' ')
+    const parts = message.map((b) => resolveAacLabel(b, boardLang))
+    const speak = parts.map((p) => p.speak).join(' ')
     const label = speak.length > 28 ? `${speak.slice(0, 26)}…` : speak
     const g: AacGestalt = {
       id: uidTherapist('g'),
       label,
       speak,
       emoji: message[0]?.emoji || '💬',
-      words: message.map((b) => b.label),
+      words: parts.map((p) => p.label),
       savedAt: Date.now(),
     }
     updateSettings({
@@ -1189,7 +1230,11 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  patchPrefs({ maskPaintMode: !prefs.maskPaintMode })
+                  if (prefs.maskPaintMode) {
+                    patchPrefs({ maskPaintMode: false })
+                    return
+                  }
+                  requireGrownUp('mask', () => patchPrefs({ maskPaintMode: true }))
                 }}
               >
                 <span aria-hidden="true">👁️</span>{' '}
@@ -1198,7 +1243,12 @@ export function TalkAac() {
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => patchPrefs({ pauseDataLogging: !prefs.pauseDataLogging })}
+                onClick={() => {
+                  setMenuOpen(false)
+                  requireGrownUp('logging', () =>
+                    patchPrefs({ pauseDataLogging: !prefs.pauseDataLogging }),
+                  )
+                }}
               >
                 <span aria-hidden="true">📊</span>{' '}
                 {prefs.pauseDataLogging ? 'Resume data logging' : 'Pause data logging'}
@@ -1208,13 +1258,14 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  // Unmask all — positions stay
-                  updateSettings({
-                    aacLibrary: {
-                      ...library,
-                      buttons: library.buttons.map((b) => ({ ...b, masked: false })),
-                    },
-                  })
+                  requireGrownUp('clear-masks', () =>
+                    updateSettings({
+                      aacLibrary: {
+                        ...library,
+                        buttons: library.buttons.map((b) => ({ ...b, masked: false })),
+                      },
+                    }),
+                  )
                 }}
               >
                 <span aria-hidden="true">✨</span> Clear all masks
@@ -1224,7 +1275,7 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  setQrShareOpen(true)
+                  requireGrownUp('qr', () => setQrShareOpen(true))
                 }}
               >
                 <span aria-hidden="true">▦</span> QR share folder
@@ -1233,9 +1284,12 @@ export function TalkAac() {
                 type="button"
                 role="menuitem"
                 onClick={() => {
-                  patchPrefs({
-                    touchTrigger: prefs.touchTrigger === 'release' ? 'press' : 'release',
-                  })
+                  setMenuOpen(false)
+                  requireGrownUp('access', () =>
+                    patchPrefs({
+                      touchTrigger: prefs.touchTrigger === 'release' ? 'press' : 'release',
+                    }),
+                  )
                 }}
               >
                 <span aria-hidden="true">👆</span>{' '}
@@ -1248,9 +1302,16 @@ export function TalkAac() {
                   min={0}
                   max={100}
                   value={Math.round(prefs.symbolTextBalance * 100)}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    if (!isParentSessionValid()) {
+                      e.preventDefault()
+                      requireGrownUp('access', () =>
+                        patchPrefs({ symbolTextBalance: Number(e.target.value) / 100 }),
+                      )
+                      return
+                    }
                     patchPrefs({ symbolTextBalance: Number(e.target.value) / 100 })
-                  }
+                  }}
                 />
               </label>
               <button
@@ -1258,7 +1319,7 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  setSpeechMapOpen(true)
+                  requireGrownUp('speech', () => setSpeechMapOpen(true))
                 }}
               >
                 <span aria-hidden="true">🗣️</span> Speech → AAC map
@@ -1268,7 +1329,7 @@ export function TalkAac() {
                 role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
-                  setAccessOpen(true)
+                  requireGrownUp('access', () => setAccessOpen(true))
                 }}
               >
                 <span aria-hidden="true">♿</span> Access settings
@@ -1493,6 +1554,26 @@ export function TalkAac() {
             </button>
           ))}
         </div>
+      ) : null}
+
+      {phonicsHl && phonicsHl.phase !== 'done' ? (
+        <p className="aac-phonics-hl" role="status" aria-live="polite">
+          {phonicsHl.letters.length
+            ? phonicsHl.letters.map((ch, i) => (
+                <span
+                  key={`${ch}-${i}`}
+                  className={
+                    phonicsHl.phase === 'word' || phonicsHl.index === i ? 'is-on' : ''
+                  }
+                >
+                  {ch}
+                </span>
+              ))
+            : phonicsHl.word}
+          {phonicsHl.phase === 'word' ? (
+            <em className="aac-phonics-word">{phonicsHl.word}</em>
+          ) : null}
+        </p>
       ) : null}
 
       {fatigueOn ? (
@@ -1827,23 +1908,29 @@ export function TalkAac() {
                       {pack.emoji} {pack.title} — {pack.blurb}
                     </p>
                     <div className="aac-page-grid" role="list">
-                      {pack.words.map((w) => (
-                        <PageTile
-                          key={w.id}
-                          label={w.label}
-                          emoji={w.emoji}
-                          tone="social"
-                          theme={prefs.sensoryTheme}
-                          onClick={() =>
-                            activateSuggestion({
-                              id: w.id,
-                              label: w.label,
-                              speak: w.speak,
-                              emoji: w.emoji,
-                            })
-                          }
-                        />
-                      ))}
+                      {pack.words.map((w) => {
+                        const loc = resolveAacLabel(
+                          { id: w.id, label: w.label, speak: w.speak },
+                          boardLang,
+                        )
+                        return (
+                          <PageTile
+                            key={w.id}
+                            label={loc.label}
+                            emoji={w.emoji}
+                            tone="social"
+                            theme={prefs.sensoryTheme}
+                            onClick={() =>
+                              activateSuggestion({
+                                id: w.id,
+                                label: loc.label,
+                                speak: loc.speak,
+                                emoji: w.emoji,
+                              })
+                            }
+                          />
+                        )
+                      })}
                     </div>
                   </>
                 )
@@ -2087,23 +2174,25 @@ export function TalkAac() {
 
       {adminOpen ? (
         <div className="aac-overlay-scrim">
-          <AacAdminPortal
-            library={library}
-            prefs={prefs}
-            childLabel={activeProfile?.name || 'My kid'}
-            usageLog={library.usageLog || []}
-            onChangePrefs={patchPrefs}
-            onExportBackup={exportBackup}
-            onOpenEditor={() => {
-              setAdminOpen(false)
-              navigate('/talk/edit')
-            }}
-            onStartCoaching={(id) => {
-              startCoaching(id)
-              setAdminOpen(false)
-            }}
-            onClose={() => setAdminOpen(false)}
-          />
+          <Suspense fallback={<p className="fine-print">Loading admin…</p>}>
+            <AacAdminPortal
+              library={library}
+              prefs={prefs}
+              childLabel={activeProfile?.name || 'My kid'}
+              usageLog={library.usageLog || []}
+              onChangePrefs={patchPrefs}
+              onExportBackup={exportBackup}
+              onOpenEditor={() => {
+                setAdminOpen(false)
+                navigate('/talk/edit')
+              }}
+              onStartCoaching={(id) => {
+                startCoaching(id)
+                setAdminOpen(false)
+              }}
+              onClose={() => setAdminOpen(false)}
+            />
+          </Suspense>
         </div>
       ) : null}
 
@@ -2145,11 +2234,39 @@ export function TalkAac() {
         />
       ) : null}
 
+      {grownUpToolGate ? (
+        <ParentalGateModal
+          difficulty={prefs.unlockChallengeDifficulty}
+          title="Grown-up tools"
+          blurb="Mask, QR, Access, and logging stay behind a grown-up check."
+          onCancel={() => setGrownUpToolGate(null)}
+          onVerified={() => {
+            const tool = grownUpToolGate
+            openParentSession()
+            setGrownUpToolGate(null)
+            if (tool === 'mask') patchPrefs({ maskPaintMode: true })
+            else if (tool === 'qr') setQrShareOpen(true)
+            else if (tool === 'access') setAccessOpen(true)
+            else if (tool === 'speech') setSpeechMapOpen(true)
+            else if (tool === 'logging') patchPrefs({ pauseDataLogging: !prefs.pauseDataLogging })
+            else if (tool === 'clear-masks') {
+              updateSettings({
+                aacLibrary: {
+                  ...library,
+                  buttons: library.buttons.map((b) => ({ ...b, masked: false })),
+                },
+              })
+            }
+          }}
+        />
+      ) : null}
+
       {vsdOpen ? (
         <div className="aac-overlay-scrim">
           <AacVsdPanel
             customScenes={library.vsdScenes || []}
             buttons={library.buttons}
+            boardLang={boardLang}
             onClose={() => setVsdOpen(false)}
             onSpeakHotspot={(text) => speakBoard(text, { full: true })}
             onActivateSuggestion={(btn) => {
@@ -2189,9 +2306,14 @@ export function TalkAac() {
                 order: library.categories.length + 1,
                 source: 'custom' as const,
               }
-              const buttons = transfer.folder.buttons.map((b, i) => ({
-                ...b,
+              const buttons = transfer.buttons.map((b, i) => ({
                 id: b.id.startsWith(id) ? b.id : `${id}-${b.id}`,
+                label: b.label,
+                speak: b.speak,
+                emoji: b.emoji || '💬',
+                partOfSpeech: (b.partOfSpeech as AacButton['partOfSpeech']) || 'misc',
+                mulberryFile: b.mulberryFile,
+                audioDataUrl: b.audioDataUrl,
                 categoryId: id,
                 order: i,
                 source: 'custom' as const,

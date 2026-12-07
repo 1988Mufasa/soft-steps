@@ -539,7 +539,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   unlockRequireCorners: true,
   unlockRequireChallenge: true,
   unlockChallengeDifficulty: 'hard',
-  includeAudioInQr: true,
+  includeAudioInQr: false,
   coachingPromptId: null,
   coachingStartedAt: null,
   boardLang: 'en',
@@ -961,7 +961,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (!['easy', 'medium', 'hard'].includes(merged.unlockChallengeDifficulty as string)) {
     merged.unlockChallengeDifficulty = 'hard'
   }
-  if (typeof merged.includeAudioInQr !== 'boolean') merged.includeAudioInQr = true
+  if (typeof merged.includeAudioInQr !== 'boolean') merged.includeAudioInQr = false
   if (merged.coachingPromptId != null && typeof merged.coachingPromptId !== 'string') {
     merged.coachingPromptId = null
   }

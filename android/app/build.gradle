@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.softsteps.learn"
+    namespace = "com.softsteps.aac"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.softsteps.learn"
+        applicationId "com.softsteps.aac"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

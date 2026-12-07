@@ -10,11 +10,7 @@ import { useParentSessionGuard } from '../hooks/useParentSessionGuard'
 import { clearParentSession } from '../security/parentSession'
 import { useApp, unlockNewSession } from '../store/AppContext'
 import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
-import type {
-  AgeBand,
-  CareModuleId,
-  KidProfile,
-} from '../types'
+import type { AgeBand, KidProfile } from '../types'
 import {
   DEFAULT_HOME,
   ROUTINE_HOUR_PRESETS,
@@ -32,14 +28,7 @@ import {
 } from '../utils/backup'
 import { buildWeekInsightsText } from '../utils/insights'
 
-const CARE_LABELS: { id: CareModuleId; label: string }[] = [
-  { id: 'talk', label: 'Talk AAC (main board + editor)' },
-  { id: 'schedule', label: 'First / Then (communication support)' },
-  { id: 'checkin', label: 'Feelings / body check-in' },
-  { id: 'feelings', label: 'Quick feelings check-in' },
-  { id: 'calm', label: 'Calm toolkit / Meltdown Mode' },
-  { id: 'stories', label: 'Social stories (optional)' },
-]
+/** AAC-only: legacy care routes redirect to Talk — do not expose dead toggles. */
 
 
 const PROFILE_EMOJIS = ['🧒', '👧', '👦', '🧑', '🦊', '🐻', '⭐', '🌈']
@@ -54,7 +43,6 @@ export function ParentDashboard() {
     settings,
     progress,
     updateSettings,
-    setEnabledCareModule,
     changePin,
     activeProfile,
     switchProfile,
@@ -601,23 +589,20 @@ export function ParentDashboard() {
         <article className="dash-card">
           <h2>AAC supports</h2>
           <p className="fine-print">
-            Soft Steps is an AAC communication device. Toggle only communication and regulation
-            supports kids can open from Talk → Topics. Learning games are not part of this app.
+            Soft Steps is AAC-only. Kids land on Talk. Use the Talk board for Regulate, First–Then,
+            Feelings/Body check, Visual scenes, and peer packs (Topics). Open{' '}
+            <strong>Talk → ⋯ → Quick-Edit / Full Admin</strong> (grown-up gate) to tune chrome —
+            there are no separate Calm / Stories / Schedule apps anymore.
           </p>
-          <ul className="module-toggles">
-            {CARE_LABELS.map((m) => (
-              <li key={m.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={settings.enabledCareModules[m.id]}
-                    onChange={(e) => setEnabledCareModule(m.id, e.target.checked)}
-                  />
-                  {m.label}
-                </label>
-              </li>
-            ))}
+          <ul className="module-toggles aac-dash-hints">
+            <li>Regulate FAB — quiet self-advocacy tiles on Talk</li>
+            <li>Topics → First–Then / Feelings / Visual scenes / peer packs</li>
+            <li>Quick-Edit — mask presets, Snap &amp; Add, coaching</li>
+            <li>Full Admin — reports, gatekeeper, QR, motor sandbox</li>
           </ul>
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/')}>
+            Open Talk board
+          </button>
         </article>
 
         <article className="dash-card" id="accessibility">

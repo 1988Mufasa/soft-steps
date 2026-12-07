@@ -86,14 +86,6 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'cdn-cache',
-              expiration: { maxEntries: 48, maxAgeSeconds: 60 * 60 * 24 * 60 },
-            },
-          },
-          {
             urlPattern: ({ request }) => request.mode === 'navigate',
             handler: 'NetworkFirst',
             options: {
@@ -105,10 +97,24 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        enabled: true,
+        enabled: false,
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // Keep Talk shell lean — heavy grown-up tools load on demand.
+          groups: [
+            { name: 'jspdf', test: /node_modules\/jspdf/ },
+            { name: 'qrcode', test: /node_modules\/qrcode/ },
+            { name: 'html2canvas', test: /node_modules\/html2canvas/ },
+          ],
+        },
+      },
+    },
+  },
   server: {
     host: '127.0.0.1',
     port: 5173,

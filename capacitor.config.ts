@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'com.softsteps.learn',
+  appId: 'com.softsteps.aac',
   appName: 'Soft Steps',
   webDir: 'dist',
   server: {

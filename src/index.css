@@ -6966,10 +6966,84 @@ html[data-soft-audio='true'] .game-celebration-title {
   font-weight: 800;
   cursor: pointer;
 }
+.aac-vsd-scene.is-editing {
+  cursor: crosshair;
+  outline: 3px dashed #fb8c00;
+}
+.aac-vsd-edit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin: 0.35rem 0;
+}
+.aac-vsd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.aac-vsd-field input {
+  min-width: 6rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid #90a4ae;
+  border-radius: 6px;
+  font: inherit;
+}
+.aac-vsd-field-wide {
+  flex: 1 1 12rem;
+}
+.aac-vsd-field-wide input {
+  min-width: 100%;
+}
+.aac-phonics-hl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.12rem;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0.15rem 0.45rem;
+  max-height: 1.85rem;
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #37474f;
+  background: #fff8e1;
+  border-radius: 8px;
+}
+.aac-phonics-hl span {
+  opacity: 0.35;
+  text-transform: uppercase;
+}
+.aac-phonics-hl span.is-on {
+  opacity: 1;
+  color: #e65100;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.aac-phonics-word {
+  margin-left: 0.55rem;
+  font-style: normal;
+  font-size: 0.85rem;
+  color: #1565c0;
+  letter-spacing: 0.02em;
+}
+.aac-dash-hints {
+  list-style: disc;
+  padding-left: 1.2rem;
+  margin: 0.5rem 0 1rem;
+}
+.aac-dash-hints li {
+  margin: 0.25rem 0;
+}
 
 @media (orientation: landscape) and (max-height: 520px) {
   .aac-floor-hold,
-  .aac-reactions {
+  .aac-reactions,
+  .aac-phonics-hl {
     max-height: 1.7rem;
   }
   .aac-floor-chip em {

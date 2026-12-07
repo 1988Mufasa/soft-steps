@@ -118,21 +118,53 @@ export function speakText(text: string, soundOn: boolean, overrides?: SpeakOverr
   }
 }
 
+export type PhonicsProgress = {
+  word: string
+  letters: string[]
+  /** -1 = whole word; otherwise index being highlighted */
+  index: number
+  phase: 'letter' | 'word' | 'done'
+}
+
 /** Speak letters then the whole word (literacy bridge). OS letter names vary by voice. */
-export function speakPhonics(word: string, soundOn: boolean, overrides?: SpeakOverrides) {
+export function speakPhonics(
+  word: string,
+  soundOn: boolean,
+  overrides?: SpeakOverrides,
+  onProgress?: (p: PhonicsProgress) => void,
+) {
   if (!soundOn || !word.trim()) return
-  const letters = word
-    .trim()
+  const display = word.trim()
+  const letters = display
     .toLowerCase()
     .replace(/[^a-záéíóúüñ]/gi, '')
     .split('')
   if (!letters.length) {
-    speakText(word, soundOn, overrides)
+    onProgress?.({ word: display, letters: [], index: -1, phase: 'word' })
+    speakText(display, soundOn, overrides)
+    window.setTimeout(
+      () => onProgress?.({ word: display, letters: [], index: -1, phase: 'done' }),
+      600,
+    )
     return
   }
   const slow = { ...overrides, rate: Math.min(overrides?.rate ?? 0.85, 0.78) }
-  speakText(letters.join('… '), soundOn, slow)
-  window.setTimeout(() => speakText(word, soundOn, overrides), 280 + letters.length * 220)
+  const stepMs = 220
+  letters.forEach((letter, i) => {
+    window.setTimeout(() => {
+      onProgress?.({ word: display, letters, index: i, phase: 'letter' })
+      speakText(letter, soundOn, slow)
+    }, i * stepMs)
+  })
+  const wordAt = letters.length * stepMs + 80
+  window.setTimeout(() => {
+    onProgress?.({ word: display, letters, index: -1, phase: 'word' })
+    speakText(display, soundOn, overrides)
+  }, wordAt)
+  window.setTimeout(
+    () => onProgress?.({ word: display, letters, index: -1, phase: 'done' }),
+    wordAt + 700,
+  )
 }
 
 /** Preview helper for Parent tools — always speaks a short sample. */

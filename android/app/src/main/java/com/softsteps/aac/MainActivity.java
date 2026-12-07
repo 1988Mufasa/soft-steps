@@ -1,4 +1,4 @@
-package com.softsteps.learn;
+package com.softsteps.aac;
 
 import com.getcapacitor.BridgeActivity;
 

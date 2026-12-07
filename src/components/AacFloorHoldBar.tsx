@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   FLOOR_HOLD_PHRASES,
+  REPAIR_MENU_LABEL,
   REPAIR_PHRASES,
   type AacBoardLang,
 } from '../data/aacI18n'
@@ -44,7 +45,7 @@ export function AacFloorHoldBar({ lang, onSpeak, onListenAgain }: Props) {
           onClick={() => setRepairOpen((v) => !v)}
         >
           <span aria-hidden="true">🔧</span>
-          <em>Repair</em>
+          <em>{lang === 'es' ? REPAIR_MENU_LABEL.es : REPAIR_MENU_LABEL.en}</em>
         </button>
         {repairOpen ? (
           <div className="aac-repair-menu" role="menu">

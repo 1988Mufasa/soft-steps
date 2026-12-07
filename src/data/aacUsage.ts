@@ -3,8 +3,6 @@
  * Separates partner (adult) modeling from child presses. Pause anytime.
  */
 
-import { jsPDF } from 'jspdf'
-
 export type AacUsageKind =
   | 'single'
   | 'chunk'
@@ -80,13 +78,14 @@ export function summarizeUsage(log: AacUsageEvent[], days: 30 | 90) {
   }
 }
 
-/** Local-only IEP / progress PDF — never uploaded. */
-export function generateIepProgressPdf(opts: {
+/** Local-only IEP / progress PDF — never uploaded. jsPDF loaded on demand. */
+export async function generateIepProgressPdf(opts: {
   childLabel: string
   log: AacUsageEvent[]
   days: 30 | 90
   generatedAt?: Date
-}): Blob {
+}): Promise<Blob> {
+  const { jsPDF } = await import('jspdf')
   const summary = summarizeUsage(opts.log, opts.days)
   const doc = new jsPDF({ unit: 'pt', format: 'letter' })
   const at = opts.generatedAt ?? new Date()

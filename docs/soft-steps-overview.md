@@ -147,6 +147,9 @@ Keeps decluttered one-screen Talk; core slots never move.
 
 ## Audit (PR #2)
 
+Remediation wave closed audit items 1–5 (phonics letter highlight, fuller ES, VSD hotspot editor, Parent Dashboard AAC-only, `com.softsteps.aac` + leaner first load) plus gated ⋯ tools and QR encoded-size budget — see audit doc.
+
+
 Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/soft-steps-audit.md`](./soft-steps-audit.md) (store copy under Project docs).
 
 ## Saved branch / PR
