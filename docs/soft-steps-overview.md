@@ -189,6 +189,7 @@ Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/so
 ## Saved branch / PR
 
 - Branch: `cursor/aac-next-six-da69` (next six AAC upgrades)
+- PR: https://github.com/1988Mufasa/soft-steps/pull/6
 - Prior merged: `cursor/aac-device-upgrades-62fd` · https://github.com/1988Mufasa/soft-steps/pull/5
 - Prior AAC MVP: `cursor/aac-first-home-5418` · https://github.com/1988Mufasa/soft-steps/pull/2
 - CI: no GitHub Actions workflows in this repo
