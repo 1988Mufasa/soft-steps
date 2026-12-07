@@ -20,10 +20,18 @@ Talk main is in good shape for an MVP demo: one-screen landscape board, floor-ho
 | Severity | Fix |
 |----------|-----|
 | **P0** | **AAC-only routing** — `/calm`, `/feelings`, `/schedule*`, `/stories`, `/meltdown`, `/check-in` now redirect to Talk (same as learning games). Care modules default **off** except `talk`. |
+| **P0** | **Peer packs reachable** — pack UI checked before Topics page (was dead). Topics Calm/First–Then/Feelings stay on Talk (no legacy care routes). |
+| **P0** | **Full Admin gate** — parental verify opens Admin (not Quick-Edit). Regulate FAB hidden while board locked; Calm tools no longer navigate away. |
+| **P0** | **SessionGate** — removed ungated “I am a grown-up — continue”. |
 | **P1** | **Age-band voices ignored on normal taps** — default EN path used `speakAacButton` without `voiceURI` / lang; now applies `voiceAgeBand` + babble volume. |
 | **P1** | **Babble/phonics/ES path skipped custom voice-bank clips** — custom recordings play again on EN taps; ES / phonics / form overrides still force localized TTS. |
-| **P2** | **Fatigue Assist under-counted misses** — short/abandoned presses and dwell leaves now call `noteMiss` (plus existing repeat-cooldown misses). |
+| **P1** | **Fatigue Assist** — applies `is-large`; never enables dwell from 0; short/abandoned taps feed heuristic (not stim cooldown); phonics off while babble. |
+| **P1** | **Editor PIN** — `/talk/edit` always requires ParentLock PIN (math Quick-Edit session alone is not enough). |
+| **P1** | **ES labels** on QuickFires / folders / search; search matches ES glossary. |
+| **P1** | Dwell exclusive of press (no double-fire); reactions respect `soundOn`; Vite `geolocation=(self)`; Android/iOS camera/mic/location permission strings. |
 | **P3** | Removed dead / confusing unlock-hold branch in `AacBoardLock`. |
+
+Explorer deep-dives (internal): `internal/aac-talk-board-audit.md` ([Audit AAC Talk core](bc-09daec38-b6db-5779-89ab-d6dde3d5cba0)), `internal/aac-admin-sharing-audit.md` ([Audit Admin QR access](bc-66cd0caf-b216-539e-bd7e-585f21d0b89b)).
 
 ---
 

@@ -10,7 +10,7 @@ function securityHeaders(): Plugin {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
     res.setHeader(
       'Permissions-Policy',
-      'camera=(self), microphone=(self), geolocation=(), payment=()',
+      'camera=(self), microphone=(self), geolocation=(self), payment=()',
     )
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
     next()

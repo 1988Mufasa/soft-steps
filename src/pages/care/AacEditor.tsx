@@ -34,7 +34,6 @@ import {
 } from '../../data/aacPresets'
 import { QUICK_TALK_PACKS, packToStrip, parseQuickTalkList } from '../../data/aacQuickTalk'
 import { mulberryUrl } from '../../data/mulberrySymbols'
-import { isParentSessionValid } from '../../security/parentSession'
 import { useApp } from '../../store/AppContext'
 import { printAacBoard } from '../../utils/aacBoardPdf'
 import {
@@ -66,7 +65,8 @@ const POS_OPTIONS: { id: AacPartOfSpeech; label: string }[] = [
 export function AacEditor() {
   const navigate = useNavigate()
   const { settings, updateSettings } = useApp()
-  const [unlocked, setUnlocked] = useState(() => isParentSessionValid())
+  // Math/Quick-Edit parent session is not enough — editor always needs PIN.
+  const [unlocked, setUnlocked] = useState(false)
   const library = settings.aacLibrary
   const [categoryId, setCategoryId] = useState(library.categories[0]?.id ?? 'core')
   const [editing, setEditing] = useState<AacButton | null>(null)

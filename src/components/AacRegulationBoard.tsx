@@ -22,7 +22,7 @@ export function AacRegulationBoard({ onActivate, onExit, onOpenCalm }: Props) {
         </p>
         <div className="aac-regulation-actions">
           <button type="button" className="btn btn-secondary" onClick={onOpenCalm}>
-            Open Calm tools
+            Stay in quiet mode
           </button>
           <button type="button" className="btn btn-primary" onClick={onExit}>
             Back to Talk board

@@ -82,6 +82,12 @@ export function useAacTouch({
         }, longPressMs)
       }
 
+      // When dwell is on, pointer-down/up must not also fire (avoids double speak/strip).
+      if (dwellMs && dwellMs > 0) {
+        armed.current = false
+        return
+      }
+
       if (trigger === 'press') {
         if (onLongPress && delayMs <= 0) {
           // Wait for release (or long-press) so a hold can open forms
@@ -109,7 +115,7 @@ export function useAacTouch({
         }
       }
     },
-    [clearTimers, delayMs, fire, longPressMs, onLongPress, trigger],
+    [clearTimers, delayMs, dwellMs, fire, longPressMs, onLongPress, trigger],
   )
 
   const onPointerUp = useCallback(

@@ -105,6 +105,7 @@ export function TalkAac() {
   const [adminOpen, setAdminOpen] = useState(false)
   const [snapAddOpen, setSnapAddOpen] = useState(false)
   const [quickEditGate, setQuickEditGate] = useState(false)
+  const [gateTarget, setGateTarget] = useState<'quick' | 'admin'>('quick')
   const [vsdOpen, setVsdOpen] = useState(false)
   const [fatigueActive, setFatigueActive] = useState(false)
   const missBurst = useRef<{ at: number; n: number }>({ at: 0, n: 0 })
@@ -129,8 +130,10 @@ export function TalkAac() {
   const effectivePrefs: AacPrefs = fatigueOn
     ? {
         ...prefs,
+        // Widen targets + soft edge pad — never rearrange slots; never enable dwell from off.
         edgeDeadZonePx: Math.max(prefs.edgeDeadZonePx, 24) as AacPrefs['edgeDeadZonePx'],
-        dwellMs: prefs.dwellMs === 0 ? 500 : prefs.dwellMs,
+        dwellMs: (prefs.dwellMs > 0 ? Math.max(prefs.dwellMs, 500) : 0) as AacPrefs['dwellMs'],
+        touchDelayMs: (prefs.touchDelayMs === 0 ? 200 : prefs.touchDelayMs) as AacPrefs['touchDelayMs'],
         largeButtons: true,
       }
     : prefs
@@ -309,9 +312,15 @@ export function TalkAac() {
     return pool.filter((b) => {
       if (seen.has(b.id)) return false
       seen.add(b.id)
-      return b.label.toLowerCase().includes(q) || (b.speak ?? '').toLowerCase().includes(q)
+      const localized = resolveAacLabel(b, boardLang)
+      return (
+        b.label.toLowerCase().includes(q) ||
+        (b.speak ?? '').toLowerCase().includes(q) ||
+        localized.label.toLowerCase().includes(q) ||
+        localized.speak.toLowerCase().includes(q)
+      )
     })
-  }, [searchText, coreButtons, fringe, library])
+  }, [searchText, coreButtons, fringe, library, boardLang])
 
   useEffect(() => {
     const q = searchText.trim()
@@ -404,8 +413,7 @@ export function TalkAac() {
       lastTap.current.id === btn.id &&
       now - lastTap.current.at < cooldownMs
     ) {
-      // No TTS/custom audio, no sentence-strip duplicate, no glow/bounce.
-      noteMiss()
+      // Anti-stim lockout — not a motor miss (Fatigue Assist uses short/abandoned taps).
       return false
     }
     lastTap.current = { id: btn.id, at: now }
@@ -439,10 +447,10 @@ export function TalkAac() {
       const babble = prefs.babbleMode && !prefs.modelMode
       // Phonics / explicit form override / ES label swap → TTS path (localized).
       // Otherwise keep custom voice-bank clips; age-band + babble volume apply either way.
-      const forceTts =
-        Boolean(speakOverride) || prefs.phonicsEnabled || boardLang === 'es'
+      const usePhonics = prefs.phonicsEnabled && !babble && !speakOverride
+      const forceTts = Boolean(speakOverride) || usePhonics || boardLang === 'es'
       if (forceTts) {
-        speakBoard(spoken, { babble, phonics: prefs.phonicsEnabled && !speakOverride })
+        speakBoard(spoken, { babble, phonics: usePhonics })
       } else {
         speakAacButton(voiceBtn, settings.sensory.soundOn, prefs, {
           babble,
@@ -693,8 +701,8 @@ export function TalkAac() {
       setContextGate((v) => !v)
       return
     }
-    // Route through editor PIN gate for context switch
-    navigate('/talk/edit')
+    setGateTarget('quick')
+    setQuickEditGate(true)
   }
 
   if (needsSetup && isParentSessionValid() && !locked) {
@@ -720,14 +728,19 @@ export function TalkAac() {
         className={`care-page aac-comm aac-main aac-regulation-wrap theme-${prefs.sensoryTheme}`}
         data-aac-theme={prefs.sensoryTheme}
       >
+        {locked ? (
+          <div className="aac-lock-banner fine-print" role="status">
+            Board lock stays on — Back to Talk keeps Soft Steps locked.
+          </div>
+        ) : null}
         <AacRegulationBoard
           onActivate={(sug) => {
             activateSuggestion(sug)
           }}
           onExit={() => patchPrefs({ regulationMode: false })}
           onOpenCalm={() => {
-            patchPrefs({ regulationMode: false })
-            navigate('/calm')
+            // AAC-only: Calm toolkit route is gone — stay in quiet Regulate.
+            patchPrefs({ regulationMode: true })
           }}
         />
       </section>
@@ -1149,7 +1162,10 @@ export function TalkAac() {
                 onClick={() => {
                   setMenuOpen(false)
                   if (isParentSessionValid()) setQuickEditOpen(true)
-                  else setQuickEditGate(true)
+                  else {
+                    setGateTarget('quick')
+                    setQuickEditGate(true)
+                  }
                 }}
               >
                 <span aria-hidden="true">⚡</span> Quick-Edit…
@@ -1160,7 +1176,10 @@ export function TalkAac() {
                 onClick={() => {
                   setMenuOpen(false)
                   if (isParentSessionValid()) setAdminOpen(true)
-                  else setQuickEditGate(true)
+                  else {
+                    setGateTarget('admin')
+                    setQuickEditGate(true)
+                  }
                 }}
               >
                 <span aria-hidden="true">🛠️</span> Full Admin…
@@ -1464,6 +1483,7 @@ export function TalkAac() {
               type="button"
               className="aac-reaction-chip"
               onClick={() => {
+                if (!settings.sensory.soundOn) return
                 playReaction(r.id)
                 if (r.speak) speakBoard(r.speak, { babble: true })
               }}
@@ -1640,7 +1660,9 @@ export function TalkAac() {
         <div className={`aac-content is-${folderId ? 'folder' : page}`}>
           {page === 'core' ? (
             <div
-              className={`aac-core-grid aac-core-grid-main layout-${prefs.gridLayout}`}
+              className={`aac-core-grid aac-core-grid-main layout-${prefs.gridLayout}${
+                effectivePrefs.largeButtons ? ' is-large' : ''
+              }`}
               style={{ '--aac-cols': cols, '--aac-rows': rows } as CSSProperties}
               role="list"
               aria-label="Core Words"
@@ -1778,7 +1800,8 @@ export function TalkAac() {
                   <AacWordButton
                     key={btn.id}
                     btn={btn}
-                    prefs={prefs}
+                    prefs={effectivePrefs}
+                    displayLabel={resolveAacLabel(btn, boardLang).label}
                     theme={prefs.sensoryTheme}
                     glowing={glowId === btn.id}
                     scanHighlight={false}
@@ -1789,6 +1812,42 @@ export function TalkAac() {
                   />
                 ))}
               </div>
+            </div>
+          ) : peerPackId ? (
+            <div className="aac-page-scroll" role="region" aria-label="Peer social pack">
+              <button type="button" className="btn btn-ghost" onClick={() => setPeerPackId(null)}>
+                ← Topics
+              </button>
+              {(() => {
+                const pack = PEER_SOCIAL_PACKS.find((p) => p.id === peerPackId)
+                if (!pack) return null
+                return (
+                  <>
+                    <p className="aac-section-label">
+                      {pack.emoji} {pack.title} — {pack.blurb}
+                    </p>
+                    <div className="aac-page-grid" role="list">
+                      {pack.words.map((w) => (
+                        <PageTile
+                          key={w.id}
+                          label={w.label}
+                          emoji={w.emoji}
+                          tone="social"
+                          theme={prefs.sensoryTheme}
+                          onClick={() =>
+                            activateSuggestion({
+                              id: w.id,
+                              label: w.label,
+                              speak: w.speak,
+                              emoji: w.emoji,
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                  </>
+                )
+              })()}
             </div>
           ) : page === 'topics' ? (
             <div className="aac-page-grid" role="list" aria-label="Topics">
@@ -1808,7 +1867,10 @@ export function TalkAac() {
                 tone="folder"
                 badge
                 theme={prefs.sensoryTheme}
-                onClick={() => navigate('/schedule/board')}
+                onClick={() => {
+                  patchPrefs({ firstThenBarEnabled: true })
+                  goTop('core')
+                }}
               />
               {prefs.bodyCheckEnabled ? (
                 <PageTile
@@ -1826,7 +1888,7 @@ export function TalkAac() {
                 tone="folder"
                 badge
                 theme={prefs.sensoryTheme}
-                onClick={() => navigate('/check-in')}
+                onClick={() => setBodyOpen(true)}
               />
               <PageTile
                 label="Calm"
@@ -1834,7 +1896,9 @@ export function TalkAac() {
                 tone="folder"
                 badge
                 theme={prefs.sensoryTheme}
-                onClick={() => navigate('/calm')}
+                onClick={() => {
+                  if (!locked) patchPrefs({ regulationMode: true })
+                }}
               />
               <PageTile
                 label="Big grid"
@@ -1884,42 +1948,6 @@ export function TalkAac() {
                   ))
                 : null}
             </div>
-          ) : peerPackId ? (
-            <div className="aac-page-scroll" role="region" aria-label="Peer social pack">
-              <button type="button" className="btn btn-ghost" onClick={() => setPeerPackId(null)}>
-                ← Topics
-              </button>
-              {(() => {
-                const pack = PEER_SOCIAL_PACKS.find((p) => p.id === peerPackId)
-                if (!pack) return null
-                return (
-                  <>
-                    <p className="aac-section-label">
-                      {pack.emoji} {pack.title} — {pack.blurb}
-                    </p>
-                    <div className="aac-page-grid" role="list">
-                      {pack.words.map((w) => (
-                        <PageTile
-                          key={w.id}
-                          label={w.label}
-                          emoji={w.emoji}
-                          tone="social"
-                          theme={prefs.sensoryTheme}
-                          onClick={() =>
-                            activateSuggestion({
-                              id: w.id,
-                              label: w.label,
-                              speak: w.speak,
-                              emoji: w.emoji,
-                            })
-                          }
-                        />
-                      ))}
-                    </div>
-                  </>
-                )
-              })()}
-            </div>
           ) : page === 'scripts' ? (
             <div className="aac-page-scroll">
               <AacScriptsPanel
@@ -1967,7 +1995,8 @@ export function TalkAac() {
                   <AacWordButton
                     key={btn.id}
                     btn={btn}
-                    prefs={prefs}
+                    prefs={effectivePrefs}
+                    displayLabel={resolveAacLabel(btn, boardLang).label}
                     theme={prefs.sensoryTheme}
                     glowing={glowId === btn.id}
                     scanHighlight={false}
@@ -1989,14 +2018,15 @@ export function TalkAac() {
                 <AacWordButton
                   key={btn.id}
                   btn={btn}
-                  prefs={prefs}
+                  prefs={effectivePrefs}
+                  displayLabel={resolveAacLabel(btn, boardLang).label}
                   theme={prefs.sensoryTheme}
                   glowing={glowId === btn.id}
                   scanHighlight={scanHighlightId === btn.id}
                   partnerHighlight={false}
                   cooldownCalm={cooldownTileId === btn.id}
                   onAbandon={noteMiss}
-                    onActivate={() => activateTile(btn, true)}
+                  onActivate={() => activateTile(btn, true)}
                   onLongPress={() => openForms(btn)}
                 />
               ))}
@@ -2020,7 +2050,7 @@ export function TalkAac() {
       ) : null}
 
 
-      {!prefs.regulationMode ? (
+      {!prefs.regulationMode && !locked ? (
         <button
           type="button"
           className="aac-regulate-fab"
@@ -2099,13 +2129,18 @@ export function TalkAac() {
       {quickEditGate ? (
         <ParentalGateModal
           difficulty={prefs.unlockChallengeDifficulty}
-          title="Grown-up Quick-Edit"
-          blurb="Unlock Quick-Edit / Full Admin for this session."
+          title={gateTarget === 'admin' ? 'Grown-up Full Admin' : 'Grown-up Quick-Edit'}
+          blurb={
+            gateTarget === 'admin'
+              ? 'Unlock Full Admin for this session. The AAC editor still needs the parent PIN.'
+              : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
+          }
           onCancel={() => setQuickEditGate(false)}
           onVerified={() => {
             openParentSession()
             setQuickEditGate(false)
-            setQuickEditOpen(true)
+            if (gateTarget === 'admin') setAdminOpen(true)
+            else setQuickEditOpen(true)
           }}
         />
       ) : null}
