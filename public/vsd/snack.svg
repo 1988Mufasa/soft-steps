@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Snack table scene">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF3E0"/>
+      <stop offset="100%" stop-color="#FFE0B2"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#wall)"/>
+  <rect y="280" width="800" height="220" fill="#A1887F"/>
+  <rect y="260" width="800" height="40" fill="#8D6E63"/>
+  <!-- plate + apple -->
+  <ellipse cx="240" cy="300" rx="110" ry="36" fill="#ECEFF1" stroke="#90A4AE" stroke-width="4"/>
+  <circle cx="220" cy="270" r="48" fill="#EF5350"/>
+  <ellipse cx="235" cy="245" rx="10" ry="16" fill="#66BB6A" transform="rotate(-20 235 245)"/>
+  <rect x="210" y="248" width="8" height="18" rx="2" fill="#5D4037"/>
+  <!-- cup -->
+  <path d="M480 210 L510 320 L610 320 L640 210 Z" fill="#BBDEFB" stroke="#1976D2" stroke-width="5"/>
+  <ellipse cx="560" cy="210" rx="80" ry="18" fill="#E3F2FD" stroke="#1976D2" stroke-width="5"/>
+  <rect x="640" y="230" width="36" height="14" rx="6" fill="#1976D2"/>
+  <path d="M676 237 Q710 260 676 290" fill="none" stroke="#1976D2" stroke-width="8"/>
+  <text x="40" y="470" fill="#5D4037" font-family="Nunito, sans-serif" font-size="28" font-weight="700">Snack table</text>
+</svg>

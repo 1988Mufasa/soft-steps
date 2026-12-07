@@ -7041,6 +7041,39 @@ html[data-soft-audio='true'] .game-celebration-title {
 .aac-vsd-scene.is-photo {
   background-color: #263238;
 }
+.aac-vsd-scene.has-sample {
+  background-color: #e8f5e9;
+}
+.aac-partner-replay,
+.aac-symbol-search,
+.aac-storage-banner {
+  width: min(560px, 100%);
+  max-height: min(88vh, 720px);
+  overflow: auto;
+  padding: 1rem 1.1rem 1.2rem;
+}
+.aac-partner-replay-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+.aac-partner-replay-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #cfd8dc;
+  border-radius: 12px;
+  background: #fafbfc;
+}
+.guided-access-guide .ga-soft-kiosk {
+  margin: 0.5rem 0 0.85rem;
+  display: grid;
+  gap: 0.45rem;
+}
 .aac-vsd-hotspot {
   position: absolute;
   display: flex;

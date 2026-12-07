@@ -1,5 +1,6 @@
 import { hashPin } from '../security/pinCrypto'
 import { mergeAacLibrary } from '../data/aacPresets'
+import { normalizeKidAacVoice } from '../data/aacProfileVoice'
 import {
   DEFAULT_CARE_STATS,
   DEFAULT_HOME,
@@ -169,6 +170,10 @@ function migrateLegacySchedule(parsed: Partial<ParentSettings>, base: ParentSett
 }
 
 function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings): KidProfile[] {
+  const boardVoice = {
+    speechRate: parsed.aacLibrary?.prefs?.speechRate,
+    speechVolume: parsed.aacLibrary?.prefs?.speechVolume,
+  }
   if (parsed.profiles?.length) {
     return parsed.profiles.map((p) => ({
       ...p,
@@ -178,6 +183,7 @@ function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings):
         ...p.home,
         favorites: p.home?.favorites ?? [...DEFAULT_HOME.favorites],
       },
+      aacVoice: normalizeKidAacVoice(p.aacVoice, boardVoice),
     }))
   }
   return [
@@ -192,6 +198,7 @@ function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings):
         favorites: parsed.home?.favorites ?? [...DEFAULT_HOME.favorites],
       },
       interestTheme: parsed.interestTheme ?? base.interestTheme,
+      aacVoice: normalizeKidAacVoice(undefined, boardVoice),
     },
   ]
 }

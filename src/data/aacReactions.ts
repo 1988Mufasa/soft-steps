@@ -1,5 +1,5 @@
 /**
- * Local reaction / SFX stubs — Web Audio synthesis (no cloud).
+ * Local reaction / SFX — richer Web Audio synthesis (no cloud / no studio library).
  */
 
 export type AacReactionId = 'laugh' | 'sigh' | 'groan' | 'gasp' | 'silly'
@@ -24,20 +24,58 @@ function audio() {
   return ctx
 }
 
-function beep(freq: number, dur: number, type: OscillatorType, vol = 0.08, slideTo?: number) {
+function tone(
+  freq: number,
+  dur: number,
+  type: OscillatorType,
+  vol = 0.08,
+  opts?: { slideTo?: number; delay?: number; attack?: number },
+) {
   try {
     const a = audio()
+    const t0 = a.currentTime + (opts?.delay ?? 0)
     const o = a.createOscillator()
     const g = a.createGain()
+    const attack = opts?.attack ?? 0.012
     o.type = type
-    o.frequency.value = freq
-    if (slideTo != null) o.frequency.exponentialRampToValueAtTime(slideTo, a.currentTime + dur)
-    g.gain.value = vol
-    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur)
+    o.frequency.setValueAtTime(freq, t0)
+    if (opts?.slideTo != null) {
+      o.frequency.exponentialRampToValueAtTime(Math.max(40, opts.slideTo), t0 + dur)
+    }
+    g.gain.setValueAtTime(0.0001, t0)
+    g.gain.exponentialRampToValueAtTime(vol, t0 + attack)
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
     o.connect(g)
     g.connect(a.destination)
-    o.start()
-    o.stop(a.currentTime + dur)
+    o.start(t0)
+    o.stop(t0 + dur + 0.02)
+  } catch {
+    /* ignore */
+  }
+}
+
+function noiseBurst(dur: number, vol: number, delay = 0, bandHz = 1200) {
+  try {
+    const a = audio()
+    const t0 = a.currentTime + delay
+    const frames = Math.max(1, Math.floor(a.sampleRate * dur))
+    const buf = a.createBuffer(1, frames, a.sampleRate)
+    const data = buf.getChannelData(0)
+    for (let i = 0; i < frames; i++) data[i] = Math.random() * 2 - 1
+    const src = a.createBufferSource()
+    src.buffer = buf
+    const filter = a.createBiquadFilter()
+    filter.type = 'bandpass'
+    filter.frequency.value = bandHz
+    filter.Q.value = 0.8
+    const g = a.createGain()
+    g.gain.setValueAtTime(vol, t0)
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+    src.connect(filter)
+    filter.connect(g)
+    g.connect(a.destination)
+    src.start(t0)
+    src.stop(t0 + dur + 0.02)
   } catch {
     /* ignore */
   }
@@ -47,22 +85,30 @@ function beep(freq: number, dur: number, type: OscillatorType, vol = 0.08, slide
 export function playReaction(id: AacReactionId) {
   switch (id) {
     case 'laugh':
-      beep(420, 0.12, 'triangle', 0.07)
-      window.setTimeout(() => beep(520, 0.12, 'triangle', 0.07), 90)
-      window.setTimeout(() => beep(620, 0.14, 'triangle', 0.06), 180)
+      // Bouncy “ha-ha-ha” with light breath noise
+      tone(380, 0.11, 'triangle', 0.07, { slideTo: 460 })
+      noiseBurst(0.05, 0.025, 0.02, 900)
+      tone(480, 0.11, 'triangle', 0.075, { delay: 0.1, slideTo: 560 })
+      tone(560, 0.13, 'triangle', 0.065, { delay: 0.2, slideTo: 640 })
+      noiseBurst(0.04, 0.02, 0.22, 1100)
       break
     case 'sigh':
-      beep(280, 0.55, 'sine', 0.05, 140)
+      noiseBurst(0.55, 0.045, 0, 700)
+      tone(320, 0.6, 'sine', 0.04, { slideTo: 110, attack: 0.08 })
       break
     case 'groan':
-      beep(180, 0.45, 'sawtooth', 0.04, 120)
+      tone(160, 0.55, 'sawtooth', 0.035, { slideTo: 95, attack: 0.05 })
+      tone(90, 0.5, 'sine', 0.03, { delay: 0.05, slideTo: 70 })
       break
     case 'gasp':
-      beep(760, 0.08, 'sine', 0.09)
+      noiseBurst(0.09, 0.07, 0, 1800)
+      tone(880, 0.1, 'sine', 0.08, { slideTo: 620 })
       break
     case 'silly':
-      beep(300, 0.1, 'square', 0.05, 600)
-      window.setTimeout(() => beep(600, 0.1, 'square', 0.05, 200), 100)
+      tone(280, 0.09, 'square', 0.045, { slideTo: 720 })
+      tone(720, 0.09, 'square', 0.04, { delay: 0.09, slideTo: 180 })
+      tone(360, 0.1, 'triangle', 0.05, { delay: 0.18, slideTo: 900 })
+      noiseBurst(0.06, 0.03, 0.26, 1400)
       break
   }
 }

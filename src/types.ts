@@ -1,5 +1,11 @@
 import { createDefaultAacLibrary, type AacLibrary } from './data/aacPresets'
 import type { AgeBand } from './data/ageBands'
+import {
+  DEFAULT_KID_AAC_VOICE,
+  type KidAacVoice,
+} from './data/aacProfileVoice'
+
+export type { KidAacVoice } from './data/aacProfileVoice'
 
 export type { AgeBand } from './data/ageBands'
 export { normalizeAgeBand, toLegacyAgeBand, isYoungerAgeBand, KID_AGE_BANDS, AGE_BAND_META } from './data/ageBands'
@@ -102,6 +108,8 @@ export type KidProfile = {
   ageBand: AgeBand
   home: HomePrefs
   interestTheme: InterestTheme
+  /** Kid Speak rate / volume — persists per profile (grown-up gated). */
+  aacVoice?: KidAacVoice
 }
 
 /** Hour window 0–23 for auto-switching active routine */
@@ -339,6 +347,7 @@ export const DEFAULT_PROFILES: KidProfile[] = [
     ageBand: '5-6',
     home: { ...DEFAULT_HOME, favorites: [...DEFAULT_HOME.favorites] },
     interestTheme: 'dinosaurs',
+    aacVoice: { ...DEFAULT_KID_AAC_VOICE },
   },
 ]
 

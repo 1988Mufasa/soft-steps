@@ -41,6 +41,9 @@ function aacSpeakOpts(prefs: AacPrefs, extra?: SpeakAacOpts): SpeakOverrides {
   const voiceURI =
     extra?.voiceURI ?? pickVoiceForBand(prefs.voiceAgeBand, langPrefix)?.voiceURI
   const babble = Boolean(extra?.babble) && !extra?.forceFullVolume && !prefs.classroomVolumeBoost
+  const profileVol =
+    typeof prefs.speechVolume === 'number' ? Math.min(1, Math.max(0.35, prefs.speechVolume)) : 1
+  const moodVol = Math.min(mood.volume, profileVol)
   return {
     pitch: extra?.pitch ?? mood.pitch,
     rate: extra?.rate ?? mood.rate,
@@ -50,8 +53,8 @@ function aacSpeakOpts(prefs: AacPrefs, extra?: SpeakAacOpts): SpeakOverrides {
       (prefs.classroomVolumeBoost || extra?.forceFullVolume
         ? 1
         : babble
-          ? Math.min(0.35, mood.volume)
-          : mood.volume),
+          ? Math.min(0.35, moodVol)
+          : moodVol),
     lang,
     voiceURI,
   }
@@ -74,7 +77,9 @@ function playClip(
   const audio = new Audio(dataUrl)
   activeClip = audio
   const babble = Boolean(opts?.babble) && !prefs.classroomVolumeBoost && !opts?.forceFullVolume
-  const elementVol = babble ? 0.35 : 1
+  const profileVol =
+    typeof prefs.speechVolume === 'number' ? Math.min(1, Math.max(0.35, prefs.speechVolume)) : 1
+  const elementVol = babble ? Math.min(0.35, profileVol) : profileVol
 
   if (prefs.classroomVolumeBoost) {
     try {

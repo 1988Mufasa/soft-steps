@@ -12,6 +12,12 @@ Curious kids on a shared device. Soft Steps does **not** host child accounts or 
 - CSP + Permissions-Policy + frame busting
 - No Stripe / checkout / payment API
 
+## Android backup
+- `android:allowBackup="false"` plus `data_extraction_rules.xml` exclude cloud/device-transfer backup of app data
+- AAC boards, voice clips, and kid profiles stay on-device (COPPA-safe)
+- Grown-ups share boards via in-app JSON / encrypted backup export — do not re-enable OS backup without that flow
+
 ## Ops tips
 - Change the default PIN (`1234`) immediately
 - Soft Steps never asks for card numbers or payment info
+- Pair Lock-to-Talk + OS Guided Access / screen pin; soft kiosk is not MDM

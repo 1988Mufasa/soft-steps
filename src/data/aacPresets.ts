@@ -140,6 +140,19 @@ export type AacPrefs = {
   tapSounds: boolean
   speechPitch: number
   speechRate: number
+  /**
+   * Grown-up default Speak volume (0.35–1). Per-kid overrides live on KidProfile.aacVoice.
+   */
+  speechVolume: number
+  /**
+   * When true, Talk opens already board-locked (lock-to-Talk launch).
+   * Grown-ups unlock with the math gate. Pair with OS Guided Access / pin.
+   */
+  lockToTalkOnLaunch: boolean
+  /**
+   * Soft in-app kiosk: while boardLocked, trap casual history Back (not MDM).
+   */
+  softKioskEnabled: boolean
   aboutMeEnabled: boolean
   aboutMeText: string
   /** Show Classroom Quick-Talk strip when a temporary lesson strip is loaded */
@@ -504,6 +517,9 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   tapSounds: false,
   speechPitch: 1.2,
   speechRate: 0.92,
+  speechVolume: 1,
+  lockToTalkOnLaunch: false,
+  softKioskEnabled: true,
   aboutMeEnabled: true,
   aboutMeText: DEFAULT_ABOUT_ME,
   quickTalkEnabled: true,
@@ -920,6 +936,13 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   }
   merged.speechPitch = clamp(merged.speechPitch, 0.7, 1.6)
   merged.speechRate = clamp(merged.speechRate, 0.6, 1.2)
+  merged.speechVolume = clamp(
+    typeof merged.speechVolume === 'number' ? merged.speechVolume : 1,
+    0.35,
+    1,
+  )
+  if (typeof merged.lockToTalkOnLaunch !== 'boolean') merged.lockToTalkOnLaunch = false
+  if (typeof merged.softKioskEnabled !== 'boolean') merged.softKioskEnabled = true
   if (![0, 200, 400, 600].includes(merged.touchDelayMs)) merged.touchDelayMs = 0
   if (![0, 1000, 1500, 2000, 3000].includes(merged.repeatCooldownMs)) {
     merged.repeatCooldownMs = 0

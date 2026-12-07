@@ -22,8 +22,10 @@ export type AacVsdScene = {
   title: string
   emoji: string
   blurb: string
-  /** Built-in CSS scene key or custom photo data URL */
+  /** Built-in CSS scene key, sample asset, or custom photo data URL */
   kind: 'playground' | 'snack' | 'photo'
+  /** Local sample illustration path (preferred over CSS gradient when set) */
+  sampleSrc?: string
   photoDataUrl?: string
   hotspots: AacVsdHotspot[]
 }
@@ -35,6 +37,7 @@ export const SAMPLE_VSD_SCENES: AacVsdScene[] = [
     emoji: '🛝',
     blurb: 'Tap a hotspot — Soft Steps suggests matching words under the scene.',
     kind: 'playground',
+    sampleSrc: '/vsd/playground.svg',
     hotspots: [
       {
         id: 'slide',
@@ -77,6 +80,7 @@ export const SAMPLE_VSD_SCENES: AacVsdScene[] = [
     emoji: '🍎',
     blurb: 'Snack scene — tap food or cup for suggestions.',
     kind: 'snack',
+    sampleSrc: '/vsd/snack.svg',
     hotspots: [
       {
         id: 'apple',
