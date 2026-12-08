@@ -1,17 +1,124 @@
 import { Capacitor } from '@capacitor/core'
+import { ensureVoicesLoaded } from './audio/voices'
+
+type WakeLockSentinelLike = {
+  released: boolean
+  release: () => Promise<void>
+  addEventListener?: (type: 'release', fn: () => void) => void
+}
+
+let wakeLock: WakeLockSentinelLike | null = null
+let wakeLockWanted = false
+
+async function requestWakeLock() {
+  wakeLockWanted = true
+  const nav = navigator as Navigator & {
+    wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> }
+  }
+  if (!nav.wakeLock) return false
+  try {
+    wakeLock = await nav.wakeLock.request('screen')
+    wakeLock.addEventListener?.('release', () => {
+      wakeLock = null
+    })
+    return true
+  } catch {
+    wakeLock = null
+    return false
+  }
+}
+
+async function releaseWakeLock() {
+  wakeLockWanted = false
+  if (!wakeLock) return
+  try {
+    await wakeLock.release()
+  } catch {
+    /* ignore */
+  }
+  wakeLock = null
+}
+
+/** Keep the AAC tablet awake while Talk (or any native session) is foregrounded. */
+export async function setKeepAwake(enabled: boolean) {
+  if (enabled) {
+    await requestWakeLock()
+  } else {
+    await releaseWakeLock()
+  }
+}
+
+async function lockLandscape() {
+  try {
+    const orient = screen.orientation as ScreenOrientation & {
+      lock?: (orientation: string) => Promise<void>
+    }
+    if (typeof orient?.lock === 'function') {
+      await orient.lock('landscape')
+    }
+  } catch {
+    /* Browser / OS may reject; native manifests already lock landscape. */
+  }
+}
+
+function wireVisibilityWakeLock() {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && wakeLockWanted) {
+      void requestWakeLock()
+    }
+  })
+  window.addEventListener('focus', () => {
+    if (wakeLockWanted) void requestWakeLock()
+  })
+}
+
+function isTalkPath(pathname = window.location.pathname) {
+  return pathname === '/' || pathname.startsWith('/talk')
+}
+
+function boardLockedFromStorage(): boolean {
+  try {
+    const raw = localStorage.getItem('soft-steps-settings')
+    if (!raw) return false
+    const parsed = JSON.parse(raw) as {
+      aacLibrary?: { prefs?: { boardLocked?: boolean } }
+    }
+    return Boolean(parsed.aacLibrary?.prefs?.boardLocked)
+  } catch {
+    return false
+  }
+}
 
 /** Soft mobile shell init — safe on web/PWA when plugins are absent. */
 export async function initMobileShell() {
   document.documentElement.dataset.platform = Capacitor.getPlatform()
   document.documentElement.dataset.native = Capacitor.isNativePlatform() ? 'true' : 'false'
 
+  // Safe-area CSS vars are already on :root; mark native so CSS can tighten chrome.
+  if (Capacitor.isNativePlatform()) {
+    document.documentElement.classList.add('is-native')
+  }
+
+  // Warm TTS voices early (Android WebView often loads them async).
+  void ensureVoicesLoaded()
+
+  // Landscape + keep-awake help both PWA and native tablet installs.
+  void lockLandscape()
+  wireVisibilityWakeLock()
+  void setKeepAwake(true)
+
   if (!Capacitor.isNativePlatform()) return
 
   try {
     const { StatusBar, Style } = await import('@capacitor/status-bar')
-    // Light content on calm off-white / charcoal board chrome
     await StatusBar.setStyle({ style: Style.Dark })
-    await StatusBar.setBackgroundColor({ color: '#F5F6F8' })
+    await StatusBar.setBackgroundColor({ color: '#F7F7F2' })
+    // Prefer a non-overlay bar so the fixed Talk board keeps its safe insets predictable.
+    try {
+      await StatusBar.setOverlaysWebView({ overlay: false })
+    } catch {
+      /* older plugin */
+    }
   } catch {
     /* plugin unavailable */
   }
@@ -26,27 +133,23 @@ export async function initMobileShell() {
   try {
     const { App } = await import('@capacitor/app')
     App.addListener('backButton', ({ canGoBack }) => {
-      // Respect Adult Communication Lock on Talk AAC
-      try {
-        const raw = localStorage.getItem('soft-steps-settings')
-        if (raw) {
-          const parsed = JSON.parse(raw) as {
-            aacLibrary?: { prefs?: { boardLocked?: boolean } }
-          }
-          const path = window.location.pathname
-          const onTalkBoard = path === '/' || path.startsWith('/talk')
-          if (parsed.aacLibrary?.prefs?.boardLocked && onTalkBoard) {
-            return
-          }
-        }
-      } catch {
-        /* ignore */
+      // Adult Communication Lock: never leave Talk / exit while locked.
+      if (boardLockedFromStorage() && isTalkPath()) {
+        return
+      }
+      // On Talk home, Android back should not exit the AAC device by accident.
+      if (isTalkPath() && !canGoBack) {
+        return
       }
       if (canGoBack) {
         window.history.back()
-      } else {
-        void App.exitApp()
+        return
       }
+      void App.exitApp()
+    })
+
+    App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive && wakeLockWanted) void requestWakeLock()
     })
   } catch {
     /* plugin unavailable */

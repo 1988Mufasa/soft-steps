@@ -1,0 +1,139 @@
+# Soft Steps — real-device tablet test script
+
+Use this on a physical **iPad / Android tablet** after a Cap sync + install (TestFlight, Xcode run, or debug APK). Soft Steps is an **AAC-only** device: fixed 4×4 core slots, offline, no cloud accounts.
+
+**Mac self-hosted worker note:** On-device runs are left to Daniel when the Mac worker is disconnected. Cloud VMs can sync/config-check iOS and may Gradle-build Android; they cannot talk to a tablet.
+
+**App id:** `com.softsteps.aac` · **Orientation:** landscape-only
+
+---
+
+## 0. Install & launch (5 min)
+
+1. Install the build (TestFlight / Xcode / `android/app/build/outputs/apk/debug/`).
+2. Open Soft Steps from the **home icon**, not a browser tab.
+3. Confirm splash shows briefly, then the **Talk** board (not a learning hub).
+4. Confirm the device stays in **landscape** (rotate the tablet — UI should not flip to portrait).
+5. Confirm status bar / safe insets do not clip the top bar, Speak strip, or orange nav column.
+
+---
+
+## 1. Voice quality & TTS fallbacks (8 min)
+
+1. Tap **Speak** with an empty strip — no crash.
+2. Tap core tiles (`I`, `want`, `eat`, …) — each speaks via on-device TTS (or a banked clip if present).
+3. Build a short sentence → **Speak** — full utterance is clear at arm’s length.
+4. Grown-ups → voice / rate / volume:
+   - Raise pitch slightly for a younger learner; confirm still intelligible.
+   - Lower volume; confirm Speak still audible.
+5. **Airplane mode ON** → repeat Speak on 3 tiles. Speech must still work (OS TTS is local).
+6. If the OS has no child voice pack: confirm Soft Steps still speaks with a warm default (pitch raised) and does not hang.
+7. Optional: bank a family clip on one word → that tile prefers the clip; clear/disable clip → TTS resumes.
+8. Interrupt: start Speak, then immediately tap another tile — prior utterance cancels; new one plays.
+9. Background Soft Steps for 10s (home screen), return, Speak again — audio resumes (no stuck “paused” TTS).
+
+**Pass if:** every Speak path produces audio or a banked clip; never a blank hang; Talk remains usable if TTS is missing (tiles still select into the strip).
+
+---
+
+## 2. Landscape layout & safe areas (5 min)
+
+1. Hold tablet in landscape with the Home indicator / camera notch on a long edge.
+2. Top bar buttons (menu, lock, attention) stay tappable and inside the safe area.
+3. Orange nav (Back / Core Words / QuickFires / Topics) fully visible; labels not clipped.
+4. Fixed **4×4** core grid fills the content pane **without page scroll**.
+5. Rotate 180° (other landscape) — layout still correct; slots do **not** rearrange.
+6. Sensory Dark theme (if enabled) — contrast still readable; no white flash on rotate.
+
+**Pass if:** one-screen Talk board, no portrait layout, no clipped chrome.
+
+---
+
+## 3. Touch sizing & motor access (6 min)
+
+1. With a finger (not a stylus), tap each of the 16 core slots — reliable hit, no neighbor misfires.
+2. Top-bar icon buttons feel ≥ ~48×48 pt; no “miss the padlock” misses.
+3. Speak + Clear hit easily from a child’s reach zone.
+4. Sentence-strip undo/mini controls respond without needing a precise poke.
+5. Quick-Talk chips (if loaded) are tall enough to tap.
+6. Enable dwell / scan briefly if used in your classroom — focus ring visible; select still works.
+7. Edge dead zone / touch-exit prefs (if on) do not block the outer core column.
+
+**Pass if:** a child-sized finger can drive Core Words without frustration; 4×4 slots stay fixed.
+
+---
+
+## 4. Math / grown-up gate (5 min)
+
+1. With Adult Communication Lock **on**, try leaving Talk / opening Grown-ups — kid path blocked.
+2. Tap the lock → **math challenge** (not a 5s hold).
+3. Enter a **wrong** answer → new problem appears; board stays locked.
+4. Solve correctly → grown-up tools unlock.
+5. Wrong PIN / lockout paths still work for PIN-gated screens (see `docs/LAUNCH_QA.md`).
+6. Android hardware **Back**:
+   - On locked Talk → does **not** exit the app.
+   - On Talk home unlocked → does **not** accidentally quit; history back only when appropriate.
+
+**Pass if:** math gate is the unlock; locked AAC session resists Back/exit.
+
+---
+
+## 5. Backup / restore (8 min)
+
+1. Grown-ups → export **board + progress JSON** (and/or encrypted full backup).
+2. Change one visible preference (theme, a fringe word, or mask a non-core tile).
+3. Import the file back.
+4. Confirm:
+   - Core 4×4 labels/order unchanged (motor planning preserved).
+   - Progress / profile data restored as expected.
+   - Device PIN behavior stays COPPA-safe (restore does not invent a cloud account).
+5. Optional second device / wipe sandbox: import the same file → Talk usable offline.
+
+**Pass if:** round-trip restore works with no account/cloud step.
+
+---
+
+## 6. Offline / airplane mode (8 min)
+
+1. Open Talk once online so Mulberry/icons can warm the cache (or use a fresh Cap build that ships assets).
+2. Enable **Airplane Mode** (Wi‑Fi + cell off).
+3. Force-quit Soft Steps → reopen from the home icon.
+4. Verify offline:
+   - Talk board + Mulberry symbols render (no broken-image cascade).
+   - Folders / QuickFires / Phrases / First–Then / Feelings / Calm open.
+   - TTS or banked clips still speak.
+   - No “sign in”, sync spinner, or network error blocking AAC.
+5. Status chip (if shown) reads offline-ready / offline — not a hard failure.
+
+**Pass if:** full kid AAC path works with zero network.
+
+---
+
+## 7. Interruptions & keep-awake (6 min)
+
+1. Leave Talk open 2–3 minutes without touches — screen should **stay awake** (wake lock / idle timer disabled while Soft Steps is foreground).
+2. Take a phone call / Control Center glance / notification shade — return to Soft Steps.
+3. Confirm session continues on Talk; sentence strip not wiped unexpectedly.
+4. Soft Steps → background → foreground: splash does not get stuck; Speak still works.
+5. Low-battery system banner: board remains usable under the banner / after dismiss.
+
+**Pass if:** classroom session survives interruptions; tablet does not sleep mid-utterance while Soft Steps is open.
+
+---
+
+## 8. Regression guards (do not “fix” by changing product)
+
+- [ ] Core Words **4×4 slots never rearrange** after edits, imports, or theme changes.
+- [ ] No child **accounts / cloud login** surfaces.
+- [ ] No learning-games hub as the home path (Talk is home).
+- [ ] Camera/mic prompts only for on-device Snap & Add / voice bank — nothing uploads to Soft Steps servers.
+
+---
+
+## Sign-off
+
+| Device | OS | Build / commit | Tester | Date | Result |
+|--------|----|----------------|--------|------|--------|
+|        |    |                |        |      | Pass / Fail + notes |
+
+Failures: capture screenshot + which section (#) failed. Prefer attaching the board+progress JSON when layout/TTS issues are content-related.

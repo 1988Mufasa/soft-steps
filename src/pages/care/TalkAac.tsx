@@ -144,7 +144,9 @@ import {
   storageWarnAcked,
   type StoragePressure,
 } from '../../utils/aacBoardAutosave'
+import { probeSpeechSynthesis } from '../../audio/calmAudio'
 import { precacheMulberryFirstRun } from '../../utils/mulberryPrecache'
+import { setKeepAwake } from '../../mobile'
 import { AacSetup } from './AacSetup'
 
 /**
@@ -325,6 +327,12 @@ export function TalkAac() {
       }
     }
     void precacheMulberryFirstRun()
+    void setKeepAwake(true)
+    void probeSpeechSynthesis().then((probe) => {
+      if (!probe.available) {
+        console.info('[soft-steps] TTS unavailable — banked clips still work.', probe.note)
+      }
+    })
     void estimateStoragePressure(library).then((p) => {
       setStoragePressure(p)
       if (p.warning && !storageWarnAcked()) setShowStorageWarn(true)

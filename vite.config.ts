@@ -42,7 +42,7 @@ export default defineConfig({
         background_color: '#F5F6F8',
         display: 'standalone',
         display_override: ['standalone', 'fullscreen', 'minimal-ui'],
-        orientation: 'any',
+        orientation: 'landscape',
         start_url: '/',
         scope: '/',
         id: '/',
@@ -82,7 +82,24 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'mulberry-symbols',
-              expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              // Core + fringe AAC symbols — keep a large offline set on tablet installs.
+              expiration: { maxEntries: 2000, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+          {
+            urlPattern: /\/icons\/.*\.(?:png|svg)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'app-icons',
+              expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+          {
+            urlPattern: /\/vsd\/.*\.svg$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'vsd-assets',
+              expiration: { maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 * 365 },
             },
           },
           {

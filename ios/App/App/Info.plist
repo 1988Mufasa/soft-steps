@@ -51,21 +51,23 @@
 	<array>
 		<string>armv7</string>
 	</array>
+	<!-- Soft Steps Talk board is landscape-only (fixed 4×4 motor planning). -->
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
-		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
-		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>UIRequiresFullScreen</key>
+	<true/>
+	<key>UIStatusBarHidden</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Soft Steps uses the camera for Snap &amp; Add symbols and QR board sharing on this device only.</string>
 	<key>NSMicrophoneUsageDescription</key>

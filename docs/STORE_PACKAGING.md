@@ -4,8 +4,12 @@
 - **Name:** Soft Steps  
 - **Short:** Soft Steps  
 - **Bundle / application id:** `com.softsteps.aac`  
+- **Orientation:** landscape-only (Android `sensorLandscape`, iOS landscape Left/Right, PWA `orientation: landscape`)  
 - **Category:** Education / Kids  
 - **Age:** 3–12 (grown-up gated controls)
+
+## Device QA
+- Tablet script: [`docs/DEVICE_TEST_CHECKLIST.md`](./DEVICE_TEST_CHECKLIST.md)
 
 ## Icons & splash
 - PWA / web: `public/icons/icon-192.png`, `icon-512.png`, `favicon.svg`  
