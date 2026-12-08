@@ -54,7 +54,7 @@ npm run build && npx cap sync ios
 # or: npm run mobile:ios
 ```
 
-1. Open `ios/App/App.xcworkspace` in Xcode (not the `.xcodeproj` alone if using SPM packages).  
+1. Open `ios/App/App.xcodeproj` in Xcode (Capacitor SPM packages live under `ios/App/CapApp-SPM`; there is no separate `App.xcworkspace`).  
 2. Select target **App** → Signing & Capabilities → Team (your Apple Developer team).  
 3. Confirm Bundle Identifier `com.softsteps.aac`. Bump **Version** + **Build**.  
 4. Product → Destination → Any iOS Device → **Archive**.  
@@ -107,7 +107,7 @@ Healthy boot prints Vite ready + `Local: http://127.0.0.1:5173/`. Open that URL 
 ```bash
 npm run mobile:ios
 ```
-Opens `ios/App/App.xcworkspace`. In Xcode: pick your Team, set signing for target **App**, bump Version/Build, Product → Archive → Distribute App → App Store Connect / TestFlight. Smoke-test Talk board offline on a device.
+Opens `ios/App/App.xcodeproj`. In Xcode: pick your Team, set signing for target **App**, bump Version/Build, Product → Archive → Distribute App → App Store Connect / TestFlight. Smoke-test Talk board offline on a device.
 
 **Android (Android Studio):**
 ```bash
