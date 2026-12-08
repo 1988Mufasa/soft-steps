@@ -2234,6 +2234,7 @@ export function TalkAac() {
               style={{ '--aac-cols': cols, '--aac-rows': rows } as CSSProperties}
               role="list"
               aria-label="Core Words"
+              data-testid="aac-core-grid"
               onPointerDown={() => {
                 maskPaintRef.current = true
               }}
@@ -2255,6 +2256,9 @@ export function TalkAac() {
                       key={btn.id}
                       className={`aac-comm-card is-masked-slot is-masked-${prefs.maskedSlotStyle || 'ghost'}`}
                       style={{ gridRow: (btn.row ?? 0) + 1, gridColumn: (btn.col ?? 0) + 1 }}
+                      data-aac-id={btn.id}
+                      data-aac-row={btn.row}
+                      data-aac-col={btn.col}
                       aria-hidden="true"
                     >
                       {prefs.maskedSlotStyle === 'ghost' && prefs.maskPaintMode ? (
@@ -3403,6 +3407,9 @@ function AacWordButton({
       }`}
       role="listitem"
       style={style}
+      data-aac-id={btn.id}
+      data-aac-row={typeof btn.row === 'number' ? btn.row : undefined}
+      data-aac-col={typeof btn.col === 'number' ? btn.col : undefined}
       aria-label={displayLabel || btn.speak || btn.label}
       onPointerDown={touch.onPointerDown}
       onPointerUp={touch.onPointerUp}
