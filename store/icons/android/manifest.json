@@ -1,0 +1,37 @@
+[
+  {
+    "file": "ic_launcher-mdpi.png",
+    "size": "48x48",
+    "platform": "android"
+  },
+  {
+    "file": "ic_launcher-hdpi.png",
+    "size": "72x72",
+    "platform": "android"
+  },
+  {
+    "file": "ic_launcher-xhdpi.png",
+    "size": "96x96",
+    "platform": "android"
+  },
+  {
+    "file": "ic_launcher-xxhdpi.png",
+    "size": "144x144",
+    "platform": "android"
+  },
+  {
+    "file": "ic_launcher-xxxhdpi.png",
+    "size": "192x192",
+    "platform": "android"
+  },
+  {
+    "file": "play-high-res-512.png",
+    "size": "512x512",
+    "platform": "android"
+  },
+  {
+    "file": "adaptive-foreground-432.png",
+    "size": "432x432",
+    "platform": "android"
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "file": "ios/splash-2732x2732.png",
+    "size": "2732x2732"
+  },
+  {
+    "file": "ios/splash-2732x2048-landscape.png",
+    "size": "2732x2048"
+  },
+  {
+    "file": "ios/splash-2048x2732-portrait.png",
+    "size": "2048x2732"
+  },
+  {
+    "file": "ios/splash-2436x1125-iphone-landscape.png",
+    "size": "2436x1125"
+  },
+  {
+    "file": "android/splash-land-xxxhdpi-1920x1280.png",
+    "size": "1920x1280"
+  },
+  {
+    "file": "android/splash-land-xxhdpi-1600x960.png",
+    "size": "1600x960"
+  },
+  {
+    "file": "android/splash-land-xhdpi-1280x720.png",
+    "size": "1280x720"
+  },
+  {
+    "file": "android/splash-port-xxxhdpi-1280x1920.png",
+    "size": "1280x1920"
+  },
+  {
+    "file": "android/splash-port-xxhdpi-960x1600.png",
+    "size": "960x1600"
+  },
+  {
+    "file": "android/splash-port-xhdpi-720x1280.png",
+    "size": "720x1280"
+  }
+]
