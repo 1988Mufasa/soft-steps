@@ -1,0 +1,65 @@
+name: iOS Simulator Screenshots
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'capacitor.config.*'
+      - 'src/**'
+      - 'public/ci-boot.js'
+      - 'index.html'
+      - 'scripts/ci-ios-simulator-screenshots.sh'
+      - '.github/workflows/ios-simulator.yml'
+
+concurrency:
+  group: ios-simulator-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipad-screenshots:
+    name: iPad simulator build + screenshots
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          # macos-15 ships a current Xcode suitable for Capacitor 8 / recent iOS SDKs
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Capacitor sync iOS
+        run: npx cap sync ios
+
+      - name: Build simulator app + capture screenshots
+        run: |
+          chmod +x scripts/ci-ios-simulator-screenshots.sh
+          bash scripts/ci-ios-simulator-screenshots.sh
+
+      - name: Upload screenshots + build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-screenshots
+          path: |
+            artifacts/ios-screenshots/
+            artifacts/ios-build.log
+          if-no-files-found: warn
+          retention-days: 14

@@ -49,6 +49,7 @@ import { AacMessageHistoryPanel } from '../../components/AacMessageHistoryPanel'
 import { AacVoiceBankModal } from '../../components/AacVoiceBankModal'
 import { AacWordFormsPopover } from '../../components/AacWordFormsPopover'
 import { ParentalGateModal } from '../../components/ParentalGateModal'
+import { readCiScreenshotTarget } from '../../ciScreenshot'
 import {
   phraseFromButtons,
   QUICKFIRES,
@@ -306,6 +307,22 @@ export function TalkAac() {
     setPartnerLog(loadPartnerModelLog(settings.activeProfileId))
   }, [settings.activeProfileId])
 
+  // Simulator CI: show Adult Communication Lock math gate for screenshots (no product change).
+  useEffect(() => {
+    if (readCiScreenshotTarget() !== 'gate') return
+    if (!prefs.boardLocked) {
+      updateSettings({
+        aacLibrary: {
+          ...library,
+          prefs: { ...prefs, boardLocked: true },
+        },
+      })
+    }
+    setCiMathGateOpen(true)
+    // one-shot for CI launch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Lock-to-Talk launch + crash draft recovery + Mulberry precache + storage check
   useEffect(() => {
     if (prefs.lockToTalkOnLaunch && !prefs.boardLocked) {
@@ -554,6 +571,7 @@ export function TalkAac() {
     setStack((s) => (next === 'core' ? ['core'] : s[s.length - 1] === next ? s : [...s, next].slice(-8)))
   const goBack = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s))
   const [showParentGate, setShowParentGate] = useState(false)
+  const [ciMathGateOpen, setCiMathGateOpen] = useState(false)
   const [message, setMessage] = useState<AacButton[]>([])
   const [editHold, setEditHold] = useState(0)
   const [glowId, setGlowId] = useState<string | null>(null)
@@ -3032,6 +3050,20 @@ export function TalkAac() {
           onVerified={() => {
             setShowParentGate(false)
             navigate('/parent')
+          }}
+        />
+      ) : null}
+
+      {ciMathGateOpen ? (
+        <ParentalGateModal
+          challengeMode="simple-math"
+          difficulty={prefs.unlockChallengeDifficulty}
+          title="Grown-up unlock"
+          blurb="Solve this quick math check to unlock Soft Steps grown-up tools."
+          onCancel={() => setCiMathGateOpen(false)}
+          onVerified={() => {
+            setCiMathGateOpen(false)
+            setBoardLocked(false)
           }}
         />
       ) : null}

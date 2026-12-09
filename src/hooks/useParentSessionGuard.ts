@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { readCiScreenshotTarget } from '../ciScreenshot'
 import {
   clearParentSession,
   isParentSessionValid,
+  openParentSession,
   parentSessionRemainingMs,
   touchParentSession,
 } from '../security/parentSession'
@@ -15,6 +17,14 @@ export function useParentSessionGuard() {
   const [remainingMs, setRemainingMs] = useState(() => parentSessionRemainingMs())
 
   useEffect(() => {
+    // Simulator CI screenshot of caregiver Settings — skip PIN / starter-PIN gates only.
+    if (readCiScreenshotTarget() === 'settings') {
+      openParentSession()
+      touchParentSession()
+      setRemainingMs(parentSessionRemainingMs())
+      return
+    }
+
     // Starter PIN must be changed before any Grown-ups tools
     if (settings.pinIsDefault) {
       clearParentSession()

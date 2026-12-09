@@ -6,6 +6,7 @@ import { VoicePicker } from '../components/VoicePicker'
 import { useParentalGate } from '../hooks/useParentalGate'
 import { getGuidedAccessStatus, type GuidedAccessStatus } from '../native/guidedAccess'
 import { loadCheckInHistory, replaceCheckInHistory } from '../data/checkIn'
+import { readCiScreenshotTarget } from '../ciScreenshot'
 import { useParentSessionGuard } from '../hooks/useParentSessionGuard'
 import { clearParentSession } from '../security/parentSession'
 import { useApp, unlockNewSession } from '../store/AppContext'
@@ -130,7 +131,8 @@ export function ParentDashboard() {
   }
 
   // Block the rest of Grown-ups until the starter PIN is replaced
-  if (settings.pinIsDefault) {
+  // (CI settings screenshot skips this so the Controls surface is visible.)
+  if (settings.pinIsDefault && readCiScreenshotTarget() !== 'settings') {
     return (
       <section className="parent-dash">
         <header className="activity-header">
