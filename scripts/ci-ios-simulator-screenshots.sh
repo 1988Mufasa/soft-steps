@@ -26,32 +26,32 @@ log "date: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 xcodebuild -version 2>&1 | tee -a "$LOG_FILE"
 log ""
 
-# Prefer a modern iPad Pro; fall back to any available iPad.
+# Prefer a modern iPad Pro 13"; fall back to any available iPad.
+# Device lines look like: "    iPad Pro 13-inch (M4) (CEF0587E-…) (Shutdown)"
+# The chip tag (M4)/(A16) is NOT the UDID — match a real UUID only.
+UUID_RE='[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12}'
+
+# Print "UDID|name" for the best available iPad (bash 3.2-safe, no nested fns).
 pick_ipad() {
-  local line name
+  local prefer="$1" # "13" | "pro" | "any"
+  local line udid name
   while IFS= read -r line; do
-    # "    iPad Pro 13-inch (M4) (A1B2C3D4-...) (Shutdown)"
-    if [[ "$line" =~ ^[[:space:]]+(iPad[^()]*)\(([A-F0-9-]+)\) ]]; then
-      name="${BASH_REMATCH[1]}"
-      name="${name%"${name##*[![:space:]]}"}"
-      echo "${BASH_REMATCH[2]}|$name"
-      return 0
-    fi
-  done < <(xcrun simctl list devices available | grep -i "iPad" | grep -i "Pro" || true)
-
-  while IFS= read -r line; do
-    if [[ "$line" =~ ^[[:space:]]+(iPad[^()]*)\(([A-F0-9-]+)\) ]]; then
-      name="${BASH_REMATCH[1]}"
-      name="${name%"${name##*[![:space:]]}"}"
-      echo "${BASH_REMATCH[2]}|$name"
-      return 0
-    fi
+    case "$prefer" in
+      13) echo "$line" | grep -qi "iPad Pro 13" || continue ;;
+      pro) echo "$line" | grep -qi "iPad Pro" || continue ;;
+      any) ;;
+    esac
+    # Last UUID-looking paren group on the line is the device UDID.
+    udid="$(printf '%s\n' "$line" | grep -Eo "$UUID_RE" | tail -n 1 || true)"
+    [[ -n "$udid" ]] || continue
+    name="$(printf '%s\n' "$line" | sed -E "s/^[[:space:]]+//; s/[[:space:]]+\\($udid\\).*//")"
+    printf '%s|%s\n' "$udid" "$name"
+    return 0
   done < <(xcrun simctl list devices available | grep -i "iPad" || true)
-
   return 1
 }
 
-DEVICE_INFO="$(pick_ipad || true)"
+DEVICE_INFO="$(pick_ipad 13 || pick_ipad pro || pick_ipad any || true)"
 if [[ -z "${DEVICE_INFO:-}" ]]; then
   log "ERROR: No available iPad simulator runtime found."
   xcrun simctl list devices available 2>&1 | tee -a "$LOG_FILE"
@@ -60,16 +60,20 @@ fi
 
 UDID="${DEVICE_INFO%%|*}"
 DEVICE_NAME="${DEVICE_INFO#*|}"
+if ! printf '%s\n' "$UDID" | grep -Eq "^${UUID_RE}$"; then
+  log "ERROR: Parsed simulator id is not a UUID: '$UDID' (from '$DEVICE_INFO')"
+  exit 1
+fi
 log "Using simulator: $DEVICE_NAME ($UDID)"
 
-log "Building for iphonesimulator (CODE_SIGNING_ALLOWED=NO)…"
+log "Building for generic iOS Simulator (CODE_SIGNING_ALLOWED=NO)…"
 set +e
 xcodebuild \
   -project "$PROJECT" \
   -scheme "$SCHEME" \
   -configuration Debug \
   -sdk iphonesimulator \
-  -destination "platform=iOS Simulator,id=$UDID" \
+  -destination "generic/platform=iOS Simulator" \
   -derivedDataPath "$DERIVED" \
   -quiet \
   CODE_SIGNING_ALLOWED=NO \
