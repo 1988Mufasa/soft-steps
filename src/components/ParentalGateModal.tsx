@@ -101,6 +101,11 @@ export function ParentalGateModal({
         <p className="parental-gate-prompt" aria-live="polite">
           {challenge.prompt}
         </p>
+        {challenge.kind === 'words' ? (
+          <p className="fine-print">
+            Type the digits together with no spaces (example: Twenty-Six, Nine → 269).
+          </p>
+        ) : null}
 
         <div
           className={`parental-gate-display ${error ? 'is-error' : ''}`}

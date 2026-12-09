@@ -116,7 +116,8 @@ export function AacSnapAddWizard({
       label: trimmed,
       speak: trimmed,
       emoji: emoji || '💬',
-      categoryId: 'family',
+      // morecore is visible at starter age levels (family folders unlock later)
+      categoryId: 'morecore',
       partOfSpeech: 'noun',
       mulberryFile,
       photoDataUrl,
@@ -138,7 +139,8 @@ export function AacSnapAddWizard({
         </button>
       </header>
       <p className="fine-print">
-        SLP-friendly: photo or type → Save now. Voice optional. Core motor-planning slots never move.
+        Photo or type a word → Save now. Voice is optional. Personal words go under More Core; the
+        fixed 4×4 core never moves.
       </p>
 
       <div className="confirm-row" style={{ marginBottom: '0.5rem' }}>
@@ -224,7 +226,7 @@ export function AacSnapAddWizard({
           ) : null}
           <div className="confirm-row">
             <button type="button" className="btn btn-secondary" onClick={() => autoMulberry()}>
-              Auto Mulberry
+              Match symbol
             </button>
             <label className="btn btn-secondary aac-file-btn">
               Camera / photo
