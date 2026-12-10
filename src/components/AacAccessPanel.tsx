@@ -7,7 +7,8 @@ type Props = {
 }
 
 /**
- * Motor / access + age-growth settings. Eye-gaze hardware is not available — documented stub only.
+ * Motor / access + age-growth settings.
+ * Eye-gaze / head-tracking hardware is not available — documented honestly.
  * Core 4×4 slots never rearrange from anything in this panel.
  */
 export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
@@ -20,10 +21,46 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
         </button>
       </header>
       <p className="fine-print">
-        Soft Steps has no eye-tracker. Self-calibrating eye-gaze needs dedicated hardware later.
-        Use touch-exit, dwell, edge dead zones, larger targets, and single-switch scanning for motor
-        access today. Core motor-planning slots never auto-rearrange when you add words or update
-        the app.
+        Soft Steps supports standard touch plus system-level accessibility hooks that work in a
+        browser / Capacitor shell. Core motor-planning slots never auto-rearrange when you add
+        words, mask tiles, or update the app.
+      </p>
+
+      <h3 className="aac-access-subhead">Display (high contrast / large text)</h3>
+      <label className="check-line">
+        <input
+          type="checkbox"
+          checked={prefs.highContrast || prefs.sensoryTheme === 'high-contrast'}
+          onChange={(e) =>
+            onChange({
+              highContrast: e.target.checked,
+              sensoryTheme: e.target.checked ? 'high-contrast' : prefs.sensoryTheme === 'high-contrast' ? 'calm-light' : prefs.sensoryTheme,
+            })
+          }
+        />
+        High-contrast board theme
+      </label>
+      <label className="check-line">
+        <input
+          type="checkbox"
+          checked={prefs.largeButtons}
+          onChange={(e) => onChange({ largeButtons: e.target.checked })}
+        />
+        Larger hit targets
+      </label>
+      <label className="field-label">
+        Symbol ↔ Text (large text leans right)
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(prefs.symbolTextBalance * 100)}
+          onChange={(e) => onChange({ symbolTextBalance: Number(e.target.value) / 100 })}
+        />
+      </label>
+      <p className="fine-print">
+        Also use the device’s system Large Text / Bold Text / Increase Contrast where available —
+        Soft Steps does not override OS font scaling.
       </p>
 
       <label className="field-label">
@@ -70,15 +107,6 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
         Adds padding around the board so palm rests near the bezel are less likely to fire tiles.
       </p>
 
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.largeButtons}
-          onChange={(e) => onChange({ largeButtons: e.target.checked })}
-        />
-        Larger hit targets
-      </label>
-
       <label className="field-label">
         Tremor-friendly repeat delay (same tile)
         <select
@@ -100,7 +128,8 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
         Turn on Switch scanning, then leave auto-highlight running. One switch (or Space / Enter /
         on-screen Select) activates the highlighted tile. Optional row→column mode: first Select
         locks a row, second Select picks the word. Press <kbd>P</kbd> to pause, Esc to reset row
-        scan. Layout never changes.
+        scan. Layout never changes. Scanning targets the symbol grid — switch to Symbols or Mix
+        before scanning; the QWERTY keyboard surface is touch/typed, not switch-scanned.
       </p>
       <label className="check-line">
         <input
@@ -136,23 +165,9 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
         </select>
       </label>
 
-      <h3 className="aac-access-subhead">Age growth (positions stay put)</h3>
+      <h3 className="aac-access-subhead">Icons</h3>
       <label className="field-label">
-        Symbol ↔ Text balance
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={Math.round(prefs.symbolTextBalance * 100)}
-          onChange={(e) => onChange({ symbolTextBalance: Number(e.target.value) / 100 })}
-        />
-        <span className="fine-print">
-          Left: bigger symbols. Right: bigger text. Slots never move.
-        </span>
-      </label>
-
-      <label className="field-label">
-        Icons
+        Symbol set
         <select
           value={prefs.displayMode}
           onChange={(e) =>
@@ -189,10 +204,20 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
         after enabling so Soft Steps can auto-suggest when you are nearby. No accounts, no cloud.
       </p>
 
+      <h3 className="aac-access-subhead">Head tracking / eye-gaze (platform limits)</h3>
+      <p className="fine-print" data-testid="access-head-tracking-limits" role="note">
+        Soft Steps does <strong>not</strong> include camera head-tracking or eye-gaze calibration.
+        Dedicated AAC head pointers / eye-gaze hardware that appear as a mouse or switch to the OS
+        will still work through standard touch/pointer and switch-scanning paths. We will not fake
+        a webcam head-tracker in software — accuracy and privacy are too poor for communication.
+        Use iOS Switch Control / AssistiveTouch / Voice Control or Android Switch Access when the
+        device supports them; Soft Steps stays compatible as a regular focusable web view.
+      </p>
+
       <p className="aac-setup-hint" role="note">
-        Eye-gaze calibration UI is reserved for a future hardware-capable build. Nothing here
-        simulates gaze tracking. Video on gestalt buttons needs a device camera/mic permission;
-        some browsers only allow short WebM clips stored locally.
+        Video on gestalt buttons needs a device camera/mic permission; some browsers only allow
+        short WebM clips stored locally. Voice bank recordings stay on-device and ride along in
+        encrypted backup — see Voice banking consent before recording someone else’s voice.
       </p>
     </div>
   )

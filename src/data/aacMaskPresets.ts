@@ -14,13 +14,21 @@ export type AacMaskPresetId =
   | 'ages-5-6'
   | 'ages-7-8'
   | 'ages-9-10'
+  /** Adult simplify — essential needs only (ALS / fatigue / dementia support). */
+  | 'essential-needs'
+  | 'fatigue-simplify'
   | 'clear'
+
+/** Direction for progressive masking UI (slots never move). */
+export type AacMaskDirection = 'grow' | 'simplify'
 
 export const AAC_MASK_PRESETS: {
   id: AacMaskPresetId
   label: string
   emoji: string
   blurb: string
+  /** grow = reveal for child progress; simplify = hide denser boards over time */
+  direction: AacMaskDirection
   /** Core/fringe ids that stay UNMASKED (visible). Others on core become masked. */
   keepVisibleIds?: string[]
 }[] = [
@@ -29,6 +37,7 @@ export const AAC_MASK_PRESETS: {
     label: 'Ages 3–4 · Core 8',
     emoji: '🌱',
     blurb: 'Fewest visible tiles — essentials only; slots stay put.',
+    direction: 'grow',
     keepVisibleIds: ['want', 'alldone', 'help', 'more', 'no', 'stop', 'eat', 'play'],
   },
   {
@@ -36,6 +45,7 @@ export const AAC_MASK_PRESETS: {
     label: 'Ages 5–6 · Core 12',
     emoji: '🌿',
     blurb: 'A dozen everyday words; still masked fringe on core.',
+    direction: 'grow',
     keepVisibleIds: [
       'want',
       'alldone',
@@ -56,6 +66,7 @@ export const AAC_MASK_PRESETS: {
     label: 'Ages 7–8 · Core open',
     emoji: '🌳',
     blurb: 'Most core visible; light masking only.',
+    direction: 'grow',
     keepVisibleIds: undefined, // handled specially — unmask all core
   },
   {
@@ -63,12 +74,14 @@ export const AAC_MASK_PRESETS: {
     label: 'Ages 9–10 · Full core',
     emoji: '⭐',
     blurb: 'Unmask core for peer / expanded talk.',
+    direction: 'grow',
   },
   {
     id: 'starter-core',
     label: 'Starter Core 8–12',
     emoji: '🌱',
     blurb: 'Ages ~3–5 starter set — keep 8–12 essentials, mask the rest (slots stay).',
+    direction: 'grow',
     keepVisibleIds: [
       'want',
       'alldone',
@@ -89,6 +102,7 @@ export const AAC_MASK_PRESETS: {
     label: 'GLP Stage 1',
     emoji: '🧩',
     blurb: 'Scripts/regulators first — keep social & request cores; mask fringe noise.',
+    direction: 'grow',
     keepVisibleIds: [
       'i',
       'want',
@@ -107,13 +121,33 @@ export const AAC_MASK_PRESETS: {
     label: 'Sensory / Meltdown',
     emoji: '🛡️',
     blurb: 'Keep regulation self-advocacy words; mask everything else on core.',
+    direction: 'simplify',
     keepVisibleIds: ['stop', 'help', 'alldone', 'no', 'more', 'want'],
+  },
+  {
+    id: 'essential-needs',
+    label: 'Essential needs',
+    emoji: '🩺',
+    blurb:
+      'Adult simplify — bathroom, help, stop, more, eat, drink/pain path. Dense boards shrink; slots stay.',
+    direction: 'simplify',
+    keepVisibleIds: ['help', 'stop', 'no', 'more', 'want', 'eat', 'potty', 'alldone'],
+  },
+  {
+    id: 'fatigue-simplify',
+    label: 'Fatigue / ALS simplify',
+    emoji: '🔋',
+    blurb:
+      'Very small set for high motor cost days — help, stop, more, want, bathroom. Reverse of child growth.',
+    direction: 'simplify',
+    keepVisibleIds: ['help', 'stop', 'more', 'want', 'potty', 'alldone'],
   },
   {
     id: 'clear',
     label: 'Clear all masks',
     emoji: '✨',
-    blurb: 'Unmask every tile — positions unchanged.',
+    blurb: 'Unmask every tile — positions unchanged. Motor-planning lock stays on.',
+    direction: 'grow',
   },
 ]
 
@@ -139,3 +173,11 @@ export function applyMaskPreset(library: AacLibrary, presetId: AacMaskPresetId):
     return { ...b, masked: !keep.has(b.id) }
   })
 }
+
+export function maskPresetsForDirection(direction: AacMaskDirection) {
+  return AAC_MASK_PRESETS.filter((p) => p.direction === direction)
+}
+
+/** Motor-planning lock copy — Soft Steps never rearranges row/col. */
+export const MOTOR_PLANNING_LOCK_BLURB =
+  'Motor-planning lock is always on for the fixed 4×4 core. Mask presets only hide or reveal tiles in place — they never rearrange slots, even when simplifying for fatigue or growing a child board.'

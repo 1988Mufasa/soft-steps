@@ -51,8 +51,10 @@ export function Privacy() {
         <p>
           Camera is used only when a grown-up or caregiver adds a photo (stories, AAC, routines).
           Microphone is used for on-device custom AAC voice clips and speech — Soft Steps does not
-          upload audio recordings to Soft Steps servers. Permissions are requested by the OS when
-          you tap those features.
+          upload audio recordings to Soft Steps servers. Voice banking asks for clear consent before
+          recording someone else’s voice; clips stay on this device and may be copied only when a
+          caregiver exports a local backup. Permissions are requested by the OS when you tap those
+          features.
         </p>
       </article>
 

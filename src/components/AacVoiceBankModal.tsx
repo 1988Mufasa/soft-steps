@@ -29,6 +29,7 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
   const [activeId, setActiveId] = useState(core[0]?.id ?? extra[0]?.id ?? '')
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState('')
+  const [consent, setConsent] = useState(false)
   const media = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
 
@@ -37,6 +38,10 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
 
   const start = async () => {
     setError('')
+    if (!consent) {
+      setError('Check the consent box before recording a voice.')
+      return
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
@@ -89,8 +94,19 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
       </header>
       <p className="fine-print">
         Record a short clip for each word (say it clearly, about 1 second). Talk prefers your clip
-        over the device voice. Clips stay on this device — no cloud.
+        over the device voice. Clips stay on this device — no cloud upload, no accounts. Banked
+        audio is included in local encrypted backup / board restore so clinic↔home copies keep the
+        same voice.
       </p>
+      <label className="check-line" data-testid="voice-bank-consent">
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+        />
+        I have permission to record this voice (the user and/or a family member). Soft Steps stores
+        the clip only on this device and in caregiver-chosen backups — never on Soft Steps servers.
+      </label>
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
       <div className="toggle-row wrap" role="tablist" aria-label="Voice bank vocabulary">
@@ -142,7 +158,12 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
 
       <div className="aac-voice-bank-actions">
         {!recording ? (
-          <button type="button" className="btn btn-primary" disabled={!activeId} onClick={() => void start()}>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!activeId || !consent}
+            onClick={() => void start()}
+          >
             Record “{active?.label ?? 'word'}”
           </button>
         ) : (

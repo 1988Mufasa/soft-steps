@@ -1,6 +1,7 @@
 import type { AacPrefs } from '../data/aacPresets'
 import {
-  AAC_MASK_PRESETS,
+  MOTOR_PLANNING_LOCK_BLURB,
+  maskPresetsForDirection,
   type AacMaskPresetId,
 } from '../data/aacMaskPresets'
 import { AAC_COACHING_PROMPTS } from '../data/aacCoaching'
@@ -152,14 +153,35 @@ export function AacQuickEditPanel({
         ))}
       </div>
 
-      <h3 className="aac-access-subhead">Mask presets</h3>
-      <div className="aac-chip-row">
-        {AAC_MASK_PRESETS.map((p) => (
+      <h3 className="aac-access-subhead">Motor-planning lock + masks</h3>
+      <p className="fine-print" role="note" data-testid="motor-planning-lock">
+        {MOTOR_PLANNING_LOCK_BLURB}
+      </p>
+
+      <p className="field-label">Grow vocabulary (child progress)</p>
+      <div className="aac-chip-row" role="group" aria-label="Grow mask presets">
+        {maskPresetsForDirection('grow').map((p) => (
           <button
             key={p.id}
             type="button"
             className="chip"
             title={p.blurb}
+            onClick={() => onApplyMaskPreset(p.id)}
+          >
+            {p.emoji} {p.label}
+          </button>
+        ))}
+      </div>
+
+      <p className="field-label">Simplify board (fatigue / ALS / dementia)</p>
+      <div className="aac-chip-row" role="group" aria-label="Simplify mask presets">
+        {maskPresetsForDirection('simplify').map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="chip"
+            title={p.blurb}
+            data-testid={`mask-simplify-${p.id}`}
             onClick={() => onApplyMaskPreset(p.id)}
           >
             {p.emoji} {p.label}

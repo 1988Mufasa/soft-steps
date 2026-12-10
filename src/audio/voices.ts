@@ -1,5 +1,7 @@
 export type VoiceStyle = 'child' | 'gentle' | 'clear' | 'expressive'
 
+export type VoiceGenderHint = 'feminine' | 'masculine' | 'neutral'
+
 export type VoiceOption = {
   uri: string
   name: string
@@ -10,6 +12,8 @@ export type VoiceOption = {
   kidLikely: boolean
   /** Best-effort region tag from lang / name */
   region: 'US' | 'GB' | 'AU' | 'ES' | 'other'
+  /** Best-effort gender from OS voice names (packs vary widely). */
+  gender: VoiceGenderHint
 }
 
 type SpeechPrefs = {
@@ -37,9 +41,22 @@ const CHILD_NAME_RE =
   /child|kid|kids|junior|girl|boy|young|youth|tiny|little|preschool|school.?age|ellie|jenny.?neural|salli|ivy|joey/
 
 const WARM_FEMALE_RE =
-  /samantha|ava|zoe|karen|kathy|susan|allison|moira|tessa|fiona|veena|siri|aria|emma|sonia|zira|hazel|victoria|karen/
+  /samantha|ava|zoe|karen|kathy|susan|allison|moira|tessa|fiona|veena|siri|aria|emma|sonia|zira|hazel|victoria|karen|female|woman|girl|jenny|salli|ivy|veena|moira/
+
+const MASCULINE_RE =
+  /\bmale\b|\bman\b|\bguy\b|\bboy\b|daniel|alex|fred|\btom\b|david|mark|george|bruce|ralph|james|matthew|thomas|aaron|ravi|\blee\b/
 
 const PREMIUM_RE = /premium|enhanced|neural|natural|superstar|wavenet|studio|online \(natural\)/
+
+export function genderHintFromName(name: string): VoiceGenderHint {
+  const n = name.toLowerCase()
+  const fem = WARM_FEMALE_RE.test(n) || /\bfemale\b|\bwoman\b|\bgirl\b/.test(n)
+  const masc = MASCULINE_RE.test(n) && !/\bfemale\b/.test(n)
+  // Prefer feminine when both heuristics fire (e.g. compound marketing names).
+  if (fem) return 'feminine'
+  if (masc) return 'masculine'
+  return 'neutral'
+}
 
 function regionOf(v: SpeechSynthesisVoice): VoiceOption['region'] {
   const lang = v.lang.toLowerCase()
@@ -59,11 +76,13 @@ function scoreVoice(v: SpeechSynthesisVoice): {
   quality: VoiceOption['quality']
   kidLikely: boolean
   region: VoiceOption['region']
+  gender: VoiceGenderHint
 } {
   const name = `${v.name} ${v.lang}`.toLowerCase()
   let score = 0
   const kidLikely = CHILD_NAME_RE.test(name)
   const region = regionOf(v)
+  const gender = genderHintFromName(name)
 
   // Prefer true child / junior packs when the OS provides them
   if (kidLikely) score += 90
@@ -90,14 +109,14 @@ function scoreVoice(v: SpeechSynthesisVoice): {
 
   const quality: VoiceOption['quality'] =
     score >= 100 ? 'high' : score >= 40 ? 'good' : 'basic'
-  return { score, quality, kidLikely, region }
+  return { score, quality, kidLikely, region, gender }
 }
 
 export function listSpeechVoices(): VoiceOption[] {
   if (!('speechSynthesis' in window)) return []
   const raw = window.speechSynthesis.getVoices()
   const options = raw.map((v) => {
-    const { score, quality, kidLikely, region } = scoreVoice(v)
+    const { score, quality, kidLikely, region, gender } = scoreVoice(v)
     return {
       uri: v.voiceURI,
       name: v.name,
@@ -106,6 +125,7 @@ export function listSpeechVoices(): VoiceOption[] {
       score,
       kidLikely,
       region,
+      gender,
     }
   })
   options.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
