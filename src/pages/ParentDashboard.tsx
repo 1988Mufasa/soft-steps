@@ -7,7 +7,10 @@ import { useParentalGate } from '../hooks/useParentalGate'
 import { getGuidedAccessStatus, type GuidedAccessStatus } from '../native/guidedAccess'
 import { loadCheckInHistory, replaceCheckInHistory } from '../data/checkIn'
 import { readCiScreenshotTarget } from '../ciScreenshot'
-import { useParentSessionGuard } from '../hooks/useParentSessionGuard'
+import {
+  ParentSessionGate,
+  useParentSessionGuard,
+} from '../hooks/useParentSessionGuard'
 import { clearParentSession } from '../security/parentSession'
 import { useApp, unlockNewSession } from '../store/AppContext'
 import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
@@ -120,12 +123,22 @@ export function ParentDashboard() {
   const [backupPin, setBackupPin] = useState('')
   const restoreRef = useRef<HTMLInputElement>(null)
   const aacPackageRef = useRef<HTMLInputElement>(null)
-  const { remainingMs } = useParentSessionGuard()
+  const { remainingMs, allowed } = useParentSessionGuard()
 
   useEffect(() => {
     setEditName(activeProfile?.name ?? '')
     setEditEmoji(activeProfile?.emoji ?? '🧒')
   }, [activeProfile?.id, activeProfile?.name, activeProfile?.emoji])
+
+  if (!allowed) {
+    return (
+      <ParentSessionGate>
+        <p className="fine-print" role="status">
+          Checking grown-up unlock…
+        </p>
+      </ParentSessionGate>
+    )
+  }
 
   const onSavePin = async (e: FormEvent) => {
     e.preventDefault()

@@ -1,30 +1,62 @@
 /**
  * Cloud / GitHub Actions iPad Simulator screenshot hooks.
- * Active only when sessionStorage or ?ci= is set by the CI script — no effect in normal use.
+ *
+ * - sessionStorage `soft-steps-ci` is set by CI-injected `/ci-boot.js` inside the
+ *   simulator app bundle (production `public/ci-boot.js` is a no-op).
+ * - Public `?ci=` query is DEV / Vitest / VITE_SOFT_STEPS_CI only so shipped
+ *   installs cannot bypass caregiver gates from a typed URL.
  */
 
 export type CiScreenshotTarget = 'talk' | 'gate' | 'settings'
 
 const STORAGE_KEY = 'soft-steps-ci'
 
-export function readCiScreenshotTarget(): CiScreenshotTarget | null {
-  try {
-    const fromQuery = new URLSearchParams(window.location.search).get('ci')
-    if (fromQuery === 'talk' || fromQuery === 'gate' || fromQuery === 'settings') {
-      return fromQuery
-    }
-  } catch {
-    /* ignore */
-  }
-  try {
-    const fromSession = sessionStorage.getItem(STORAGE_KEY)
-    if (fromSession === 'talk' || fromSession === 'gate' || fromSession === 'settings') {
-      return fromSession
-    }
-  } catch {
-    /* ignore */
-  }
+const CI_TARGETS = new Set<string>(['talk', 'gate', 'settings'])
+
+function asCiTarget(raw: string | null | undefined): CiScreenshotTarget | null {
+  if (raw && CI_TARGETS.has(raw)) return raw as CiScreenshotTarget
   return null
+}
+
+/** Exported for unit tests — production callers use readCiScreenshotTarget(). */
+export function resolveCiScreenshotTarget(input: {
+  allowPublicQuery: boolean
+  queryValue: string | null
+  sessionValue: string | null
+}): CiScreenshotTarget | null {
+  if (input.allowPublicQuery) {
+    const fromQuery = asCiTarget(input.queryValue)
+    if (fromQuery) return fromQuery
+  }
+  return asCiTarget(input.sessionValue)
+}
+
+function allowPublicCiQuery(): boolean {
+  return Boolean(
+    import.meta.env.DEV ||
+      import.meta.env.MODE === 'test' ||
+      import.meta.env.VITE_SOFT_STEPS_CI === '1',
+  )
+}
+
+export function readCiScreenshotTarget(): CiScreenshotTarget | null {
+  let queryValue: string | null = null
+  try {
+    queryValue = new URLSearchParams(window.location.search).get('ci')
+  } catch {
+    /* ignore */
+  }
+  let sessionValue: string | null = null
+  try {
+    sessionValue = sessionStorage.getItem(STORAGE_KEY)
+  } catch {
+    /* ignore */
+  }
+  return resolveCiScreenshotTarget({
+    allowPublicQuery: allowPublicCiQuery(),
+    queryValue,
+    sessionValue,
+  })
 }
 
 export function isCiScreenshotMode(): boolean {

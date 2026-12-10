@@ -1,6 +1,11 @@
 /**
  * Grown-up unlock session — short-lived, idle-expiring, sessionStorage only.
  * Not a server credential; stops casual reuse of /parent/* after unlock.
+ *
+ * Levels:
+ * - `talk` — math gate on Talk (Edit Mode, Tuning, Snap…). Does NOT unlock
+ *   Parent Dashboard / usage log / backup UI.
+ * - `full` — PIN verified (ParentGate / LockedGate). Required for /parent/dashboard.
  */
 
 const KEY = 'soft-steps-parent-session'
@@ -9,11 +14,15 @@ export const PARENT_SESSION_MAX_MS = 15 * 60_000
 /** Idle timeout — no touch → lock again */
 export const PARENT_SESSION_IDLE_MS = 5 * 60_000
 
+export type ParentSessionLevel = 'talk' | 'full'
+
 export type ParentSession = {
   /** Random opaque token (presence + timestamps matter) */
   token: string
   createdAt: number
   lastActiveAt: number
+  /** talk = math only; full = PIN. Missing → treat as talk (safe default). */
+  level?: ParentSessionLevel
 }
 
 function randomToken() {
@@ -38,6 +47,13 @@ function write(session: ParentSession) {
   sessionStorage.setItem(KEY, JSON.stringify(session))
 }
 
+function sessionStillValid(session: ParentSession): boolean {
+  const now = Date.now()
+  if (now - session.createdAt > PARENT_SESSION_MAX_MS) return false
+  if (now - session.lastActiveAt > PARENT_SESSION_IDLE_MS) return false
+  return true
+}
+
 export function clearParentSession() {
   try {
     sessionStorage.removeItem(KEY)
@@ -48,30 +64,55 @@ export function clearParentSession() {
   }
 }
 
+/** PIN-verified grown-up session (Parent Dashboard, LockedGate). */
 export function openParentSession(): ParentSession {
+  return openParentSessionWithLevel('full')
+}
+
+/** Math-gate session for Talk tools only — never unlocks /parent/dashboard. */
+export function openTalkCaregiverSession(): ParentSession {
+  return openParentSessionWithLevel('talk')
+}
+
+export function openParentSessionWithLevel(level: ParentSessionLevel): ParentSession {
   const now = Date.now()
+  const existing = read()
+  // Upgrading talk → full keeps the same idle window starting now.
+  if (existing && sessionStillValid(existing) && existing.level === 'full' && level === 'talk') {
+    // Already have full access; keep full.
+    write({ ...existing, lastActiveAt: now })
+    return { ...existing, lastActiveAt: now }
+  }
   const session: ParentSession = {
     token: randomToken(),
     createdAt: now,
     lastActiveAt: now,
+    level,
   }
   write(session)
   return session
 }
 
+/** Talk math / Edit Mode / Tuning — either talk or full level. */
 export function isParentSessionValid(): boolean {
   const session = read()
   if (!session) return false
-  const now = Date.now()
-  if (now - session.createdAt > PARENT_SESSION_MAX_MS) {
-    clearParentSession()
-    return false
-  }
-  if (now - session.lastActiveAt > PARENT_SESSION_IDLE_MS) {
+  if (!sessionStillValid(session)) {
     clearParentSession()
     return false
   }
   return true
+}
+
+/** Parent Dashboard / usage log — PIN (full) only. Legacy sessions without level are talk-safe. */
+export function isFullParentSessionValid(): boolean {
+  const session = read()
+  if (!session) return false
+  if (!sessionStillValid(session)) {
+    clearParentSession()
+    return false
+  }
+  return session.level === 'full'
 }
 
 /** Refresh idle clock while grown-up pages are in use. */

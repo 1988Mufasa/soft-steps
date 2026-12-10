@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import App from '../App'
 import { AppProvider } from '../store/AppContext'
 import { AacUsageLogPanel } from './AacUsageLogPanel'
-import { clearParentSession } from '../security/parentSession'
+import { clearParentSession, openParentSession } from '../security/parentSession'
 
 vi.mock('../pages/care/TalkAac', () => ({
   TalkAac: () => (
@@ -75,8 +75,27 @@ describe('Usage log gate', () => {
     expect(screen.queryByTestId('aac-usage-log')).not.toBeInTheDocument()
   })
 
-  it('only shows usage log when mounted inside the grown-up dashboard tree', async () => {
-    // Simulate post-gate dashboard composition (ParentDashboard is behind math+PIN in production)
+  it('only shows usage log when a PIN (full) session is active', async () => {
+    clearParentSession()
+    render(
+      <MemoryRouter initialEntries={['/parent/dashboard']}>
+        <AppProvider>
+          <Routes>
+            <Route
+              path="/parent/dashboard"
+              element={
+                <div data-testid="parent-dash">
+                  <AacUsageLogPanel gated />
+                </div>
+              }
+            />
+          </Routes>
+        </AppProvider>
+      </MemoryRouter>,
+    )
+    expect(screen.queryByTestId('aac-usage-log')).not.toBeInTheDocument()
+
+    openParentSession()
     render(
       <MemoryRouter initialEntries={['/parent/dashboard']}>
         <AppProvider>
