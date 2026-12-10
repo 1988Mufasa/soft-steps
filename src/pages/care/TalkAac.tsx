@@ -31,7 +31,9 @@ import { AacContextBar } from '../../components/AacContextBar'
 import { AacGestaltBar } from '../../components/AacGestaltBar'
 import { AacPhrasesBar } from '../../components/AacPhrasesBar'
 import { AacFloorHoldBar } from '../../components/AacFloorHoldBar'
+import { AacEmergencyCard } from '../../components/AacEmergencyCard'
 import { AacKeyboard } from '../../components/AacKeyboard'
+import { AacMoodSwitch } from '../../components/AacMoodSwitch'
 import { AacRegulationBoard } from '../../components/AacRegulationBoard'
 import { AacScanController } from '../../components/AacScanController'
 import { AacScriptsPanel } from '../../components/AacScriptsPanel'
@@ -131,6 +133,14 @@ import {
   type AacProgressState,
 } from '../../data/aacProgress'
 import { getAacLevel } from '../../data/aacLevels'
+import {
+  applyMoodBoardToLibrary,
+  clearMoodBoard,
+  getMoodBoard,
+  normalizeMoodBoardId,
+  type AacEmergencyPhrase,
+  type AacMoodBoardId,
+} from '../../data/aacMoodBoards'
 import { normalizeTalkSurface, type AacTalkSurface } from '../../data/aacOnboardingPresets'
 import { profileKindFromAge } from '../../data/aacProfileChrome'
 import type { AacQuickPhrase, AacQuickPhraseBankId } from '../../data/aacQuickPhraseBanks'
@@ -807,6 +817,37 @@ export function TalkAac() {
     patchPrefs({ talkSurface: next })
   }
 
+  const activeMoodId = normalizeMoodBoardId(prefs.activeMoodBoardId)
+  const moodMeta = activeMoodId ? getMoodBoard(activeMoodId) : null
+
+  const setMoodBoard = (next: AacMoodBoardId | null) => {
+    if (next == null) {
+      const restored = clearMoodBoard(library, prefs.moodMaskSnapshot)
+      updateSettings({ aacLibrary: restored })
+      return
+    }
+    // Snapshot current masks only when leaving everyday (no prior mood snapshot).
+    const base =
+      prefs.activeMoodBoardId && prefs.moodMaskSnapshot
+        ? clearMoodBoard(library, prefs.moodMaskSnapshot)
+        : library
+    const { library: applied, maskSnapshot } = applyMoodBoardToLibrary(base, next)
+    updateSettings({
+      aacLibrary: {
+        ...applied,
+        prefs: {
+          ...applied.prefs,
+          moodMaskSnapshot: prefs.moodMaskSnapshot ?? maskSnapshot,
+        },
+      },
+    })
+  }
+
+  const speakEmergency = (phrase: AacEmergencyPhrase) => {
+    speakCalm(phrase.speak, settings.sensory.soundOn, ttsOpts({ full: true }))
+    noteSpokenSentence()
+  }
+
   const toggleTextOnlyButton = (buttonId: string) => {
     if (buttonId.startsWith('typed:')) return
     const has = textOnlyIds.includes(buttonId)
@@ -1281,6 +1322,22 @@ export function TalkAac() {
             // AAC-only: Calm toolkit route is gone — stay in quiet Regulate.
             patchPrefs({ regulationMode: true })
           }}
+        />
+      </section>
+    )
+  }
+
+  if (moodMeta?.showEmergencyCard) {
+    return (
+      <section
+        className={`care-page aac-comm aac-main aac-emergency-wrap theme-${prefs.sensoryTheme} profile-${profileKindFromAge(settings.ageBand)}`}
+        data-aac-theme={prefs.sensoryTheme}
+        data-user-profile={prefs.userProfile}
+      >
+        <AacMoodSwitch value={activeMoodId} onChange={setMoodBoard} />
+        <AacEmergencyCard
+          onSpeak={speakEmergency}
+          onBackToBoard={() => setMoodBoard(null)}
         />
       </section>
     )
@@ -2376,6 +2433,12 @@ export function TalkAac() {
       ) : null}
 
       <AacTalkSurfaceSwitch value={talkSurface} onChange={setTalkSurface} />
+      <AacMoodSwitch value={activeMoodId} onChange={setMoodBoard} />
+      {moodMeta ? (
+        <p className="fine-print aac-mood-status" role="status">
+          Mood: <strong>{moodMeta.label}</strong> — {moodMeta.blurb}
+        </p>
+      ) : null}
 
       {prefs.advocacyStripEnabled && !prefs.regulationMode ? (
         <AacAdvocacyStrip

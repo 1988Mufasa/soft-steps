@@ -26,7 +26,7 @@ Starter PIN is only for first unlock. Do not leave `1234` in place.
 
 | Min | Who | What to do |
 |----:|-----|------------|
-| 0–2 | Adult | Open Talk. Confirm landscape, sound on, quiet room. Note: core grid should look familiar and stable. |
+| 0–2 | Adult | Open Talk. Confirm landscape, sound on, quiet room. Note: core grid should look familiar and stable. Try **Everyday / School / Tired / Medical** mood chips (no math gate) — slots stay put. |
 | 2–4 | Adult + child | Model 2–3 core words the child already knows (**Want**, **More**, **Help**, **Stop**). Pause; wait for any tap or gaze. |
 | 4–7 | Adult | Open **⋯ → Partner Mode…**, pick **Dinner** or **Playtime**. Follow the on-screen “tap next” prompt. Exit Partner Mode when done. |
 | 7–10 | Adult | **⋯ → Snap & Add word…** (grown-up check). Add one personal word with photo or type + **Save now**. Confirm the green/toast “Added …” line, then **Find** that word. |

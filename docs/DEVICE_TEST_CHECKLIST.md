@@ -44,6 +44,17 @@ Use this on a physical **iPad / Android tablet** after a Cap sync + install (Tes
 
 ---
 
+## 0d. Mood / environment quick-switch (4 min)
+
+1. On Talk (locked or unlocked), tap **School** → denser school fringe; core ids/rows/cols unchanged.
+2. Tap **Tired** → fewer visible tiles (simplify); switch back to **Everyday** → prior masks restore.
+3. Tap **Medical** → emergency card; speak one phrase; **Everyday** returns to Talk with stable core.
+4. Confirm mood chips do **not** open Grown-ups / PIN / math gate.
+
+**Pass if:** shared-device mood changes never rearrange the 4×4; Medical is reachable by the user.
+
+---
+
 ## 1. Voice quality & TTS fallbacks (8 min)
 
 1. Tap **Speak** with an empty strip — no crash.

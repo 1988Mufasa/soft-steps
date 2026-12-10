@@ -7884,3 +7884,109 @@ html[data-reduced-motion='true'] .aac-comm-card.is-model-glow {
     padding: 0.3rem 0.55rem;
   }
 }
+
+/* —— Environment / mood quick-switch (user-reachable) —— */
+.aac-mood-switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  margin: 0 0 0.35rem;
+  border-radius: 10px;
+  background: rgba(30, 40, 55, 0.07);
+  align-self: center;
+  justify-content: center;
+}
+.aac-mood-chip {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  padding: 0.35rem 0.75rem;
+  border-radius: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.aac-mood-chip.is-active {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(20, 30, 40, 0.12);
+}
+.aac-mood-chip.is-emergency.is-active {
+  background: #fff0f0;
+  color: #8a1f1f;
+}
+.aac-mood-chip.is-simplified.is-active {
+  background: #f3f0ff;
+}
+.aac-mood-status {
+  margin: 0 0 0.35rem;
+  text-align: center;
+}
+
+.aac-emergency-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+.aac-emergency-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem 1.1rem;
+  border-radius: 12px;
+  background: #1a1a1a;
+  color: #fff;
+  border: 2px solid #ff6b6b;
+}
+.aac-emergency-kicker {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffb4b4;
+}
+.aac-emergency-head h2 {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 1.45rem;
+}
+.aac-emergency-head .fine-print {
+  color: #ddd;
+}
+.aac-emergency-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.aac-emergency-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 5.5rem;
+  border-radius: 10px;
+  border: 2px solid #fff;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.5rem;
+}
+.aac-emergency-tile span {
+  font-size: 1.6rem;
+}
+.aac-emergency-tile em {
+  font-style: normal;
+  font-size: 0.95rem;
+  text-align: center;
+}
+@media (max-width: 720px) {
+  .aac-emergency-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

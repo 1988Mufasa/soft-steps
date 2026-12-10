@@ -347,6 +347,16 @@ export type AacPrefs = {
   quickPhraseBanksEnabled: boolean
   /** Active quick-phrase bank id when banks are enabled. */
   activeQuickPhraseBankId: 'medical' | 'workplace' | 'social' | 'small-talk'
+  /**
+   * User-reachable environment / mood board (School·Work, Tired, Medical).
+   * Null = everyday board. Never rearranges core slots.
+   */
+  activeMoodBoardId: 'school-work' | 'tired-sensory' | 'medical-emergency' | null
+  /**
+   * Masked-flag snapshot taken when a mood was applied — restore on clear.
+   * Keys are button ids; true = was masked.
+   */
+  moodMaskSnapshot: Record<string, boolean> | null
   /** Bumped when the default Talk page layout changes (one-time prefs migration). */
   layoutVersion: number
 }
@@ -754,7 +764,9 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   textOnlyButtonIds: [],
   quickPhraseBanksEnabled: false,
   activeQuickPhraseBankId: 'social',
-  layoutVersion: 5,
+  activeMoodBoardId: null,
+  moodMaskSnapshot: null,
+  layoutVersion: 6,
 }
 
 export const REPEAT_COOLDOWN_OPTIONS: { ms: AacPrefs['repeatCooldownMs']; label: string }[] = [
@@ -1237,6 +1249,16 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (!banks.includes(merged.activeQuickPhraseBankId as string)) {
     merged.activeQuickPhraseBankId = 'social'
   }
+  const moodBoardIds = ['school-work', 'tired-sensory', 'medical-emergency']
+  if (merged.activeMoodBoardId != null && !moodBoardIds.includes(merged.activeMoodBoardId)) {
+    merged.activeMoodBoardId = null
+  }
+  if (
+    merged.moodMaskSnapshot != null &&
+    (typeof merged.moodMaskSnapshot !== 'object' || Array.isArray(merged.moodMaskSnapshot))
+  ) {
+    merged.moodMaskSnapshot = null
+  }
   if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
     // One-time migrations — never rearrange core motor-planning slots.
     const neverConfigured = !saved?.setupComplete
@@ -1281,6 +1303,11 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
         merged.quickPhraseBanksEnabled = false
       }
       if (merged.onboardingPresetId === undefined) merged.onboardingPresetId = null
+    }
+    // v6: mood / environment quick-switch — default everyday (null).
+    if (from < 6) {
+      if (merged.activeMoodBoardId === undefined) merged.activeMoodBoardId = null
+      if (merged.moodMaskSnapshot === undefined) merged.moodMaskSnapshot = null
     }
     merged.layoutVersion = DEFAULT_AAC_PREFS.layoutVersion
   }
