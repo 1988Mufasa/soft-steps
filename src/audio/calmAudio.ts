@@ -76,6 +76,44 @@ export type SpeakOverrides = {
   voiceURI?: string
 }
 
+/** True when the Web Speech API exists (native WebView maps to AVSpeech / Android TTS). */
+export function isSpeechSynthesisAvailable(): boolean {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function'
+}
+
+/**
+ * Probe whether on-device TTS can speak. Voices may load async on Android;
+ * empty voice lists still often speak with the engine default.
+ */
+export async function probeSpeechSynthesis(): Promise<{
+  available: boolean
+  voiceCount: number
+  note: string
+}> {
+  if (!isSpeechSynthesisAvailable()) {
+    return {
+      available: false,
+      voiceCount: 0,
+      note: 'This device WebView has no speechSynthesis. Soft Steps will still prefer banked voice clips when present.',
+    }
+  }
+  const voices = await ensureVoicesLoaded()
+  // Chrome/WebView: resume if a prior page left synthesis paused (common after tab switch).
+  try {
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume()
+  } catch {
+    /* ignore */
+  }
+  return {
+    available: true,
+    voiceCount: voices.length,
+    note:
+      voices.length === 0
+        ? 'TTS engine present but no voices listed yet — Soft Steps will retry and fall back to the OS default voice. Install a kid/junior voice pack in system settings when possible.'
+        : `Found ${voices.length} system voice(s). Soft Steps prefers local / kid-named packs when available.`,
+  }
+}
+
 /**
  * Soft Steps speech — prefers high-quality / premium system voices,
  * with parent-chosen voice + style when set. Soft-audio mode lowers volume
@@ -83,13 +121,21 @@ export type SpeakOverrides = {
  * Uses on-device Web Speech (iOS AVSpeech / Android TTS under the hood in WebView).
  */
 export function speakText(text: string, soundOn: boolean, overrides?: SpeakOverrides) {
-  if (!soundOn || !('speechSynthesis' in window)) return
+  if (!soundOn || !isSpeechSynthesisAvailable()) return
+  const trimmed = text.trim()
+  if (!trimmed) return
   try {
+    // Android Chrome/WebView can leave speechSynthesis.paused=true after interruptions.
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume()
+    } catch {
+      /* ignore */
+    }
     window.speechSynthesis.cancel()
     const prefs = getSpeechPrefs()
     const prosody = styleToProsody(prefs.style)
     const { softAudio } = getAudioSensory()
-    const u = new SpeechSynthesisUtterance(text)
+    const u = new SpeechSynthesisUtterance(trimmed)
     if (overrides?.lang) u.lang = overrides.lang
     const voice = resolveVoice(overrides?.lang, overrides?.voiceURI)
     if (voice) u.voice = voice
@@ -105,9 +151,25 @@ export function speakText(text: string, soundOn: boolean, overrides?: SpeakOverr
     } else {
       u.volume = softAudio ? 0.7 : 1
     }
+    u.onerror = () => {
+      // One retry with engine-default voice (drops a missing/remote voiceURI).
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume()
+        const retry = new SpeechSynthesisUtterance(trimmed)
+        if (overrides?.lang) retry.lang = overrides.lang
+        retry.pitch = u.pitch
+        retry.rate = u.rate
+        retry.volume = u.volume
+        window.speechSynthesis.speak(retry)
+      } catch {
+        /* ignore — visual board still works without TTS */
+      }
+    }
     // Some engines need a tiny delay after cancel to apply the new voice
     window.setTimeout(() => {
       try {
+        // Re-warm voices if the first call raced ahead of Android's voice list.
+        if (!window.speechSynthesis.getVoices().length) void ensureVoicesLoaded()
         window.speechSynthesis.speak(u)
       } catch {
         /* ignore */
