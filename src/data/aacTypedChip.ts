@@ -37,9 +37,13 @@ export function shouldShowSymbol(
   btn: AacButton,
   stripShowSymbols: boolean,
   textOnlyButtonIds: string[],
+  symbolDisplay: 'cartoon' | 'photos' | 'text' = 'cartoon',
 ): boolean {
   if (isTypedChip(btn)) return false
+  if (symbolDisplay === 'text') return false
   if (!stripShowSymbols) return false
   if (textOnlyButtonIds.includes(btn.id)) return false
+  // photos mode without a photo → text fallback (no symbol)
+  if (symbolDisplay === 'photos' && !btn.photoDataUrl) return false
   return true
 }

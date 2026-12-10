@@ -53,6 +53,16 @@ Use this on a physical **iPad / Android tablet** after a Cap sync + install (Tes
 
 **Pass if:** shared-device mood changes never rearrange the 4×4; Medical is reachable by the user.
 
+## 0d. Themes, Edit Mode & contextual prompts (8 min)
+
+1. Edit Mode (⋯ → Edit Mode, math gate) → switch **Playful Bright** and **Minimalist Dark**; confirm high-contrast / large targets still stack.
+2. Symbol display: Cartoon → Photos → Text. Photos without a user image must show **text only** (no stock photo). Add a Snap & Add photo on Mom/Dad and confirm Photos mode uses it.
+3. Talk ⋯ menu stays short (no Snap/Admin/More tools dump). Advanced tools only inside Edit Mode.
+4. Speak **3** messages → unlock → confirm Tuning & Access soft prompt appears once; dismiss → never returns. Open People folder → personalization card once; dismiss. Tap padlock (after 3 speaks, unlocked) → Guided Access guide once.
+5. Confirm Mulberry licensing note remains visible in Edit Mode (CC BY-SA; no third-party photo pack shipped).
+
+**Pass if:** Talk chrome stays calm; prompts are one-shot; core 4×4 slots unchanged across theme/symbolDisplay changes.
+
 ---
 
 ## 1. Voice quality & TTS fallbacks (8 min)

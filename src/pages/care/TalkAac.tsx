@@ -31,10 +31,14 @@ import { AacContextBar } from '../../components/AacContextBar'
 import { AacGestaltBar } from '../../components/AacGestaltBar'
 import { AacPhrasesBar } from '../../components/AacPhrasesBar'
 import { AacFloorHoldBar } from '../../components/AacFloorHoldBar'
+import { AacEditModeDrawer } from '../../components/AacEditModeDrawer'
 import { AacEmergencyCard } from '../../components/AacEmergencyCard'
 import { AacKeyboard } from '../../components/AacKeyboard'
 import { AacMoodSwitch } from '../../components/AacMoodSwitch'
+import { AacPersonalizationCard } from '../../components/AacPersonalizationCard'
 import { AacRegulationBoard } from '../../components/AacRegulationBoard'
+import { AacTuningAccessDrawer } from '../../components/AacTuningAccessDrawer'
+import { GuidedAccessGuide } from '../../components/GuidedAccessGuide'
 import { AacScanController } from '../../components/AacScanController'
 import { AacScriptsPanel } from '../../components/AacScriptsPanel'
 import { AacFindStrip } from '../../components/AacFindStrip'
@@ -94,14 +98,12 @@ import {
 } from '../../data/aacExtras'
 import {
   AAC_BOARD_CONTEXTS,
-  AAC_SENSORY_THEMES,
   buttonsForCategory,
   coreButtonsInViewport,
   fitzgeraldTileStyle,
   fringeCategories,
   gridColumns,
   gridRows,
-  nextSensoryTheme,
   resolveAacVisual,
   type AacBoardContextId,
   type AacBoardTarget,
@@ -132,7 +134,11 @@ import {
   startAacSession,
   type AacProgressState,
 } from '../../data/aacProgress'
-import { getAacLevel } from '../../data/aacLevels'
+import {
+  shouldShowGuidedAccessPrompt,
+  shouldShowPersonalizationPrompt,
+  shouldShowTuningAccessPrompt,
+} from '../../data/aacContextualPrompts'
 import {
   applyMoodBoardToLibrary,
   clearMoodBoard,
@@ -234,12 +240,14 @@ export function TalkAac() {
   const [adminOpen, setAdminOpen] = useState(false)
   const [snapAddOpen, setSnapAddOpen] = useState(false)
   const [snapAddPhotoFirst, setSnapAddPhotoFirst] = useState(false)
-  const [menuAdvancedOpen, setMenuAdvancedOpen] = useState(false)
+  const [editModeOpen, setEditModeOpen] = useState(false)
+  const [tuningOpen, setTuningOpen] = useState(false)
+  const [tuningAsPrompt, setTuningAsPrompt] = useState(false)
+  const [guidedAccessOpen, setGuidedAccessOpen] = useState(false)
   const [quickEditGate, setQuickEditGate] = useState(false)
-  const [gateTarget, setGateTarget] = useState<'quick' | 'admin' | 'snap'>('quick')
-  const [grownUpToolGate, setGrownUpToolGate] = useState<
-    null | 'mask' | 'qr' | 'access' | 'speech' | 'logging' | 'clear-masks'
-  >(null)
+  const [gateTarget, setGateTarget] = useState<'quick' | 'admin' | 'snap' | 'edit' | 'tuning'>(
+    'quick',
+  )
   const [vsdOpen, setVsdOpen] = useState(false)
   const [fatigueActive, setFatigueActive] = useState(false)
   const [phonicsHl, setPhonicsHl] = useState<PhonicsProgress | null>(null)
@@ -569,13 +577,6 @@ export function TalkAac() {
     }
   }
 
-  const requireGrownUp = (tool: NonNullable<typeof grownUpToolGate>, run: () => void) => {
-    if (isParentSessionValid()) {
-      run()
-      return
-    }
-    setGrownUpToolGate(tool)
-  }
 
   const partnerRoutine = PARTNER_ROUTINES.find((r) => r.id === prefs.partnerRoutineId)
   const partnerPath =
@@ -642,7 +643,6 @@ export function TalkAac() {
   const [showParentGate, setShowParentGate] = useState(false)
   const [ciMathGateOpen, setCiMathGateOpen] = useState(false)
   const [message, setMessage] = useState<AacButton[]>([])
-  const [editHold, setEditHold] = useState(0)
   const [glowId, setGlowId] = useState<string | null>(null)
   const [scanHighlightId, setScanHighlightId] = useState<string | null>(null)
   const [partnerStep, setPartnerStep] = useState(0)
@@ -650,8 +650,6 @@ export function TalkAac() {
   const [bodyOpen, setBodyOpen] = useState(false)
   const [attentionPulse, setAttentionPulse] = useState(false)
   const [contextGate, setContextGate] = useState(false)
-  const editTimer = useRef<number | null>(null)
-  const editTick = useRef<number | null>(null)
   const glowTimer = useRef<number | null>(null)
   const attentionTimer = useRef<number | null>(null)
   /** Anti-stim: last successful tile activation (same-tile cooldown only). */
@@ -808,6 +806,41 @@ export function TalkAac() {
     })
   }
 
+  const patchContextualPrompts = (patch: Partial<AacPrefs['contextualPrompts']>) => {
+    patchPrefs({
+      contextualPrompts: {
+        ...prefs.contextualPrompts,
+        ...patch,
+      },
+    })
+  }
+
+  /** Bump local Speak counter used for one-shot contextual prompts (threshold = 3). */
+  const bumpSpokenSentenceCount = () => {
+    patchPrefs({ spokenSentenceCount: (prefs.spokenSentenceCount ?? 0) + 1 })
+  }
+
+  const openEditMode = () => {
+    if (isParentSessionValid()) setEditModeOpen(true)
+    else {
+      setGateTarget('edit')
+      setQuickEditGate(true)
+    }
+  }
+
+  const openTuning = (asPrompt = false) => {
+    const run = () => {
+      setTuningAsPrompt(asPrompt)
+      setTuningOpen(true)
+    }
+    if (isParentSessionValid()) run()
+    else {
+      setGateTarget('tuning')
+      setQuickEditGate(true)
+      if (asPrompt) setTuningAsPrompt(true)
+    }
+  }
+
   const talkSurface = normalizeTalkSurface(prefs.talkSurface)
   const showSymbolGrid = talkSurface === 'symbols' || talkSurface === 'mixed'
   const showKeyboard = talkSurface === 'keyboard' || talkSurface === 'mixed'
@@ -846,6 +879,7 @@ export function TalkAac() {
   const speakEmergency = (phrase: AacEmergencyPhrase) => {
     speakCalm(phrase.speak, settings.sensory.soundOn, ttsOpts({ full: true }))
     noteSpokenSentence()
+    bumpSpokenSentenceCount()
   }
 
   const toggleTextOnlyButton = (buttonId: string) => {
@@ -871,6 +905,7 @@ export function TalkAac() {
       setMessage((m) => [...m, ...chips].slice(-16))
     }
     noteSpokenSentence()
+    bumpSpokenSentenceCount()
   }
 
   const setBoardContext = (activeBoardContext: AacBoardContextId) => {
@@ -1216,6 +1251,7 @@ export function TalkAac() {
     if (sessionRef.current) sessionRef.current.spoke += 1
     // Caregiver usage log (gated Settings only) — counts only, never shows on Talk
     noteSpokenSentence()
+    bumpSpokenSentenceCount()
   }
 
   const recentWordButtons = useMemo(() => {
@@ -1245,26 +1281,6 @@ export function TalkAac() {
   const cols = gridColumns(prefs.gridLayout)
   const rows = gridRows(prefs.gridLayout)
 
-  const clearEditHold = () => {
-    if (editTimer.current != null) window.clearTimeout(editTimer.current)
-    if (editTick.current != null) window.clearInterval(editTick.current)
-    editTimer.current = null
-    editTick.current = null
-    setEditHold(0)
-  }
-
-  const startEditHold = () => {
-    if (locked) return
-    clearEditHold()
-    const started = Date.now()
-    editTick.current = window.setInterval(() => {
-      setEditHold(Math.min(3, Math.ceil((Date.now() - started) / 1000)))
-    }, 100)
-    editTimer.current = window.setTimeout(() => {
-      clearEditHold()
-      navigate('/talk/edit')
-    }, 3000)
-  }
 
   const openForms = (btn: AacButton) => {
     if (!prefs.wordFormsEnabled || locked) return
@@ -1445,37 +1461,6 @@ export function TalkAac() {
             <>
               <button
                 type="button"
-                className="aac-top-btn"
-                onClick={() => patchPrefs({ sensoryTheme: nextSensoryTheme(prefs.sensoryTheme) })}
-                aria-label={`Display: ${
-                  AAC_SENSORY_THEMES.find((t) => t.id === prefs.sensoryTheme)?.label ?? 'theme'
-                }. Tap to cycle.`}
-                title={`Display · ${
-                  AAC_SENSORY_THEMES.find((t) => t.id === prefs.sensoryTheme)?.label ??
-                  prefs.sensoryTheme
-                }`}
-              >
-                <Icon name={prefs.sensoryTheme === 'sensory-dark' ? 'bulb' : 'moon'} />
-              </button>
-              <button
-                type="button"
-                className="aac-top-btn"
-                onClick={() => {
-                  if (isParentSessionValid()) {
-                    setSnapAddPhotoFirst(true)
-                    setSnapAddOpen(true)
-                  } else {
-                    setGateTarget('snap')
-                    setQuickEditGate(true)
-                  }
-                }}
-                aria-label="Snap and add personal word"
-                title="Snap & Add photo word"
-              >
-                <span aria-hidden="true">📷</span>
-              </button>
-              <button
-                type="button"
                 className="aac-top-btn aac-lang-toggle"
                 onClick={() => patchPrefs({ boardLang: boardLang === 'en' ? 'es' : 'en' })}
                 aria-label={
@@ -1501,6 +1486,19 @@ export function TalkAac() {
             prefs={prefs}
             onLock={() => setBoardLocked(true)}
             onUnlock={() => setBoardLocked(false)}
+            onLockAttempt={() => {
+              if (
+                shouldShowGuidedAccessPrompt(
+                  prefs.spokenSentenceCount,
+                  prefs.contextualPrompts,
+                )
+              ) {
+                patchContextualPrompts({ guidedAccessShown: true })
+                setGuidedAccessOpen(true)
+                return true
+              }
+              return false
+            }}
           />
         </div>
 
@@ -1580,58 +1578,6 @@ export function TalkAac() {
               <button
                 type="button"
                 role="menuitem"
-                onPointerDown={startEditHold}
-                onPointerUp={clearEditHold}
-                onPointerLeave={clearEditHold}
-                onPointerCancel={clearEditHold}
-                aria-label="Hold 3 seconds to open AAC editor"
-              >
-                <span aria-hidden="true">✏️</span>{' '}
-                {editHold > 0 ? `Hold… ${editHold}/3` : 'Edit board (hold 3s)'}
-              </button>
-              {prefs.partnerModelEnabled ? (
-                <div className="aac-context-switcher" role="group" aria-label="Partner routine">
-                  <p className="fine-print">Partner routine path</p>
-                  {PARTNER_ROUTINES.map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      className={`chip ${prefs.partnerRoutineId === r.id ? 'is-active' : ''}`}
-                      onClick={() => {
-                        patchPrefs({ partnerRoutineId: r.id })
-                        setPartnerStep(0)
-                      }}
-                    >
-                      {r.emoji} {r.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  patchPrefs({ modelMode: !prefs.modelMode })
-                }}
-              >
-                <span aria-hidden="true">✨</span>{' '}
-                {prefs.modelMode ? 'Exit Model mode' : 'Model mode'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
-                }}
-              >
-                <span aria-hidden="true">🤝</span>{' '}
-                {prefs.partnerModelEnabled ? 'Exit Partner Mode' : 'Partner Mode…'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
                 onClick={() => {
                   setMenuOpen(false)
                   patchPrefs({ regulationMode: true })
@@ -1642,388 +1588,18 @@ export function TalkAac() {
               <button
                 type="button"
                 role="menuitem"
+                data-testid="aac-open-edit-mode"
                 onClick={() => {
                   setMenuOpen(false)
-                  if (isParentSessionValid()) {
-                    setSnapAddPhotoFirst(false)
-                    setSnapAddOpen(true)
-                  } else {
-                    setGateTarget('snap')
-                    setQuickEditGate(true)
-                  }
+                  openEditMode()
                 }}
               >
-                <span aria-hidden="true">📷</span> Snap &amp; Add word…
+                <span aria-hidden="true">✏️</span> Edit Mode…
               </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  if (isParentSessionValid()) setQuickEditOpen(true)
-                  else {
-                    setGateTarget('quick')
-                    setQuickEditGate(true)
-                  }
-                }}
-              >
-                <span aria-hidden="true">⚡</span> Quick-Edit…
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  if (isParentSessionValid()) setAdminOpen(true)
-                  else {
-                    setGateTarget('admin')
-                    setQuickEditGate(true)
-                  }
-                }}
-              >
-                <span aria-hidden="true">🛠️</span> Full Admin…
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => setMenuAdvancedOpen((v) => !v)}
-                aria-expanded={menuAdvancedOpen}
-              >
-                <span aria-hidden="true">⋯</span>{' '}
-                {menuAdvancedOpen ? 'Hide more tools' : 'More tools…'}
-              </button>
-              {menuAdvancedOpen ? (
-                <>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  flushPartnerBuffer()
-                  setPartnerReplayOpen(true)
-                }}
-              >
-                <span aria-hidden="true">▶️</span> Partner model replay
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  setSymbolSearchOpen(true)
-                }}
-              >
-                <span aria-hidden="true">🔎</span> Offline symbol search
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  setGpsGate(true)
-                }}
-              >
-                <span aria-hidden="true">📍</span>{' '}
-                {prefs.gpsContextEnabled ? 'GPS place detection is on' : 'Enable GPS places…'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  patchPrefs({
-                    talkPathMode:
-                      prefs.talkPathMode === 'builders'
-                        ? 'gestalt'
-                        : prefs.talkPathMode === 'gestalt'
-                          ? 'both'
-                          : 'builders',
-                    gestaltBarEnabled:
-                      prefs.talkPathMode === 'builders' || prefs.talkPathMode === 'gestalt',
-                  })
-                }}
-              >
-                <span aria-hidden="true">🧩</span> Path: {prefs.talkPathMode}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  patchPrefs({ advocacyStripEnabled: !prefs.advocacyStripEnabled })
-                }}
-              >
-                <span aria-hidden="true">🗣️</span>{' '}
-                {prefs.advocacyStripEnabled ? 'Hide advocacy strip' : 'Show advocacy strip'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  patchPrefs({ contextBarEnabled: !prefs.contextBarEnabled })
-                }}
-              >
-                <span aria-hidden="true">🗺️</span>{' '}
-                {prefs.contextBarEnabled ? 'Hide Context bar' : 'Show Context bar'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  patchPrefs({ showDeviceStatus: !prefs.showDeviceStatus })
-                }}
-              >
-                <span aria-hidden="true">📶</span>{' '}
-                {prefs.showDeviceStatus ? 'Hide device status' : 'Show device status'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  patchPrefs({ floorHoldEnabled: !prefs.floorHoldEnabled })
-                }}
-              >
-                <span aria-hidden="true">✋</span>{' '}
-                {prefs.floorHoldEnabled ? 'Hide Hold on / Repair' : 'Show Hold on / Repair'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  patchPrefs({ reactionsStripEnabled: !prefs.reactionsStripEnabled })
-                }}
-              >
-                <span aria-hidden="true">😂</span>{' '}
-                {prefs.reactionsStripEnabled ? 'Hide reactions & sounds' : 'Reactions & sounds'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  const next =
-                    prefs.stimDampening === 'off'
-                      ? 'gentle'
-                      : prefs.stimDampening === 'gentle'
-                        ? 'strong'
-                        : 'off'
-                  patchPrefs({
-                    stimDampening: next,
-                    babbleMode: next !== 'off',
-                  })
-                }}
-              >
-                <span aria-hidden="true">🫧</span> Stim dampening: {prefs.stimDampening}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  patchPrefs({ phonicsEnabled: !prefs.phonicsEnabled })
-                }}
-              >
-                <span aria-hidden="true">🔤</span>{' '}
-                {prefs.phonicsEnabled ? 'Phonics off' : 'Phonics sound-out'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  const next =
-                    prefs.voiceAgeBand === 'young'
-                      ? 'child'
-                      : prefs.voiceAgeBand === 'child'
-                        ? 'teen'
-                        : 'young'
-                  const prosody = prosodyForVoiceBand(next)
-                  patchPrefs({
-                    voiceAgeBand: next,
-                    speechPitch: prosody.pitch,
-                    speechRate: prosody.rate,
-                  })
-                }}
-              >
-                <span aria-hidden="true">🎙️</span> Voice: {prefs.voiceAgeBand} (
-                {settings.ageBand === 'adult'
-                  ? `Adult · ${settings.aacLibrary.prefs.communicationLevel ?? 'early'}`
-                  : getAacLevel(settings.ageBand).label}
-                )
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  setProgressOpen(true)
-                }}
-              >
-                <span aria-hidden="true">⭐</span> My stars (progress)
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  setHistoryOpen(true)
-                }}
-              >
-                <span aria-hidden="true">💬</span> Message history
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  if (prefs.fatigueAssistManual === true) {
-                    patchPrefs({ fatigueAssistManual: false })
-                    setFatigueActive(false)
-                  } else {
-                    patchPrefs({ fatigueAssistManual: true })
-                    setFatigueActive(true)
-                  }
-                }}
-              >
-                <span aria-hidden="true">🦾</span>{' '}
-                {fatigueOn ? 'Fatigue Assist on (tap to force off)' : 'Fatigue Assist'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  setVsdOpen(true)
-                }}
-              >
-                <span aria-hidden="true">🛝</span> Visual scenes (VSD)
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  patchPrefs({ firstThenBarEnabled: !prefs.firstThenBarEnabled })
-                }}
-              >
-                <span aria-hidden="true">1️⃣</span>{' '}
-                {prefs.firstThenBarEnabled ? 'Hide First–Then bar' : 'Show First–Then bar'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  if (prefs.maskPaintMode) {
-                    patchPrefs({ maskPaintMode: false })
-                    return
-                  }
-                  requireGrownUp('mask', () => patchPrefs({ maskPaintMode: true }))
-                }}
-              >
-                <span aria-hidden="true">👁️</span>{' '}
-                {prefs.maskPaintMode ? 'Done Mask Mode' : 'Mask Mode (eye / drag)'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  requireGrownUp('logging', () =>
-                    patchPrefs({ pauseDataLogging: !prefs.pauseDataLogging }),
-                  )
-                }}
-              >
-                <span aria-hidden="true">📊</span>{' '}
-                {prefs.pauseDataLogging ? 'Resume data logging' : 'Pause data logging'}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  requireGrownUp('clear-masks', () =>
-                    updateSettings({
-                      aacLibrary: {
-                        ...library,
-                        buttons: library.buttons.map((b) => ({ ...b, masked: false })),
-                      },
-                    }),
-                  )
-                }}
-              >
-                <span aria-hidden="true">✨</span> Clear all masks
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  requireGrownUp('qr', () => setQrShareOpen(true))
-                }}
-              >
-                <span aria-hidden="true">▦</span> QR / copy to another device
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  requireGrownUp('access', () =>
-                    patchPrefs({
-                      touchTrigger: prefs.touchTrigger === 'release' ? 'press' : 'release',
-                    }),
-                  )
-                }}
-              >
-                <span aria-hidden="true">👆</span>{' '}
-                Touch: {prefs.touchTrigger === 'release' ? 'lift to speak' : 'press to speak'}
-              </button>
-              <label className="aac-menu-slider" onClick={(e) => e.stopPropagation()}>
-                Symbol ↔ Text
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round(prefs.symbolTextBalance * 100)}
-                  onChange={(e) => {
-                    if (!isParentSessionValid()) {
-                      e.preventDefault()
-                      requireGrownUp('access', () =>
-                        patchPrefs({ symbolTextBalance: Number(e.target.value) / 100 }),
-                      )
-                      return
-                    }
-                    patchPrefs({ symbolTextBalance: Number(e.target.value) / 100 })
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  requireGrownUp('speech', () => setSpeechMapOpen(true))
-                }}
-              >
-                <span aria-hidden="true">🗣️</span> Speech → AAC map
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  requireGrownUp('access', () => setAccessOpen(true))
-                }}
-              >
-                <span aria-hidden="true">♿</span> Access settings
-              </button>
-                </>
-              ) : null}
+              <p className="fine-print aac-menu-edit-hint">
+                Snap &amp; Add, themes, masks, Partner, Tuning &amp; Access live in Edit Mode (grown-up
+                gate). Talk stays calm for speaking.
+              </p>
             </div>
           </>
         ) : null}
@@ -2304,6 +1880,31 @@ export function TalkAac() {
         </p>
       ) : null}
 
+      {!locked &&
+      shouldShowTuningAccessPrompt(prefs.spokenSentenceCount, prefs.contextualPrompts) ? (
+        <aside className="aac-tuning-prompt" role="status" data-testid="aac-tuning-prompt">
+          <p>
+            After a few spoken messages — tune scanning, dwell, volume, and anti-spam anytime.
+          </p>
+          <div className="confirm-row">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => patchContextualPrompts({ tuningAccessDismissed: true })}
+            >
+              Not now
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => openTuning(true)}
+            >
+              Open Tuning &amp; Access
+            </button>
+          </div>
+        </aside>
+      ) : null}
+
       {prefs.messageBar ? (
         <div className="aac-speakbar" aria-label="Sentence strip">
           <button
@@ -2336,11 +1937,12 @@ export function TalkAac() {
                 </span>
               ) : message.length ? (
                 message.map((b, i) => {
-                  const visual = resolveAacVisual(b, prefs.displayMode)
+                  const visual = resolveAacVisual(b, prefs.displayMode, prefs.symbolDisplay)
                   const showSym = shouldShowSymbol(
                     b,
                     prefs.stripShowSymbols !== false,
                     textOnlyIds,
+                    prefs.symbolDisplay,
                   )
                   return (
                     <span
@@ -2952,6 +2554,27 @@ export function TalkAac() {
             </div>
           ) : (
             <div className="aac-page-grid" role="list" aria-label={`${pageTitle} words`}>
+              {folderId === 'people' &&
+              shouldShowPersonalizationPrompt(
+                prefs.spokenSentenceCount,
+                prefs.contextualPrompts,
+              ) ? (
+                <AacPersonalizationCard
+                  onDismiss={() =>
+                    patchContextualPrompts({ personalizationDismissed: true })
+                  }
+                  onAddPhoto={() => {
+                    patchContextualPrompts({ personalizationDismissed: true })
+                    if (isParentSessionValid()) {
+                      setSnapAddPhotoFirst(true)
+                      setSnapAddOpen(true)
+                    } else {
+                      setGateTarget('snap')
+                      setQuickEditGate(true)
+                    }
+                  }}
+                />
+              ) : null}
               {folderButtons.map((btn) => (
                 <AacWordButton
                   key={btn.id}
@@ -3108,13 +2731,27 @@ export function TalkAac() {
       {quickEditGate ? (
         <ParentalGateModal
           difficulty={prefs.unlockChallengeDifficulty}
-          title={gateTarget === 'admin' ? 'Grown-up Full Admin' : gateTarget === 'snap' ? 'Snap & Add word' : 'Grown-up Quick-Edit'}
+          title={
+            gateTarget === 'admin'
+              ? 'Grown-up Full Admin'
+              : gateTarget === 'snap'
+                ? 'Snap & Add word'
+                : gateTarget === 'edit'
+                  ? 'Edit Mode'
+                  : gateTarget === 'tuning'
+                    ? 'Tuning & Access'
+                    : 'Grown-up Quick-Edit'
+          }
           blurb={
             gateTarget === 'admin'
               ? 'Unlock Full Admin for this session. The AAC editor still needs the parent PIN.'
               : gateTarget === 'snap'
                 ? 'Unlock Snap & Add for this session so you can save a personal photo word.'
-                : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
+                : gateTarget === 'edit'
+                  ? 'Unlock Edit Mode for themes, photos, masks, and advanced tools. Talk stays clean.'
+                  : gateTarget === 'tuning'
+                    ? 'Unlock Tuning & Access for scanning, dwell, volume, and anti-spam cooldowns.'
+                    : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
           }
           onCancel={() => setQuickEditGate(false)}
           onVerified={() => {
@@ -3124,37 +2761,13 @@ export function TalkAac() {
             else if (gateTarget === 'snap') {
               setSnapAddPhotoFirst(true)
               setSnapAddOpen(true)
-            } else setQuickEditOpen(true)
+            } else if (gateTarget === 'edit') setEditModeOpen(true)
+            else if (gateTarget === 'tuning') setTuningOpen(true)
+            else setQuickEditOpen(true)
           }}
         />
       ) : null}
 
-      {grownUpToolGate ? (
-        <ParentalGateModal
-          difficulty={prefs.unlockChallengeDifficulty}
-          title="Grown-up tools"
-          blurb="Mask, QR, Access, and logging stay behind a grown-up check."
-          onCancel={() => setGrownUpToolGate(null)}
-          onVerified={() => {
-            const tool = grownUpToolGate
-            openParentSession()
-            setGrownUpToolGate(null)
-            if (tool === 'mask') patchPrefs({ maskPaintMode: true })
-            else if (tool === 'qr') setQrShareOpen(true)
-            else if (tool === 'access') setAccessOpen(true)
-            else if (tool === 'speech') setSpeechMapOpen(true)
-            else if (tool === 'logging') patchPrefs({ pauseDataLogging: !prefs.pauseDataLogging })
-            else if (tool === 'clear-masks') {
-              updateSettings({
-                aacLibrary: {
-                  ...library,
-                  buttons: library.buttons.map((b) => ({ ...b, masked: false })),
-                },
-              })
-            }
-          }}
-        />
-      ) : null}
 
       {vsdOpen ? (
         <div className="aac-overlay-scrim">
@@ -3262,6 +2875,101 @@ export function TalkAac() {
           </Suspense>
         </div>
       ) : null}
+
+      {editModeOpen ? (
+        <div className="aac-overlay-scrim" data-testid="aac-edit-mode-scrim">
+          <AacEditModeDrawer
+            prefs={prefs}
+            onChange={patchPrefs}
+            onClose={() => setEditModeOpen(false)}
+            onOpenSnapAdd={() => {
+              setEditModeOpen(false)
+              setSnapAddPhotoFirst(true)
+              setSnapAddOpen(true)
+            }}
+            onOpenQuickEdit={() => {
+              setEditModeOpen(false)
+              setQuickEditOpen(true)
+            }}
+            onOpenAdmin={() => {
+              setEditModeOpen(false)
+              setAdminOpen(true)
+            }}
+            onOpenTuning={() => {
+              setEditModeOpen(false)
+              setTuningAsPrompt(false)
+              setTuningOpen(true)
+            }}
+            onOpenGuidedAccess={() => {
+              setEditModeOpen(false)
+              setGuidedAccessOpen(true)
+            }}
+            onOpenEditor={() => {
+              setEditModeOpen(false)
+              navigate('/talk/edit')
+            }}
+            onOpenHistory={() => {
+              setEditModeOpen(false)
+              setHistoryOpen(true)
+            }}
+            onOpenAccessPanel={() => {
+              setEditModeOpen(false)
+              setAccessOpen(true)
+            }}
+            onTogglePartner={() => {
+              setEditModeOpen(false)
+              setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
+            }}
+            onToggleModel={() => {
+              patchPrefs({ modelMode: !prefs.modelMode })
+              setEditModeOpen(false)
+            }}
+            onToggleMaskMode={() => {
+              patchPrefs({ maskPaintMode: !prefs.maskPaintMode })
+              setEditModeOpen(false)
+            }}
+          />
+        </div>
+      ) : null}
+
+      {tuningOpen ? (
+        <div className="aac-overlay-scrim" data-testid="aac-tuning-scrim">
+          <AacTuningAccessDrawer
+            prefs={prefs}
+            onChange={patchPrefs}
+            asPrompt={tuningAsPrompt}
+            onDismissPrompt={() => {
+              patchContextualPrompts({ tuningAccessDismissed: true })
+              setTuningAsPrompt(false)
+              setTuningOpen(false)
+            }}
+            onClose={() => {
+              if (tuningAsPrompt) patchContextualPrompts({ tuningAccessDismissed: true })
+              setTuningAsPrompt(false)
+              setTuningOpen(false)
+            }}
+          />
+        </div>
+      ) : null}
+
+      {guidedAccessOpen ? (
+        <GuidedAccessGuide
+          onClose={() => {
+            setGuidedAccessOpen(false)
+            patchContextualPrompts({ guidedAccessDismissed: true })
+          }}
+          softKioskEnabled={prefs.softKioskEnabled}
+          onSoftKioskChange={(on) => patchPrefs({ softKioskEnabled: on })}
+          lockToTalkOnLaunch={prefs.lockToTalkOnLaunch}
+          onLockToTalkChange={(on) => patchPrefs({ lockToTalkOnLaunch: on })}
+          onEnableLockNow={() => {
+            setGuidedAccessOpen(false)
+            patchContextualPrompts({ guidedAccessDismissed: true })
+            setBoardLocked(true)
+          }}
+        />
+      ) : null}
+
 
       {historyOpen ? (
         <div className="aac-overlay-scrim">
@@ -3699,7 +3407,7 @@ function AacWordButton({
   /** Grown-up: hide/show symbol art for this button (literacy). */
   onToggleTextOnly?: () => void
 }) {
-  const visual = resolveAacVisual(btn, prefs.displayMode)
+  const visual = resolveAacVisual(btn, prefs.displayMode, prefs.symbolDisplay)
   const forms = btn.forms?.length
     ? btn.forms
     : wordFormsFor(btn.id, btn.label, prefs.boardLang === 'es' ? 'es' : 'en')
@@ -3721,6 +3429,7 @@ function AacWordButton({
     btn,
     prefs.stripShowSymbols !== false,
     prefs.textOnlyButtonIds ?? [],
+    prefs.symbolDisplay,
   )
   const style: CSSProperties = {
     ...(prefs.colorCoding
