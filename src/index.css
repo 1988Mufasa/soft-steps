@@ -1569,6 +1569,7 @@ html[data-reduced-motion='true'] .gentle-timer-fill {
 .dash-grid {
   display: grid;
   gap: 1rem;
+  align-items: start;
 }
 
 .toggle-row {
@@ -3062,6 +3063,30 @@ html[data-native='true'] textarea {
   max-height: min(90dvh, 640px);
   overflow: auto;
   margin: 0;
+  /* Stay readable when Talk uses sensory-dark (inherits white ink otherwise). */
+  color: var(--ink, #2c3a4a);
+  background: var(--surface, #ffffff);
+}
+
+.adult-gate-modal h2,
+.adult-gate-modal .fine-print,
+.adult-gate-modal .parental-gate-prompt,
+.adult-gate-modal .parental-gate-display,
+.adult-gate-modal .form-error,
+.adult-gate-modal .adult-gate-words {
+  color: var(--ink, #2c3a4a);
+}
+
+/* Sensory-dark Talk board must not bleach the grown-up modal. */
+.aac-comm.theme-sensory-dark .adult-gate-modal,
+.aac-comm.theme-sensory-dark .adult-gate-modal h2,
+.aac-comm.theme-sensory-dark .adult-gate-modal .fine-print,
+.aac-comm.theme-sensory-dark .adult-gate-modal .parental-gate-prompt,
+.aac-comm.theme-sensory-dark .adult-gate-modal .parental-gate-display,
+.aac-comm.theme-sensory-dark .adult-gate-modal .form-error,
+.aac-comm.theme-sensory-dark .adult-gate-modal .adult-gate-words,
+.aac-comm.theme-sensory-dark .adult-gate-modal .btn-ghost {
+  color: var(--ink, #2c3a4a);
 }
 
 .adult-gate-words {
@@ -5723,6 +5748,21 @@ html[data-soft-audio='true'] .game-celebration-title {
   margin: 0;
   pointer-events: auto;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.aac-care-toast {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: 14px;
+  background: #e8f5e9;
+  border: 2px solid #2e7d32;
+  color: #1b5e20;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
 }
 
 .aac-main .app-shell-banner {

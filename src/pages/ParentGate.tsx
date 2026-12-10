@@ -110,8 +110,8 @@ export function ParentGate() {
         </Link>
         <h1>Set your PIN</h1>
         <p>
-          Starter PIN <strong>{DEFAULT_PIN}</strong> worked. Choose a new 4–6 digit PIN before Grown-ups
-          tools open. This is required on the first visit.
+          Starter PIN worked. Choose a new 4–6 digit PIN before Grown-ups tools open. This is required
+          on the first visit.
         </p>
         <form onSubmit={(e) => void onChangeDefault(e)} className="pin-form">
           <label htmlFor="new-pin">New PIN</label>
@@ -166,7 +166,8 @@ export function ParentGate() {
       <p>Enter the PIN to change settings, view progress, or unlock a new session.</p>
       {settings.pinIsDefault ? (
         <p className="form-error" role="status">
-          First visit: after <strong>{DEFAULT_PIN}</strong>, you’ll set a new PIN before tools open.
+          First visit: enter the starter PIN from your setup guide, then you’ll choose a new PIN
+          before tools open.
         </p>
       ) : null}
       <form onSubmit={(e) => void onSubmit(e)} className="pin-form">
@@ -193,12 +194,11 @@ export function ParentGate() {
         </button>
       </form>
       <p className="fine-print">
-        PIN is stored as a salted PBKDF2 hash on this device (not plain text). Unlock lasts 15
-        minutes max, or 5 minutes idle. After {PIN_GUARD.MAX_ATTEMPTS} wrong tries, unlock pauses
-        (longer if repeated the same day).
+        Your PIN is stored securely on this device. Unlock lasts 15 minutes max, or 5 minutes idle.
+        After {PIN_GUARD.MAX_ATTEMPTS} wrong tries, unlock pauses (longer if repeated the same day).
         {settings.pinIsDefault
-          ? ` First-time starter is ${DEFAULT_PIN} — you must replace it after unlock.`
-          : ' Default PIN was already changed on this device.'}
+          ? ' You must replace the starter PIN after the first unlock.'
+          : ' The starter PIN was already changed on this device.'}
       </p>
     </section>
   )

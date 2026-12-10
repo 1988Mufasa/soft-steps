@@ -41,8 +41,9 @@ export function AacSetup({ onDone, embedded }: Props) {
       <h2>{embedded ? 'Change age level' : 'Set up Talk AAC'}</h2>
       <p className="prompt">
         Parents, speech therapists, and educators: pick the age band that fits your learner.
-        Younger levels show fewer tiles (masking) and larger symbols. Older levels open vocab and
-        peer packs. Core words keep their fixed spots.
+        Younger levels <strong>hide</strong> some tiles (they stay in place — tap Age level later to
+        bring them back) and use larger symbols. Older levels open more words and peer packs. The
+        fixed 4×4 core never rearranges.
       </p>
 
       <p className="fine-print">Age band</p>
@@ -70,13 +71,17 @@ export function AacSetup({ onDone, embedded }: Props) {
         </p>
       </div>
 
+      <p className="fine-print" role="status">
+        Saving <strong>{meta.label}</strong> may hide tiles that are not in this starter set. Change
+        anytime in Grown-ups → Age level, or unmask in Quick-Edit.
+      </p>
       <div className="confirm-row">
         <button type="button" className="btn btn-primary" onClick={apply}>
           Save age level
         </button>
       </div>
       <p className="fine-print">
-        Soft Steps never rearranges core motor-planning slots when you change levels.
+        Soft Steps never rearranges the fixed 4×4 core when you change levels.
       </p>
     </article>
   )

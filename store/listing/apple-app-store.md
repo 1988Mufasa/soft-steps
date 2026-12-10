@@ -1,0 +1,65 @@
+# Soft Steps — Apple App Store listing copy
+
+Paste into App Store Connect. Bundle ID: `com.softsteps.aac`.
+
+## Name
+Soft Steps
+
+## Subtitle (≤30 characters)
+Autism AAC device
+
+## Promotional text (optional, updatable without review)
+Offline AAC Talk board for non-verbal kids — fixed motor-planning slots, Mulberry symbols, First–Then, and grown-up controls. No accounts. No ads. No IAP.
+
+## Description
+Soft Steps is an AAC communication device for autistic and non-verbal children (ages 3–12) and the grown-ups who support them.
+
+It is built as a talk device — not a learning-games hub. Kids land on the Talk board every time. The core 4×4 Fitzgerald slots stay fixed for motor planning. Mulberry symbols, folders, QuickFires, phrases and scripts, First–Then, feelings check-in, and calm tools are available offline after install.
+
+Speech uses on-device text-to-speech, or grown-up voice-bank clips recorded on the device. Profiles, progress, and custom photos stay in local storage on this install. Soft Steps does not create child accounts, does not collect AAC usage in the cloud, does not show ads, and has no in-app purchases.
+
+Grown-ups unlock setup with a math gate / PIN so kids stay on Talk. Pair with Guided Access (iPad) for kiosk use.
+
+Soft Steps is COPPA-minded by design: offline-first, no cloud accounts, camera and microphone only when a grown-up adds a photo or voice clip — never uploaded to Soft Steps servers.
+
+## Keywords (≤100 characters, comma-separated)
+autism,AAC,nonverbal,communication,board,offline,COPPA,first then,calm,speech
+
+## Category
+Primary: Education  
+Secondary: Medical (optional) — prefer Education / Kids positioning
+
+## Age rating questionnaire (answers for App Store Connect)
+Use these when filling Apple’s age rating form:
+
+| Topic | Answer |
+|-------|--------|
+| Unrestricted web access | No |
+| Gambling / contests | No |
+| Contests | No |
+| Parental controls / age gates | Yes (grown-up math gate / PIN for settings) |
+| Profanity or crude humor | None |
+| Horror / fear themes | None |
+| Mature / suggestive themes | None |
+| Violence / cartoon or fantasy | None |
+| Realistic violence | None |
+| Sexual content / nudity | None |
+| Alcohol, tobacco, drugs | None |
+| Medical / treatment information | Infrequent/Mild — AAC communication supports only; not a medical device diagnosis tool |
+| Guaranteed paid content / loot boxes | No |
+| In-app purchases | No |
+| Advertising | No |
+
+Suggested rating outcome: **4+** (Kids 5–8 / 9–11 friendly). Soft Steps targets ages ~3–12 with grown-up setup.
+
+## What’s New (1.0)
+First store release: landscape Talk AAC board with fixed 4×4 core, Mulberry symbols, voice banking, Find strip, switch scanning, First–Then, feelings/calm supports, and grown-up PIN/math gate. Fully offline after install — no accounts, no ads, no IAP.
+
+## Copyright
+© Soft Steps. Mulberry Symbols © Steve Lee (CC BY-SA 4.0).
+
+## Support URL
+Use the hosted support page (or GitHub Issues gated link). See `store/support/support-page.md`.
+
+## Privacy Policy URL
+In-app `/privacy` (ship a hosted HTML copy of `store/privacy/privacy-policy.md` for the store URL field).

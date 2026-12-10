@@ -46,7 +46,7 @@ export function AacAdminPortal({
   onOpenQr,
   onClose,
 }: Props) {
-  const [tab, setTab] = useState<'unlock' | 'motor' | 'reports' | 'team' | 'customize'>('team')
+  const [tab, setTab] = useState<'unlock' | 'motor' | 'reports' | 'team' | 'customize'>('reports')
   const [importMsg, setImportMsg] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const summary30 = useMemo(() => summarizeUsage(usageLog, 30), [usageLog])
@@ -76,8 +76,8 @@ export function AacAdminPortal({
       onImportLibrary(parsed.library)
       setImportMsg(
         parsed.appliedProgress
-          ? 'Restored board + progress. Reloading Talk…'
-          : 'Restored board library (no progress in file).',
+          ? `Board + progress restored (${parsed.library.buttons.length} words). Stay here or Close when ready.`
+          : `Board restored (${parsed.library.buttons.length} words; no progress in file).`,
       )
     }
     reader.readAsText(file)
@@ -98,7 +98,7 @@ export function AacAdminPortal({
             ['reports', 'Reports'],
             ['unlock', 'Gatekeeper'],
             ['motor', 'Motor'],
-            ['team', 'Team sync'],
+            ['team', 'Copy / Share'],
             ['customize', 'Customize'],
           ] as const
         ).map(([id, label]) => (
@@ -217,15 +217,23 @@ export function AacAdminPortal({
               e.target.value = ''
             }}
           />
-          {importMsg ? <p className="fine-print" role="status">{importMsg}</p> : null}
+          {importMsg ? (
+            <p className="form-error" role="status" style={{ marginTop: '0.5rem' }}>
+              {importMsg}
+            </p>
+          ) : null}
           <div className="confirm-row" style={{ marginTop: '0.75rem' }}>
             <button type="button" className="btn btn-ghost" onClick={onExportBackup}>
-              Board-only JSON
+              Board-only JSON (no progress)
             </button>
             <button type="button" className="btn btn-secondary" onClick={onOpenVoiceBank}>
               Voice banking…
             </button>
           </div>
+          <p className="fine-print">
+            Board-only JSON is a small share file. Prefer Download board + progress for classroom
+            handoff.
+          </p>
           <h4>Weekly coaching prompts</h4>
           <label className="check-line">
             <input

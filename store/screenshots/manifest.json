@@ -1,0 +1,30 @@
+{
+  "capturedAt": "2026-12-08T23:26:35.064Z",
+  "baseUrl": "http://127.0.0.1:4173/",
+  "shots": [
+    {
+      "id": "phone-landscape",
+      "label": "Phone landscape (iPhone 14 Pro Max class)",
+      "file": "talk-phone-landscape-2796x1290.png",
+      "size": "2796x1290"
+    },
+    {
+      "id": "tablet-landscape",
+      "label": "Tablet landscape (iPad Pro 12.9 class)",
+      "file": "talk-tablet-landscape-2732x2048.png",
+      "size": "2732x2048"
+    },
+    {
+      "id": "phone-landscape-play",
+      "label": "Phone landscape (Play-friendly 16:9)",
+      "file": "talk-phone-landscape-1920x1080.png",
+      "size": "1920x1080"
+    },
+    {
+      "id": "tablet-landscape-play",
+      "label": "Tablet landscape (Play 10-inch class)",
+      "file": "talk-tablet-landscape-2560x1600.png",
+      "size": "2560x1600"
+    }
+  ]
+}

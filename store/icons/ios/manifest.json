@@ -1,0 +1,67 @@
+[
+  {
+    "file": "AppIcon-1024.png",
+    "size": "1024x1024",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-180.png",
+    "size": "180x180",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-167.png",
+    "size": "167x167",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-152.png",
+    "size": "152x152",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-120.png",
+    "size": "120x120",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-87.png",
+    "size": "87x87",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-80.png",
+    "size": "80x80",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-76.png",
+    "size": "76x76",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-60.png",
+    "size": "60x60",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-58.png",
+    "size": "58x58",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-40.png",
+    "size": "40x40",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-29.png",
+    "size": "29x29",
+    "platform": "ios"
+  },
+  {
+    "file": "AppIcon-20.png",
+    "size": "20x20",
+    "platform": "ios"
+  }
+]

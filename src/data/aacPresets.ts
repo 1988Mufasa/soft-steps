@@ -701,7 +701,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   unlockHoldMs: 5000,
   unlockRequireCorners: true,
   unlockRequireChallenge: true,
-  unlockChallengeDifficulty: 'hard',
+  unlockChallengeDifficulty: 'medium',
   includeAudioInQr: false,
   coachingPromptId: null,
   coachingStartedAt: null,

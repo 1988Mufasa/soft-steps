@@ -500,6 +500,10 @@ export function TalkAac() {
     prefs.partnerRoutineId === 'custom' || !partnerRoutine?.path.length
       ? library.partnerModelPath
       : partnerRoutine.path
+  const visiblePartnerPath = partnerPath.filter((id) => {
+    const btn = library.buttons.find((b) => b.id === id)
+    return Boolean(btn && !btn.masked && !btn.hidden)
+  })
   const coachingWords = useMemo(
     () => activeCoachingWordIds(prefs.coachingPromptId, prefs.coachingStartedAt),
     [prefs.coachingPromptId, prefs.coachingStartedAt],
@@ -573,6 +577,14 @@ export function TalkAac() {
   const [cooldownTileId, setCooldownTileId] = useState<string | null>(null)
   const [activeBanner, setActiveBanner] = useState<string | null>(null)
   const bannerTimer = useRef<number | null>(null)
+  /** Visible grown-up confirmation (activeBanner is SR-only on the main board). */
+  const [careToast, setCareToast] = useState<string | null>(null)
+  const careToastTimer = useRef<number | null>(null)
+  const showCareToast = (text: string, ms = 4000) => {
+    setCareToast(text)
+    if (careToastTimer.current) window.clearTimeout(careToastTimer.current)
+    careToastTimer.current = window.setTimeout(() => setCareToast(null), ms)
+  }
 
   const needsSetup = !prefs.setupComplete
   const activeContextMeta =
@@ -619,6 +631,10 @@ export function TalkAac() {
     const pool = [
       ...coreButtons.filter((b) => !b.masked && !b.folderTile),
       ...fringe.flatMap((c) => buttonsForCategory(library, c.id)),
+      // Snap & Add / custom words stay findable even if their folder is age-locked
+      ...library.buttons.filter(
+        (b) => b.source === 'custom' && !b.masked && !b.hidden && !b.folderTile,
+      ),
     ]
     const seen = new Set<string>()
     return pool.filter((b) => {
@@ -633,6 +649,31 @@ export function TalkAac() {
       )
     })
   }, [searchText, coreButtons, fringe, library, boardLang])
+
+  const findHiddenMatchHint = useMemo(() => {
+    const q = searchText.trim().toLowerCase()
+    if (!q || searchResults.length) return null
+    const maskedHit = library.buttons.find(
+      (b) =>
+        !b.folderTile &&
+        (b.masked || b.hidden) &&
+        (b.label.toLowerCase().includes(q) || (b.speak ?? '').toLowerCase().includes(q)),
+    )
+    if (maskedHit) {
+      return `“${maskedHit.label}” is hidden at this age level — open Grown-ups → Age level, or unmask in Quick-Edit.`
+    }
+    const stageHit = library.buttons.find(
+      (b) =>
+        !b.folderTile &&
+        !b.masked &&
+        !b.hidden &&
+        (b.label.toLowerCase().includes(q) || (b.speak ?? '').toLowerCase().includes(q)),
+    )
+    if (stageHit) {
+      return `“${stageHit.label}” is saved but not on this age board yet — try Ages 7–8+ or Find after raising the age level.`
+    }
+    return null
+  }, [searchText, searchResults.length, library.buttons])
 
   useEffect(() => {
     const q = searchText.trim()
@@ -768,9 +809,9 @@ export function TalkAac() {
     } else {
       queuePartnerModelTap(spoken, btn.id)
     }
-    if (prefs.partnerModelEnabled && partnerPath.length) {
-      const path = partnerPath
-      if (btn.id === path[partnerStep]) {
+    if (prefs.partnerModelEnabled && visiblePartnerPath.length) {
+      const path = visiblePartnerPath
+      if (btn.id === path[Math.min(partnerStep, path.length - 1)]) {
         setPartnerStep((s) => Math.min(s + 1, path.length))
       }
     }
@@ -1308,9 +1349,20 @@ export function TalkAac() {
             <div className="aac-menu" role="menu" aria-label="Board options">
               {needsSetup ? (
                 <p className="aac-setup-hint" role="status">
-                  Setup not finished. Hold <strong>Edit</strong> below, then use <strong>Model</strong> while teaching.
+                  Setup not finished — open <strong>Grown-ups</strong> (below) to set the child’s age
+                  level and PIN.
                 </p>
               ) : null}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setShowParentGate(true)
+                }}
+              >
+                <span aria-hidden="true">⚙️</span> Grown-ups (settings &amp; PIN)
+              </button>
               <button type="button" role="menuitem" onClick={requestContextSwitch}>
                 <span aria-hidden="true">{activeContextMeta.emoji}</span> {activeContextMeta.label} · switch
               </button>
@@ -1800,16 +1852,6 @@ export function TalkAac() {
               </button>
                 </>
               ) : null}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false)
-                  setShowParentGate(true)
-                }}
-              >
-                <span aria-hidden="true">⚙️</span> Grown-ups
-              </button>
             </div>
           </>
         ) : null}
@@ -1820,6 +1862,11 @@ export function TalkAac() {
           <div className="aac-active-banner" role="status" aria-live="polite">
             <span className="aac-active-banner-kicker">Tapped</span>
             <strong>{activeBanner}</strong>
+          </div>
+        ) : null}
+        {careToast ? (
+          <div className="aac-care-toast" role="status" aria-live="polite">
+            <strong>{careToast}</strong>
           </div>
         ) : null}
       </div>
@@ -1846,6 +1893,7 @@ export function TalkAac() {
           results={searchResults}
           recentWords={recentWordButtons}
           boardLang={boardLang}
+          hiddenMatchHint={findHiddenMatchHint}
           onPick={(btn) => {
             activate(btn)
           }}
@@ -1880,15 +1928,22 @@ export function TalkAac() {
         </p>
       ) : null}
 
-      {prefs.partnerModelEnabled && partnerRoutine && !locked && isParentSessionValid() ? (
+      {prefs.partnerModelEnabled && partnerRoutine && !locked ? (
         <p className="aac-chrome-toast" role="status">
           <strong>
-            {partnerRoutine.emoji} Partner
+            {partnerRoutine.emoji} Partner · {partnerRoutine.label}
           </strong>
           <span className="fine-print">
-            {partnerPath.length
-              ? partnerPath[Math.min(partnerStep, partnerPath.length - 1)]
-              : partnerRoutine.label}
+            {!visiblePartnerPath.length
+              ? `${partnerRoutine.prompt} (path tiles are hidden at this age — raise Age level or unmask I / Want.)`
+              : `${Math.min(partnerStep, visiblePartnerPath.length - 1) + 1}/${visiblePartnerPath.length}: tap ${
+                  library.buttons.find(
+                    (b) =>
+                      b.id ===
+                      visiblePartnerPath[Math.min(partnerStep, visiblePartnerPath.length - 1)],
+                  )?.label ??
+                  visiblePartnerPath[Math.min(partnerStep, visiblePartnerPath.length - 1)]
+                }. ${partnerRoutine.prompt}`}
           </span>
         </p>
       ) : null}
@@ -2242,6 +2297,7 @@ export function TalkAac() {
               style={{ '--aac-cols': cols, '--aac-rows': rows } as CSSProperties}
               role="list"
               aria-label="Core Words"
+              data-testid="aac-core-grid"
               onPointerDown={() => {
                 maskPaintRef.current = true
               }}
@@ -2263,6 +2319,9 @@ export function TalkAac() {
                       key={btn.id}
                       className={`aac-comm-card is-masked-slot is-masked-${prefs.maskedSlotStyle || 'ghost'}`}
                       style={{ gridRow: (btn.row ?? 0) + 1, gridColumn: (btn.col ?? 0) + 1 }}
+                      data-aac-id={btn.id}
+                      data-aac-row={btn.row}
+                      data-aac-col={btn.col}
                       aria-hidden="true"
                     >
                       {prefs.maskedSlotStyle === 'ghost' && prefs.maskPaintMode ? (
@@ -2297,11 +2356,14 @@ export function TalkAac() {
                     glowing={glowId === btn.id}
                     scanHighlight={scanHighlightId === btn.id}
                     partnerHighlight={Boolean(
-                      prefs.partnerModelEnabled && partnerPath[partnerStep] === btn.id,
+                      prefs.partnerModelEnabled &&
+                        visiblePartnerPath[
+                          Math.min(partnerStep, Math.max(0, visiblePartnerPath.length - 1))
+                        ] === btn.id,
                     )}
                     partnerUpcoming={Boolean(
                       prefs.partnerModelEnabled &&
-                        partnerPath
+                        visiblePartnerPath
                           .slice(partnerStep + 1, partnerStep + 5)
                           .includes(btn.id),
                     )}
@@ -2754,7 +2816,8 @@ export function TalkAac() {
                 updateSettings({ aacLibrary: nextLib })
                 setAacProgress(loadAacProgress(settings.activeProfileId, settings.ageBand))
                 setMsgHistory(loadMessageHistory(settings.activeProfileId))
-                setAdminOpen(false)
+                // Keep Full Admin open so the restore status line is visible
+                showCareToast(`Board restored · ${nextLib.buttons.length} words`, 3500)
               }}
               onOpenEditor={() => {
                 setAdminOpen(false)
@@ -2797,6 +2860,7 @@ export function TalkAac() {
               })
               setSnapAddOpen(false)
               setSnapAddPhotoFirst(false)
+              showCareToast(`Added “${btn.label}” · More Core (Find to locate)`)
             }}
           />
         </div>
@@ -2809,7 +2873,9 @@ export function TalkAac() {
           blurb={
             gateTarget === 'admin'
               ? 'Unlock Full Admin for this session. The AAC editor still needs the parent PIN.'
-              : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
+              : gateTarget === 'snap'
+                ? 'Unlock Snap & Add for this session so you can save a personal photo word.'
+                : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
           }
           onCancel={() => setQuickEditGate(false)}
           onVerified={() => {
@@ -3411,6 +3477,9 @@ function AacWordButton({
       }`}
       role="listitem"
       style={style}
+      data-aac-id={btn.id}
+      data-aac-row={typeof btn.row === 'number' ? btn.row : undefined}
+      data-aac-col={typeof btn.col === 'number' ? btn.col : undefined}
       aria-label={displayLabel || btn.speak || btn.label}
       onPointerDown={touch.onPointerDown}
       onPointerUp={touch.onPointerUp}

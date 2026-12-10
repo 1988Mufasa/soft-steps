@@ -14,6 +14,23 @@ export type ParentalChallenge = {
 
 export type ParentalChallengeDifficulty = 'easy' | 'medium' | 'hard'
 
+/** Optional Playwright / Vitest hook — never used by production UI paths. */
+export type SoftStepsE2EHooks = {
+  /** When set, challenge factories return this instead of a random problem. */
+  parentalChallenge?: ParentalChallenge
+}
+
+declare global {
+  interface Window {
+    __SOFT_STEPS_E2E__?: SoftStepsE2EHooks
+  }
+}
+
+function e2eChallengeOverride(): ParentalChallenge | null {
+  if (typeof window === 'undefined') return null
+  return window.__SOFT_STEPS_E2E__?.parentalChallenge ?? null
+}
+
 const ONES = [
   'Zero',
   'One',
@@ -123,6 +140,8 @@ function makeMathChallenge(difficulty: ParentalChallengeDifficulty): ParentalCha
 export function createParentalChallenge(
   difficulty: ParentalChallengeDifficulty = 'medium',
 ): ParentalChallenge {
+  const override = e2eChallengeOverride()
+  if (override) return override
   return Math.random() < 0.5 ? makeWordsChallenge(difficulty) : makeMathChallenge(difficulty)
 }
 
@@ -133,6 +152,8 @@ export function createParentalChallenge(
 export function createSimpleMathChallenge(
   difficulty: ParentalChallengeDifficulty = 'easy',
 ): ParentalChallenge {
+  const override = e2eChallengeOverride()
+  if (override) return override
   const subtract = Math.random() < 0.45
   if (difficulty === 'easy') {
     if (subtract) {
