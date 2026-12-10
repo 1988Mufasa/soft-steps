@@ -523,10 +523,10 @@ export function fitzgeraldTileStyle(
   }
   if (theme === 'soft-palette') {
     const s = FITZGERALD_SOFT[partOfSpeech]
-    return { background: s.bg, borderColor: s.border }
+    return { background: s.bg, borderColor: s.border, color: '#161616' }
   }
   const c = FITZGERALD_COLORS[partOfSpeech]
-  return { background: c.bg, borderColor: c.border }
+  return { background: c.bg, borderColor: c.border, color: '#161616' }
 }
 
 export const AAC_SENSORY_THEMES: {
