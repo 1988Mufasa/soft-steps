@@ -1683,6 +1683,7 @@ export function ParentDashboard() {
       {showGaGuide ? (
         <GuidedAccessGuide
           onClose={() => setShowGaGuide(false)}
+          allowPreferenceEdits
           lockToTalkOnLaunch={settings.aacLibrary.prefs.lockToTalkOnLaunch}
           softKioskEnabled={settings.aacLibrary.prefs.softKioskEnabled}
           onLockToTalkChange={(on) => {

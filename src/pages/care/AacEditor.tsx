@@ -17,7 +17,6 @@ import {
   DEFAULT_ABOUT_ME,
   DEFAULT_ATTENTION_PHRASE,
   FITZGERALD_COLORS,
-  GRID_LAYOUTS,
   PRESET_CATEGORIES,
   REPEAT_COOLDOWN_OPTIONS,
   applyStageToLibrary,
@@ -26,7 +25,6 @@ import {
   type AacButton,
   type AacCategory,
   type AacDisplayMode,
-  type AacGridLayout,
   type AacLibrary,
   type AacPartOfSpeech,
   type AacPrefs,
@@ -114,6 +112,10 @@ export function AacEditor() {
   }
 
   const updatePrefs = (patch: Partial<AacPrefs>) => {
+    // Talk viewport is always the fixed 4×4 — never persist a layout that hid core cells.
+    if (patch.gridLayout && patch.gridLayout !== '4x4') {
+      patch = { ...patch, gridLayout: '4x4' }
+    }
     saveLibrary({ ...library, prefs: { ...library.prefs, ...patch } })
     setMsg('Preferences saved.')
   }
@@ -583,28 +585,14 @@ export function AacEditor() {
         <article className="dash-card">
           <h2>Board layout &amp; core words</h2>
           <p className="fine-print">
-            Recommended layouts for this age are highlighted. You can pick any grid; core cells stay
-            absolute.
+            Talk uses a fixed <strong>4×4</strong> Fitzgerald core. Legacy smaller layouts are no
+            longer offered here — they used to hide core cells without moving slots. Motor-planning
+            positions stay absolute; stage and masks only show or hide words in place.
           </p>
-          <div className="toggle-row wrap">
-            {GRID_LAYOUTS.map((g) => {
-              const stageMeta = AAC_STAGES.find((s) => s.id === library.prefs.stage)
-              const recommended = stageMeta?.recommendedLayouts.includes(g.id)
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  className={`chip ${library.prefs.gridLayout === g.id ? 'is-active' : ''} ${
-                    recommended ? 'is-recommended' : ''
-                  }`}
-                  onClick={() => updatePrefs({ gridLayout: g.id as AacGridLayout })}
-                  title={g.hint}
-                >
-                  {g.label}
-                  {recommended ? ' ★' : ''}
-                </button>
-              )
-            })}
+          <div className="toggle-row wrap" role="group" aria-label="Core layout">
+            <button type="button" className="chip is-active" disabled title="Fixed Fitzgerald core">
+              4×4 core (locked)
+            </button>
           </div>
           <label className="check-line">
             <input

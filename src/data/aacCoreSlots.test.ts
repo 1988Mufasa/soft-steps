@@ -4,6 +4,7 @@ import { applyMaskPreset } from './aacMaskPresets'
 import {
   AAC_MASTER_COLS,
   AAC_MASTER_ROWS,
+  coreButtonsInViewport,
   createDefaultAacLibrary,
   coreButtonsForStage,
   mergeAacLibrary,
@@ -91,5 +92,13 @@ describe('fixed 4×4 core slots', () => {
     const core = coreButtonsForStage(lib)
     expect(core).toHaveLength(16)
     expect(core.map((b) => ({ id: b.id, row: b.row, col: b.col }))).toEqual(EXPECTED_CORE_SLOTS)
+  })
+
+  it('never hides core cells when a legacy non-4×4 gridLayout is still stored', () => {
+    const lib = createDefaultAacLibrary()
+    lib.prefs.gridLayout = '2x3'
+    const viewport = coreButtonsInViewport(lib)
+    expect(viewport).toHaveLength(16)
+    expect(viewport.map((b) => ({ id: b.id, row: b.row, col: b.col }))).toEqual(EXPECTED_CORE_SLOTS)
   })
 })

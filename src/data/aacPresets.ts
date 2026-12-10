@@ -1642,11 +1642,13 @@ export function activeCoreButtonsInViewport(library: AacLibrary) {
   return coreButtonsInViewport(library).filter((b) => !b.masked)
 }
 
-/** Core cells visible in the active grid viewport (absolute positions). */
+/**
+ * Core cells on the fixed Fitzgerald 4×4 map (absolute positions).
+ * Talk always shows the full master grid — legacy `gridLayout` prefs must not hide slots.
+ */
 export function coreButtonsInViewport(library: AacLibrary) {
-  const { columns, rows } = layoutMeta(library.prefs.gridLayout)
   return coreButtonsForStage(library).filter(
-    (b) => b.row! < rows && b.col! < columns,
+    (b) => b.row! < AAC_MASTER_ROWS && b.col! < AAC_MASTER_COLS,
   )
 }
 

@@ -1,6 +1,7 @@
 /**
  * Tuning & Access drawer — switch scanning, dwell/touch delay, volume boost,
  * anti-spam cooldown. Offline; reuses AacPrefs fields. Grown-up gated by caller.
+ * Display / icons / GPS live in the separate Display & icons panel.
  */
 
 import type { AacPrefs } from '../data/aacPresets'
@@ -44,7 +45,8 @@ export function AacTuningAccessDrawer({
       ) : (
         <p className="fine-print">
           Motor and sensory tuning for Talk. Core 4×4 slots never move. Switch scanning targets the
-          symbol grid (use Symbols / Mix first).
+          symbol grid (use Symbols / Mix first). High contrast, symbol set, and GPS live under
+          Display &amp; icons.
         </p>
       )}
 
@@ -122,35 +124,22 @@ export function AacTuningAccessDrawer({
           <option value={1200}>1.2 s</option>
         </select>
       </label>
-
-      <h3 className="aac-access-subhead">Display & targets</h3>
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.highContrast || prefs.sensoryTheme === 'high-contrast'}
+      <label className="field-label">
+        Edge / palm dead zone
+        <select
+          value={prefs.edgeDeadZonePx}
           onChange={(e) =>
-            onChange({
-              highContrast: e.target.checked,
-              sensoryTheme: e.target.checked
-                ? 'high-contrast'
-                : prefs.sensoryTheme === 'high-contrast'
-                  ? 'calm-light'
-                  : prefs.sensoryTheme,
-            })
+            onChange({ edgeDeadZonePx: Number(e.target.value) as AacPrefs['edgeDeadZonePx'] })
           }
-        />
-        High contrast (stacks with theme choice)
-      </label>
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.largeButtons}
-          onChange={(e) => onChange({ largeButtons: e.target.checked })}
-        />
-        Larger hit targets / large text friendly tiles
+        >
+          <option value={0}>Off</option>
+          <option value={12}>12 px</option>
+          <option value={24}>24 px</option>
+          <option value={40}>40 px</option>
+        </select>
       </label>
 
-      <h3 className="aac-access-subhead">Volume & anti-spam</h3>
+      <h3 className="aac-access-subhead">Volume &amp; anti-spam</h3>
       <label className="check-line">
         <input
           type="checkbox"
@@ -176,6 +165,12 @@ export function AacTuningAccessDrawer({
           ))}
         </select>
       </label>
+      <p className="fine-print" data-testid="volume-boost-cooldown-note" role="note">
+        Volume boost forces full Speak volume and skips babble/stim volume dampening — it does{' '}
+        <strong>not</strong> bypass the same-tile cooldown. Cooldown still swallows rapid re-taps of
+        the same tile before speech; other tiles stay instant. Use Gentle/Strong stim dampening in
+        Quick-Edit if exploratory taps need quieter audio <em>and</em> a longer lockout.
+      </p>
 
       {asPrompt && onDismissPrompt ? (
         <div className="confirm-row">
