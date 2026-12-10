@@ -104,6 +104,7 @@ import {
   fringeCategories,
   gridColumns,
   gridRows,
+  mergeAacLibrary,
   resolveAacVisual,
   type AacBoardContextId,
   type AacBoardTarget,
@@ -855,22 +856,31 @@ export function TalkAac() {
 
   const setMoodBoard = (next: AacMoodBoardId | null) => {
     if (next == null) {
-      const restored = clearMoodBoard(library, prefs.moodMaskSnapshot)
+      const restored = clearMoodBoard(
+        library,
+        prefs.moodMaskSnapshot,
+        prefs.moodBoardPrefsSnapshot,
+      )
       updateSettings({ aacLibrary: restored })
       return
     }
-    // Snapshot current masks only when leaving everyday (no prior mood snapshot).
-    const base =
-      prefs.activeMoodBoardId && prefs.moodMaskSnapshot
-        ? clearMoodBoard(library, prefs.moodMaskSnapshot)
-        : library
-    const { library: applied, maskSnapshot } = applyMoodBoardToLibrary(base, next)
+    // Leave any active mood first so a new mood does not stack masks.
+    // Missing snapshot (corrupt/legacy) → clearMoodBoard unmasks; better than stacking.
+    const base = prefs.activeMoodBoardId
+      ? clearMoodBoard(library, prefs.moodMaskSnapshot, prefs.moodBoardPrefsSnapshot)
+      : library
+    const { library: applied, maskSnapshot, prefsSnapshot } = applyMoodBoardToLibrary(
+      base,
+      next,
+    )
     updateSettings({
       aacLibrary: {
         ...applied,
         prefs: {
           ...applied.prefs,
+          // Keep the original Everyday snapshot across mood→mood switches.
           moodMaskSnapshot: prefs.moodMaskSnapshot ?? maskSnapshot,
+          moodBoardPrefsSnapshot: prefs.moodBoardPrefsSnapshot ?? prefsSnapshot,
         },
       },
     })
@@ -1619,13 +1629,13 @@ export function TalkAac() {
         ) : null}
       </div>
 
-      {prefs.scanningEnabled ? (
+      {prefs.scanningEnabled && showSymbolGrid ? (
         <AacScanController
           buttons={scanButtons}
           columns={cols}
           speedMs={prefs.scanningSpeedMs}
           mode={prefs.scanningMode}
-          enabled={prefs.scanningEnabled}
+          enabled={prefs.scanningEnabled && showSymbolGrid}
           onSelect={(btn) => activateTile(btn, Boolean(folderId))}
           highlightId={scanHighlightId}
           setHighlightId={setScanHighlightId}
@@ -3156,7 +3166,8 @@ export function TalkAac() {
                 type="button"
                 className="btn btn-primary"
                 onClick={() => {
-                  updateSettings({ aacLibrary: draftOffer.library })
+                  // Always normalize — drafts can predate prefs / miss voiceBank.
+                  updateSettings({ aacLibrary: mergeAacLibrary(draftOffer.library) })
                   clearBoardDraft()
                   setDraftOffer(null)
                 }}

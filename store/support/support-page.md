@@ -6,7 +6,7 @@ Publish this as a simple hosted page (GitHub Pages, Notion public page, or stati
 
 ## Soft Steps Support
 
-**Soft Steps** is an offline AAC communication device for autistic and non-verbal kids (ages ~3–12) and the grown-ups who support them.
+**Soft Steps** is an offline AAC communication device for autistic and non-verbal kids (ages ~3–13), adults who use AAC, and the grown-ups who support them.
 
 ### Get help
 - **In-app privacy:** open Soft Steps → Grown-ups (math gate) → Security & privacy → Privacy, or visit the Privacy route after unlock.  

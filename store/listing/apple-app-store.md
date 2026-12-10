@@ -12,7 +12,7 @@ Autism AAC device
 Offline AAC Talk board for non-verbal kids — fixed motor-planning slots, Mulberry symbols, First–Then, and grown-up controls. No accounts. No ads. No IAP.
 
 ## Description
-Soft Steps is an AAC communication device for autistic and non-verbal children (ages 3–12) and the grown-ups who support them.
+Soft Steps is an AAC communication device for autistic and non-verbal children (ages 3–13), adults who use AAC, and the grown-ups who support them.
 
 It is built as a talk device — not a learning-games hub. Kids land on the Talk board every time. The core 4×4 Fitzgerald slots stay fixed for motor planning. Mulberry symbols, folders, QuickFires, phrases and scripts, First–Then, feelings check-in, and calm tools are available offline after install.
 
@@ -50,7 +50,7 @@ Use these when filling Apple’s age rating form:
 | In-app purchases | No |
 | Advertising | No |
 
-Suggested rating outcome: **4+** (Kids 5–8 / 9–11 friendly). Soft Steps targets ages ~3–12 with grown-up setup.
+Suggested rating outcome: **4+** (Kids 5–8 / 9–11 friendly). Soft Steps targets ages ~3–13 plus adult AAC profiles, with grown-up setup.
 
 ## What’s New (1.0)
 First store release: landscape Talk AAC board with fixed 4×4 core, Mulberry symbols, voice banking, Find strip, switch scanning, First–Then, feelings/calm supports, and grown-up PIN/math gate. Fully offline after install — no accounts, no ads, no IAP.
