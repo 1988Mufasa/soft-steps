@@ -26,15 +26,16 @@ export function AacDeviceHandoff({
       </p>
       <ol className="aac-handoff-steps">
         <li>
-          <strong>This device</strong> — Download board + progress (or scan a folder QR).
+          <strong>This device</strong> — Tap <em>Download board + progress</em> (or use Folder QR).
         </li>
         <li>
-          <strong>Move the file</strong> — AirDrop, Messages, USB, or shared classroom folder. Do not
-          upload to Soft Steps cloud (there isn’t one).
+          <strong>Move the file</strong> — AirDrop, Messages, USB, or a shared classroom folder. Soft
+          Steps has no cloud upload.
         </li>
         <li>
-          <strong>Other device</strong> — Open Soft Steps → Grown-ups / Full Admin → Import package
-          (or Scan QR). Talk opens with the same board; core 4×4 slots stay fixed.
+          <strong>Other device</strong> — Open Soft Steps → ⋯ → Grown-ups or Full Admin →{' '}
+          <em>Copy / Share</em> → <em>Import on this device…</em> (or Folder QR). Core 4×4 slots stay
+          fixed.
         </li>
       </ol>
       <div className="confirm-row">
@@ -51,8 +52,8 @@ export function AacDeviceHandoff({
         ) : null}
       </div>
       <p className="fine-print">
-        Large photo / voice boards: use JSON (QR strips photos). Encrypted full-app backup still
-        lives under Grown-ups → Backup when you need settings + PIN-protected restore.
+        Large photo / voice boards: use the JSON file (QR strips photos). For a full settings backup
+        with PIN encryption, use Grown-ups → Backup &amp; restore.
       </p>
     </div>
   )

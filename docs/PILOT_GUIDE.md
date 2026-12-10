@@ -1,0 +1,78 @@
+# Soft Steps — SLP / Parent pilot guide
+
+**Soft Steps** is an offline AAC Talk board for non-verbal kids (about ages 3–13). Fixed **4×4 core** slots never rearrange. No accounts, no cloud.
+
+Use this one-pager for a first real session with a speech-language pathologist (SLP) or parent caregiver.
+
+---
+
+## One-page setup (before the child arrives)
+
+1. **Install** — Open Soft Steps on the tablet/phone you will use with the child. Prefer Home Screen / native app over a browser tab.
+2. **Grown-ups unlock** — On Talk, tap **⋯** → **Grown-ups (settings & PIN)**. Solve the short grown-up check, then enter the **starter PIN `1234`**.
+3. **Set your PIN** — Soft Steps forces a new 4–6 digit PIN. Write it down offline; there is no account reset.
+4. **Kid profile** — In Controls → **Kid profiles**, set name + emoji. Rate/volume sliders save as you move them; tap **Save name & emoji** for the label.
+5. **Age level** — Pick the band that fits the learner. Younger bands **hide** some tiles (slots stay put). You can raise the level later.
+6. **Optional prep** — **Snap & Add** a few personal words (Grandma, blue cup). **Voice banking** (Full Admin → Copy / Share) for a familiar voice. **Backup & restore** once after setup.
+7. **Lock for the child** — Tap the padlock on Talk so Home/Edit stay hidden. Unlock later with a simple add/subtract check.
+
+Starter PIN is only for first unlock. Do not leave `1234` in place.
+
+---
+
+## 20-minute scripted session
+
+| Min | Who | What to do |
+|----:|-----|------------|
+| 0–2 | Adult | Open Talk. Confirm landscape, sound on, quiet room. Note: core grid should look familiar and stable. |
+| 2–4 | Adult + child | Model 2–3 core words the child already knows (**Want**, **More**, **Help**, **Stop**). Pause; wait for any tap or gaze. |
+| 4–7 | Adult | Open **⋯ → Partner Mode…**, pick **Dinner** or **Playtime**. Follow the on-screen “tap next” prompt. Exit Partner Mode when done. |
+| 7–10 | Adult | **⋯ → Snap & Add word…** (grown-up check). Add one personal word with photo or type + **Save now**. Confirm the green/toast “Added …” line, then **Find** that word. |
+| 10–13 | Child | Free explore on Talk. Adult only models; no quizzes. If tiles look “missing,” they are likely age-masked — do not rearrange. |
+| 13–16 | Adult | **Topics → First / Then** (or First–Then bar). Set one FIRST / THEN pair the child cares about. |
+| 16–18 | Adult | **⋯ → Grown-ups** → glance **Backup & restore** / handoff copy. Optional: download board + progress once. |
+| 18–20 | Adult | Lock the board. Thank the caregiver. Hand them the feedback form below (paper or notes app). |
+
+**Stay out of:** accounts/cloud, rearranging the 4×4 core, learning games (removed — Soft Steps is AAC-only).
+
+---
+
+## Feedback form (print or copy)
+
+**Date:** _______________ &nbsp;&nbsp; **Role:** ☐ SLP &nbsp; ☐ Parent &nbsp; ☐ Teacher &nbsp; ☐ Other: _______
+
+**Device used:** ☐ iPad &nbsp; ☐ Android tablet &nbsp; ☐ Phone &nbsp; ☐ Browser
+
+**Child age band (approx):** _______________ &nbsp;&nbsp; **Session length (min):** _______
+
+### What confused you?
+
+1. _________________________________________________________________
+2. _________________________________________________________________
+
+### What was missing?
+
+1. _________________________________________________________________
+2. _________________________________________________________________
+
+### What did the child do?
+
+- First word / tile they used: _______________________________________
+- Any spontaneous communication? ☐ Yes ☐ No — note: _________________
+- Frustration or delight moments: ____________________________________
+
+### Ratings (1 = poor, 5 = excellent)
+
+| Prompt | 1 | 2 | 3 | 4 | 5 |
+|--------|---|---|---|---|---|
+| Finding Grown-ups / settings | ☐ | ☐ | ☐ | ☐ | ☐ |
+| Math / PIN unlock | ☐ | ☐ | ☐ | ☐ | ☐ |
+| Snap & Add | ☐ | ☐ | ☐ | ☐ | ☐ |
+| Talk board clarity for the child | ☐ | ☐ | ☐ | ☐ | ☐ |
+| Would trial Soft Steps again | ☐ | ☐ | ☐ | ☐ | ☐ |
+
+**One change that would help most:** _________________________________
+
+**OK to quote anonymously in product notes?** ☐ Yes ☐ No
+
+Thank you — Soft Steps stays offline and local; please do not paste PINs or photos into email. Share this form via your usual clinic/parent channel.
