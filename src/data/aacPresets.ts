@@ -48,8 +48,8 @@ export type AacBoardContextId = 'home' | 'school'
 /** Growth stages — unlock more cells without moving existing words */
 export type AacStage = 'starter' | 'developing' | 'expanded'
 
-/** Age ranges shown during parent / SLP / educator setup (fine bands 3–13) */
-export type AacAgeRange = '3-4' | '5-6' | '7-8' | '9-10' | '11-13'
+/** Age ranges shown during parent / SLP / educator setup (fine bands 3–13 + adult) */
+export type AacAgeRange = '3-4' | '5-6' | '7-8' | '9-10' | '11-13' | 'adult'
 
 /** Core page is a fixed 4 x 4 map; stages reveal more of the same slots */
 export const AAC_MASTER_COLS = 4
@@ -100,6 +100,11 @@ export type AacButton = {
    * so parents can switch boards without moving motor-planning slots.
    */
   boardContext?: AacBoardContextId | 'both'
+  /**
+   * Who this fringe word is for. Core is always shared (same slots).
+   * Default / omitted = both. Adult boards hide `child`; child boards hide `adult`.
+   */
+  audience?: 'child' | 'adult' | 'both'
   /** Small arrow badge: tapping also (or only) opens another board page */
   opens?: AacBoardTarget
   /** Pink folder-style tile: navigates only, never speaks or joins the sentence strip */
@@ -307,13 +312,20 @@ export type AacPrefs = {
   /** Grown-up locked fatigue assist on/off (overrides auto) */
   fatigueAssistManual: boolean | null
   /** Age-band voice preference (best-effort Web Speech) */
-  voiceAgeBand: 'young' | 'child' | 'teen'
+  voiceAgeBand: 'young' | 'child' | 'teen' | 'adult'
   /** Sound-out letters while speaking (literacy bridge) */
   phonicsEnabled: boolean
   /** Show compact reactions/SFX strip */
   reactionsStripEnabled: boolean
   /** Show floor-hold + repair row (default on — ultra-fast social) */
   floorHoldEnabled: boolean
+  /** Child vs adult device chrome (derived from caregiver age setting). */
+  userProfile: 'child' | 'adult'
+  /**
+   * Adult communication starting level. Null/ignored for child age bands
+   * (children keep age-based progression).
+   */
+  communicationLevel: 'emerging' | 'early' | 'developing' | 'established' | null
   /** Bumped when the default Talk page layout changes (one-time prefs migration). */
   layoutVersion: number
 }
@@ -713,6 +725,8 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   phonicsEnabled: false,
   reactionsStripEnabled: false,
   floorHoldEnabled: true,
+  userProfile: 'child',
+  communicationLevel: null,
   layoutVersion: 4,
 }
 
@@ -1060,14 +1074,16 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (!['starter', 'developing', 'expanded'].includes(merged.stage)) {
     merged.stage = DEFAULT_AAC_PREFS.stage
   }
-  // Migrate legacy coarse AAC age ranges → fine 3–13 bands
+  // Migrate legacy coarse AAC age ranges → fine 3–13 bands (+ adult)
   const legacyAge = merged.ageRange as string
   if (legacyAge === '5-7') merged.ageRange = '7-8'
   else if (legacyAge === '8-12') merged.ageRange = '9-10'
-  if (!['3-4', '5-6', '7-8', '9-10', '11-13'].includes(merged.ageRange)) {
+  if (!['3-4', '5-6', '7-8', '9-10', '11-13', 'adult'].includes(merged.ageRange)) {
     const fromStage = AAC_STAGES.find((s) => s.id === merged.stage)
     merged.ageRange = fromStage?.ageRange ?? '5-6'
   }
+  if (merged.ageRange === 'adult') merged.userProfile = 'adult'
+  else if (merged.userProfile !== 'adult') merged.userProfile = 'child'
   merged.speechPitch = clamp(merged.speechPitch, 0.7, 1.6)
   merged.speechRate = clamp(merged.speechRate, 0.6, 1.2)
   merged.speechVolume = clamp(
@@ -1161,10 +1177,18 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (merged.fatigueAssistManual != null && typeof merged.fatigueAssistManual !== 'boolean') {
     merged.fatigueAssistManual = null
   }
-  if (!['young', 'child', 'teen'].includes(merged.voiceAgeBand as string)) merged.voiceAgeBand = 'child'
+  if (!['young', 'child', 'teen', 'adult'].includes(merged.voiceAgeBand as string)) {
+    merged.voiceAgeBand = 'child'
+  }
   if (typeof merged.phonicsEnabled !== 'boolean') merged.phonicsEnabled = false
   if (typeof merged.reactionsStripEnabled !== 'boolean') merged.reactionsStripEnabled = false
   if (typeof merged.floorHoldEnabled !== 'boolean') merged.floorHoldEnabled = true
+  if (merged.userProfile !== 'adult') merged.userProfile = 'child'
+  const commLevels = ['emerging', 'early', 'developing', 'established']
+  if (merged.communicationLevel != null && !commLevels.includes(merged.communicationLevel)) {
+    merged.communicationLevel = null
+  }
+  if (merged.userProfile === 'child') merged.communicationLevel = null
   if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
     // One-time migrations — never rearrange core motor-planning slots.
     const neverConfigured = !saved?.setupComplete
@@ -1405,9 +1429,16 @@ export function fringeCategories(library: AacLibrary) {
   return visibleCategories(library).filter((c) => c.id !== 'core')
 }
 
+function matchesAudience(btn: AacButton, profile: AacPrefs['userProfile']): boolean {
+  const audience = btn.audience ?? 'both'
+  if (audience === 'both') return true
+  return audience === profile
+}
+
 export function buttonsForCategory(library: AacLibrary, categoryId: string) {
   const stage = library.prefs.stage
   const ctx = library.prefs.activeBoardContext
+  const profile = library.prefs.userProfile === 'adult' ? 'adult' : 'child'
   return library.buttons
     .filter(
       (b) =>
@@ -1415,7 +1446,8 @@ export function buttonsForCategory(library: AacLibrary, categoryId: string) {
         !b.masked &&
         b.categoryId === categoryId &&
         stageAtLeast(stage, b.minStage ?? 'starter') &&
-        matchesBoardContext(b, ctx),
+        matchesBoardContext(b, ctx) &&
+        matchesAudience(b, profile),
     )
     .sort((a, b) => a.order - b.order)
 }

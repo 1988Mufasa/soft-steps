@@ -13,7 +13,7 @@ Soft Steps is an AAC communication device for autistic and non-verbal kids ages 
 
 Built as a talk device, not a learning-games app. Kids always open to the Talk board. The core 4×4 Fitzgerald slots never rearrange, so motor planning stays consistent. Soft Steps includes Mulberry symbols, folders, QuickFires, phrases and scripts, First–Then, feelings check-in, and calm tools — all available offline after install.
 
-Speech is on-device TTS or grown-up voice-bank clips recorded locally. Profiles, progress, and custom photos stay in on-device storage. Soft Steps does not create child accounts, does not send AAC taps to the cloud, does not show ads, and has no in-app purchases or payments.
+Speech is on-device TTS or grown-up voice-bank clips recorded locally. Profiles, progress, custom photos, and a grown-up-only usage log (daily counts and active time — no message text) stay in on-device storage. Soft Steps does not create accounts, does not send AAC taps or usage totals to the cloud, does not show ads, and has no in-app purchases or payments.
 
 Grown-ups unlock setup with a math gate / PIN. Camera and microphone are used only when adding a photo or voice clip; Soft Steps does not upload that media to Soft Steps servers.
 

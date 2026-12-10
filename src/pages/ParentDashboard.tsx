@@ -11,8 +11,25 @@ import { useParentSessionGuard } from '../hooks/useParentSessionGuard'
 import { clearParentSession } from '../security/parentSession'
 import { useApp, unlockNewSession } from '../store/AppContext'
 import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
-import { AAC_LEVELS, applyAgeLevelToLibrary, ageBandLabel } from '../data/aacLevels'
-import { AGE_BAND_META } from '../data/ageBands'
+import { AacUsageLogPanel } from '../components/AacUsageLogPanel'
+import {
+  AAC_LEVELS,
+  applyUserAgeSettingToLibrary,
+  ageBandLabel,
+} from '../data/aacLevels'
+import {
+  AAC_COMM_LEVELS,
+  DEFAULT_AAC_COMM_LEVEL,
+  normalizeCommLevel,
+  type AacCommLevel,
+} from '../data/aacCommunicationLevels'
+import { copyForProfile, profileKindFromAge } from '../data/aacProfileChrome'
+import {
+  ADULT_AGE_META,
+  AGE_BAND_META,
+  isAdultAgeSetting,
+  type AgeSetting,
+} from '../data/ageBands'
 import {
   loadAacProgress,
   saveAacProgress,
@@ -34,6 +51,7 @@ import {
   downloadText,
   encryptBackup,
   parseBackupFile,
+  restoreDailyUseFromBackup,
   validateProgressMap,
   validateRestoredSettings,
   type SoftStepsEncryptedBackup,
@@ -269,6 +287,7 @@ export function ParentDashboard() {
         let settingsIn = null as SoftStepsLegacyBackup['settings'] | null
         let progressIn: Record<string, import('../types').ProgressState> = {}
         let checkInsIn = [] as ReturnType<typeof loadCheckInHistory>
+        let dailyUseIn: import('../data/aacDailyUse').AacDailyUseState | undefined
 
         if ('encrypted' in parsed && parsed.encrypted) {
           const plain = await decryptBackup(parsed as SoftStepsEncryptedBackup, pin)
@@ -279,12 +298,14 @@ export function ParentDashboard() {
           settingsIn = plain.settings
           progressIn = plain.progressByProfile
           checkInsIn = plain.checkIns
+          dailyUseIn = plain.dailyUse
         } else {
           // Legacy v1 plaintext: still require current PIN to authorize import
           const legacy = parsed as SoftStepsLegacyBackup
           settingsIn = legacy.settings
           progressIn = legacy.progressByProfile ?? {}
           checkInsIn = legacy.checkIns ?? []
+          dailyUseIn = undefined
         }
 
         if (!settingsIn) {
@@ -296,6 +317,7 @@ export function ParentDashboard() {
         saveSettings(nextSettings)
         saveAllProgress(validateProgressMap(progressIn))
         replaceCheckInHistory(checkInsIn)
+        if (dailyUseIn) restoreDailyUseFromBackup(dailyUseIn)
         setBackupPin('')
         setSaved('Backup restored — reloading…')
         window.setTimeout(() => window.location.reload(), 600)
@@ -357,6 +379,47 @@ export function ParentDashboard() {
     setEditName(profile.name)
     setEditEmoji(profile.emoji)
     setSaved(`Added ${profile.name}. Rename them below, then tap Save name & emoji.`)
+  }
+
+  const applyAgeOrAdult = (age: AgeSetting, comm?: AacCommLevel) => {
+    const level = normalizeCommLevel(
+      comm ??
+        activeProfile?.communicationLevel ??
+        settings.aacLibrary.prefs.communicationLevel ??
+        DEFAULT_AAC_COMM_LEVEL,
+    )
+    const library = applyUserAgeSettingToLibrary(settings.aacLibrary, age, level)
+    const profiles = settings.profiles.map((p) =>
+      p.id === settings.activeProfileId
+        ? {
+            ...p,
+            ageBand: age,
+            communicationLevel: isAdultAgeSetting(age) ? level : undefined,
+          }
+        : p,
+    )
+    updateSettings({
+      ageBand: age,
+      aacLibrary: library,
+      profiles,
+      sensory: {
+        ...settings.sensory,
+        ...(isAdultAgeSetting(age)
+          ? { voiceStyle: 'clear' as const, muteCelebrations: true, mutedPalette: true }
+          : { voiceStyle: settings.sensory.voiceStyle }),
+      },
+    })
+    if (!isAdultAgeSetting(age)) {
+      const prog = setAacProgressLevel(loadAacProgress(settings.activeProfileId, age), age)
+      saveAacProgress(prog)
+      setSaved(
+        `${ageBandLabel(age)} — ${AAC_LEVELS.find((l) => l.id === age)?.blurb ?? ''}`,
+      )
+    } else {
+      setSaved(
+        `Adult · ${AAC_COMM_LEVELS.find((l) => l.id === level)?.label ?? level} — adult vocabulary and calmer board look.`,
+      )
+    }
   }
 
   return (
@@ -422,7 +485,7 @@ export function ParentDashboard() {
         </article>
 
         <article className="dash-card">
-          <h2>Kid profiles</h2>
+          <h2>{copyForProfile(profileKindFromAge(settings.ageBand)).profilesHeading}</h2>
           <p className="fine-print">
             Siblings get their own AAC board prefs, age band, and check-in history.
             {activeProfile ? (
@@ -718,41 +781,81 @@ export function ParentDashboard() {
           </p>
         </article>
 
-        <article className="dash-card">
-          <h2>Age level (3–13)</h2>
+        <article className="dash-card" data-testid="aac-age-level-card">
+          <h2>
+            {copyForProfile(profileKindFromAge(settings.ageBand)).ageLevelHeading}
+          </h2>
           <p className="fine-print">
-            Places the child on a Talk level: younger = fewer visible tiles (masking) + larger
-            symbols; older = more vocab + peer packs. Core slots never rearrange. Override anytime.
+            Child bands (3–13) keep age-based progression. Adults use a caregiver-picked starting
+            level with adult vocabulary — they do not follow child age progression. Core slots never
+            rearrange.
           </p>
+          <p className="fine-print">Who uses this device?</p>
           <div className="toggle-row wrap">
-            {AGE_BAND_META.map((band) => (
-              <button
-                key={band.id}
-                type="button"
-                className={`chip ${settings.ageBand === band.id ? 'is-active' : ''}`}
-                onClick={() => {
-                  const library = applyAgeLevelToLibrary(settings.aacLibrary, band.id)
-                  updateSettings({ ageBand: band.id, aacLibrary: library })
-                  const prog = setAacProgressLevel(
-                    loadAacProgress(settings.activeProfileId, band.id),
-                    band.id,
-                  )
-                  saveAacProgress(prog)
-                  setSaved(
-                    `${ageBandLabel(band.id)} — ${AAC_LEVELS.find((l) => l.id === band.id)?.blurb ?? ''}`,
-                  )
-                }}
-              >
-                {band.label}
-              </button>
-            ))}
+            <button
+              type="button"
+              className={`chip ${!isAdultAgeSetting(settings.ageBand) ? 'is-active' : ''}`}
+              onClick={() => {
+                const band = isAdultAgeSetting(settings.ageBand) ? '5-6' : settings.ageBand
+                applyAgeOrAdult(band as AgeSetting)
+              }}
+            >
+              Child (3–13)
+            </button>
+            <button
+              type="button"
+              className={`chip ${isAdultAgeSetting(settings.ageBand) ? 'is-active' : ''}`}
+              onClick={() => applyAgeOrAdult('adult')}
+            >
+              {ADULT_AGE_META.label}
+            </button>
           </div>
+          {!isAdultAgeSetting(settings.ageBand) ? (
+            <div className="toggle-row wrap">
+              {AGE_BAND_META.map((band) => (
+                <button
+                  key={band.id}
+                  type="button"
+                  className={`chip ${settings.ageBand === band.id ? 'is-active' : ''}`}
+                  onClick={() => applyAgeOrAdult(band.id)}
+                >
+                  {band.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="toggle-row wrap">
+              {AAC_COMM_LEVELS.map((level) => {
+                const activeLevel = normalizeCommLevel(
+                  activeProfile?.communicationLevel ??
+                    settings.aacLibrary.prefs.communicationLevel ??
+                    DEFAULT_AAC_COMM_LEVEL,
+                )
+                return (
+                  <button
+                    key={level.id}
+                    type="button"
+                    className={`chip ${activeLevel === level.id ? 'is-active' : ''}`}
+                    onClick={() => applyAgeOrAdult('adult', level.id)}
+                  >
+                    {level.label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
           <p className="fine-print">
-            Current: <strong>{ageBandLabel(settings.ageBand)}</strong> · voice{' '}
-            {settings.aacLibrary.prefs.voiceAgeBand} · peer packs{' '}
+            Current: <strong>{ageBandLabel(settings.ageBand)}</strong>
+            {isAdultAgeSetting(settings.ageBand)
+              ? ` · ${normalizeCommLevel(activeProfile?.communicationLevel ?? settings.aacLibrary.prefs.communicationLevel)}`
+              : ''}{' '}
+            · voice {settings.aacLibrary.prefs.voiceAgeBand} · peer packs{' '}
             {settings.aacLibrary.prefs.peerPacksEnabled ? 'on' : 'off'}
           </p>
         </article>
+
+        {/* Grown-up gate already required to reach this dashboard — never expose on Talk. */}
+        <AacUsageLogPanel gated />
 
         <article className="dash-card">
           <h2>AAC supports</h2>

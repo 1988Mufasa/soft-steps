@@ -34,7 +34,9 @@ export function AacEmotionCheckIn() {
   const [saved, setSaved] = useState<SavedCheckIn | null>(null)
 
   const feelings = useMemo(() => {
-    const legacy = toLegacyAgeBand(settings.ageBand)
+    const legacy = toLegacyAgeBand(
+      settings.ageBand === 'adult' ? '5-6' : settings.ageBand,
+    )
     return CHECKIN_FEELINGS.filter((f) => f.ages.includes(legacy))
   }, [settings.ageBand])
 

@@ -12,13 +12,16 @@ import {
   ROUTINE_HOUR_PRESETS,
   SAMPLE_STORIES,
   emptyProgress,
-  normalizeAgeBand,
+  normalizeAgeSetting,
+  type AacCommLevel,
   type KidProfile,
   type ParentSettings,
   type ProgressState,
   type Routine,
   type Story,
 } from '../types'
+import { normalizeCommLevel } from '../data/aacCommunicationLevels'
+import { isAdultAgeSetting } from '../data/ageBands'
 
 function mergeStories(parsed: Story[] | undefined, base: Story[]): Story[] {
   if (!parsed?.length) return base.map((s) => ({ ...s, pages: s.pages.map((p) => ({ ...p })) }))
@@ -175,23 +178,30 @@ function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings):
     speechVolume: parsed.aacLibrary?.prefs?.speechVolume,
   }
   if (parsed.profiles?.length) {
-    return parsed.profiles.map((p) => ({
-      ...p,
-      ageBand: normalizeAgeBand(p.ageBand as string),
-      home: {
-        ...DEFAULT_HOME,
-        ...p.home,
-        favorites: p.home?.favorites ?? [...DEFAULT_HOME.favorites],
-      },
-      aacVoice: normalizeKidAacVoice(p.aacVoice, boardVoice),
-    }))
+    return parsed.profiles.map((p) => {
+      const ageBand = normalizeAgeSetting(p.ageBand as string)
+      const communicationLevel: AacCommLevel | undefined = isAdultAgeSetting(ageBand)
+        ? normalizeCommLevel(p.communicationLevel)
+        : undefined
+      return {
+        ...p,
+        ageBand,
+        communicationLevel,
+        home: {
+          ...DEFAULT_HOME,
+          ...p.home,
+          favorites: p.home?.favorites ?? [...DEFAULT_HOME.favorites],
+        },
+        aacVoice: normalizeKidAacVoice(p.aacVoice, boardVoice),
+      }
+    })
   }
   return [
     {
       id: DEFAULT_PROFILE_ID,
       name: 'My kid',
       emoji: '🧒',
-      ageBand: normalizeAgeBand(parsed.ageBand ?? base.ageBand),
+      ageBand: normalizeAgeSetting(parsed.ageBand ?? base.ageBand),
       home: {
         ...DEFAULT_HOME,
         ...parsed.home,
@@ -235,7 +245,7 @@ export function loadSettings(): ParentSettings {
         typeof parsed.pinIsDefault === 'boolean'
           ? parsed.pinIsDefault
           : !parsed.pinHash,
-      ageBand: normalizeAgeBand(active?.ageBand ?? base.ageBand),
+      ageBand: normalizeAgeSetting(active?.ageBand ?? base.ageBand),
       interestTheme: active?.interestTheme ?? base.interestTheme,
       enabledModules: { ...base.enabledModules, ...parsed.enabledModules },
       enabledCareModules: { ...base.enabledCareModules, ...parsed.enabledCareModules },

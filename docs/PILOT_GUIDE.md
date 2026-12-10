@@ -1,20 +1,21 @@
 # Soft Steps — SLP / Parent pilot guide
 
-**Soft Steps** is an offline AAC Talk board for non-verbal kids (about ages 3–13). Fixed **4×4 core** slots never rearrange. No accounts, no cloud.
+**Soft Steps** is an offline AAC Talk board for non-verbal children (about ages 3–13) **and adults**. Fixed **4×4 core** slots never rearrange. No accounts, no cloud.
 
 Use this one-pager for a first real session with a speech-language pathologist (SLP) or parent caregiver.
 
 ---
 
-## One-page setup (before the child arrives)
+## One-page setup (before the person arrives)
 
-1. **Install** — Open Soft Steps on the tablet/phone you will use with the child. Prefer Home Screen / native app over a browser tab.
+1. **Install** — Open Soft Steps on the tablet/phone you will use. Prefer Home Screen / native app over a browser tab.
 2. **Grown-ups unlock** — On Talk, tap **⋯** → **Grown-ups (settings & PIN)**. Solve the short grown-up check, then enter the **starter PIN `1234`**.
 3. **Set your PIN** — Soft Steps forces a new 4–6 digit PIN. Write it down offline; there is no account reset.
-4. **Kid profile** — In Controls → **Kid profiles**, set name + emoji. Rate/volume sliders save as you move them; tap **Save name & emoji** for the label.
-5. **Age level** — Pick the band that fits the learner. Younger bands **hide** some tiles (slots stay put). You can raise the level later.
-6. **Optional prep** — **Snap & Add** a few personal words (Grandma, blue cup). **Voice banking** (Full Admin → Copy / Share) for a familiar voice. **Backup & restore** once after setup.
-7. **Lock for the child** — Tap the padlock on Talk so Home/Edit stay hidden. Unlock later with a simple add/subtract check.
+4. **Profile** — In Controls → **Kid / User profiles**, set name + emoji. Rate/volume sliders save as you move them; tap **Save name & emoji** for the label.
+5. **Age & level** — Pick **Child (3–13)** age band **or Adult**. Children keep age-based progression. Adults pick a starting communication level (Emerging → Established) with adult vocabulary — they do **not** follow child age progression. Younger/earlier levels **hide** some tiles (slots stay put).
+6. **Optional prep** — **Snap & Add** a few personal words. **Voice banking** (Full Admin → Copy / Share) for a familiar voice. **Backup & restore** once after setup.
+7. **Lock the board** — Tap the padlock on Talk so Home/Edit stay hidden. Unlock later with a simple add/subtract check.
+8. **Usage log (grown-ups only)** — In Controls, open **Usage log for parents and therapists** to confirm the tablet is actually being used (sessions, messages spoken, active time). Totals stay on-device; nothing appears on Talk.
 
 Starter PIN is only for first unlock. Do not leave `1234` in place.
 
@@ -43,7 +44,7 @@ Starter PIN is only for first unlock. Do not leave `1234` in place.
 
 **Device used:** ☐ iPad &nbsp; ☐ Android tablet &nbsp; ☐ Phone &nbsp; ☐ Browser
 
-**Child age band (approx):** _______________ &nbsp;&nbsp; **Session length (min):** _______
+**Age / profile:** ☐ Child band _______ ☐ Adult · level _______ &nbsp;&nbsp; **Session length (min):** _______
 
 ### What confused you?
 

@@ -21,9 +21,9 @@ export function Privacy() {
       <article className="privacy-block">
         <h2>Who Soft Steps is for</h2>
         <p>
-          Soft Steps is an AAC communication device for children (ages 3–13) and the grown-ups who
-          support them. Talk board, profiles, and progress run on the device — no child account
-          required.
+          Soft Steps is an AAC communication device for children (ages 3–13), adults who use AAC, and
+          the grown-ups who support them. Talk board, profiles, and progress run on the device — no
+          account required.
         </p>
       </article>
 
@@ -31,14 +31,18 @@ export function Privacy() {
         <h2>What we store on the device</h2>
         <ul>
           <li>Parent PIN (salted hash only — never plain digits)</li>
-          <li>Kid profiles, age level (3–13), favorites</li>
+          <li>Profiles, age setting (child 3–13 or adult) / adult starting level, favorites</li>
           <li>AAC phrases, custom photos, local word/phrase mastery &amp; streaks</li>
+          <li>
+            Grown-up-only usage log: daily session counts, messages spoken counts, and active
+            foreground time (no message text) — visible only after the math/PIN gate
+          </li>
           <li>Optional check-in history and sensory / accessibility prefs</li>
         </ul>
         <p>
-          Soft Steps does not create child accounts on our servers and does not collect AAC taps or
-          vocabulary use in the cloud. AAC and profile data stays in this browser or app install unless
-          you export a backup file yourself.
+          Soft Steps does not create accounts on our servers and does not upload AAC taps, usage
+          totals, or vocabulary content to the cloud. Everything stays in this browser or app install
+          unless you export a backup file yourself.
         </p>
       </article>
 

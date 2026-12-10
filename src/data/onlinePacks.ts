@@ -1,5 +1,5 @@
-import type { AgeBand } from '../types'
-import { toLegacyAgeBand } from './ageBands'
+import type { AgeBand, AgeSetting } from '../types'
+import { toLegacyAgeBand , asChildAgeBand} from './ageBands'
 
 export type MixItem = {
   id: string
@@ -193,7 +193,8 @@ const MATCH_OLDER: MatchSequence[] = [
 ]
 
 /** Load on-device activity packs (no network — Soft Steps stays 100% offline). */
-export async function fetchOnlinePack(ageBand: AgeBand, signal?: AbortSignal): Promise<OnlinePack> {
+export async function fetchOnlinePack(ageBand: AgeBand | AgeSetting, signal?: AbortSignal): Promise<OnlinePack> {
+  const band = asChildAgeBand(ageBand)
   await new Promise<void>((resolve, reject) => {
     const timer = window.setTimeout(() => resolve(), 40)
     const onAbort = () => {
@@ -207,7 +208,7 @@ export async function fetchOnlinePack(ageBand: AgeBand, signal?: AbortSignal): P
     signal?.addEventListener('abort', onAbort, { once: true })
   })
 
-  const legacy = toLegacyAgeBand(ageBand)
+  const legacy = toLegacyAgeBand(band)
   const mix = legacy === '3-6' ? MIX_YOUNG : MIX_OLDER
   return {
     mixQuiz: mix,

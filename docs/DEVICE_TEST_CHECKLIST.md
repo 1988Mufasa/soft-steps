@@ -121,12 +121,26 @@ Use this on a physical **iPad / Android tablet** after a Cap sync + install (Tes
 
 ---
 
-## 8. Regression guards (do not “fix” by changing product)
+## 8. Child vs adult profiles (10 min)
+
+1. Grown-ups → Age & starting level → **Child** band (e.g. 5–6): confirm today’s child look, Potty/Play/Chewy wording, kid-leaning voice defaults.
+2. Switch to **Adult** + a starting level (Early / Developing…): confirm Bathroom/Break/Fidget overlays, adult fringe folders (Work / Community / Daily living), calmer tile look, adult voice defaults. **4×4 slots unchanged.**
+3. Phone + tablet landscape: Talk still one-screen; adult chrome readable.
+4. Grown-ups → **Usage log for parents and therapists**: today + last 7/14/30 days show sessions, messages spoken, and active time (e.g. `1h 12m`). Confirm this panel is **not** on Talk, sentence bar, or onboarding.
+5. Background Soft Steps 15+ minutes → return: session count can increment; active time paused while hidden.
+6. Clear usage log for this profile; confirm zeros. Export encrypted backup → restore → counts return (no message text stored).
+
+**Pass if:** child and adult boards both usable; usage log only after math/PIN gate; core slots fixed.
+
+---
+
+## 9. Regression guards (do not “fix” by changing product)
 
 - [ ] Core Words **4×4 slots never rearrange** after edits, imports, or theme changes.
 - [ ] No child **accounts / cloud login** surfaces.
 - [ ] No learning-games hub as the home path (Talk is home).
 - [ ] Camera/mic prompts only for on-device Snap & Add / voice bank — nothing uploads to Soft Steps servers.
+- [ ] Usage log unreachable without Grown-ups gate (no `/usage` deep link).
 
 ---
 

@@ -1,5 +1,5 @@
-import type { AgeBand } from '../types'
-import { toLegacyAgeBand } from './ageBands'
+import type { AgeBand, AgeSetting } from '../types'
+import { toLegacyAgeBand , asChildAgeBand} from './ageBands'
 
 export type FoodKind = 'fruit' | 'veg' | 'animal' | 'body' | 'object'
 
@@ -86,7 +86,8 @@ export const FOODS: FoodItem[] = [
   { id: 'clock', name: 'Clock', emoji: '🕐', kind: 'object', tint: '#f0e8d0', ages: ['7-12'] },
 ]
 
-export function foodPool(ageBand: AgeBand | '3-6' | '7-12', kind?: FoodKind) {
-  const legacy = ageBand === '3-6' || ageBand === '7-12' ? ageBand : toLegacyAgeBand(ageBand)
+export function foodPool(ageBand: AgeBand | AgeSetting | '3-6' | '7-12', kind?: FoodKind) {
+  const legacy =
+    ageBand === '3-6' || ageBand === '7-12' ? ageBand : toLegacyAgeBand(asChildAgeBand(ageBand))
   return FOODS.filter((f) => f.ages.includes(legacy) && (!kind || f.kind === kind))
 }

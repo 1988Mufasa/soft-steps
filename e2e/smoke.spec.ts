@@ -76,6 +76,17 @@ test.describe('Soft Steps smoke', () => {
     }
   })
 
+  test('usage log is not on Talk and has no ungated deep link', async ({ page }) => {
+    for (const path of ['/', '/usage', '/usage-log', '/debug/usage', '/parent/usage', '/#usage']) {
+      await page.goto(path)
+      await expect(page.getByTestId('aac-usage-log')).toHaveCount(0)
+      // User-facing Talk must not show usage totals
+      if (path === '/' || path.startsWith('/usage') || path.startsWith('/debug') || path.includes('#')) {
+        await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+      }
+    }
+  })
+
   test('service worker registers and Talk stays available offline', async ({ page, context }) => {
     await page.goto('/')
     await expect(page.getByTestId('aac-core-grid')).toBeVisible()

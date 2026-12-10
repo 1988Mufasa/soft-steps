@@ -129,6 +129,8 @@ import {
   type AacProgressState,
 } from '../../data/aacProgress'
 import { getAacLevel } from '../../data/aacLevels'
+import { profileKindFromAge } from '../../data/aacProfileChrome'
+import { useAacDailyUseTracker } from '../../hooks/useAacDailyUseTracker'
 import {
   resolveAacLabel,
   type AacBoardLang,
@@ -224,8 +226,17 @@ export function TalkAac() {
   const [phonicsHl, setPhonicsHl] = useState<PhonicsProgress | null>(null)
   const [progressOpen, setProgressOpen] = useState(false)
   const [aacProgress, setAacProgress] = useState<AacProgressState>(() =>
-    loadAacProgress(settings.activeProfileId, settings.ageBand),
+    loadAacProgress(
+      settings.activeProfileId,
+      settings.ageBand === 'adult' ? '5-6' : settings.ageBand,
+    ),
   )
+  const profileKind = profileKindFromAge(settings.ageBand)
+  const { noteSpokenSentence } = useAacDailyUseTracker({
+    profileId: settings.activeProfileId,
+    ageSetting: settings.ageBand,
+    enabled: true,
+  })
   const [routinePackId, setRoutinePackId] = useState<AacRoutinePackId | null>(null)
   const [symbolSearchOpen, setSymbolSearchOpen] = useState(false)
   const [partnerReplayOpen, setPartnerReplayOpen] = useState(false)
@@ -1119,6 +1130,8 @@ export function TalkAac() {
       return next
     })
     if (sessionRef.current) sessionRef.current.spoke += 1
+    // Caregiver usage log (gated Settings only) — counts only, never shows on Talk
+    noteSpokenSentence()
   }
 
   const recentWordButtons = useMemo(() => {
@@ -1250,7 +1263,7 @@ export function TalkAac() {
 
   return (
     <section
-      className={`care-page aac-comm aac-main stage-${prefs.stage} theme-${prefs.sensoryTheme} ${
+      className={`care-page aac-comm aac-main stage-${prefs.stage} theme-${prefs.sensoryTheme} profile-${profileKind} ${
         prefs.highContrast ? 'is-contrast' : ''
       } ${locked ? 'is-board-locked' : ''} ${prefs.modelMode ? 'is-model-mode' : ''} ${
         prefs.strongTapHighlight ? 'is-strong-highlight' : ''
@@ -1258,6 +1271,8 @@ export function TalkAac() {
         prefs.partnerModelEnabled ? 'is-partner-coaching' : ''
       } ${prefs.maskPaintMode ? 'is-mask-paint' : ''} ${coachingWords.length ? 'is-coaching' : ''} context-${prefs.activeBoardContext}`}
       data-aac-theme={prefs.sensoryTheme}
+      data-user-profile={profileKind}
+      data-testid="aac-talk-root"
       style={
         {
           ['--aac-edge-pad' as string]: `${effectivePrefs.edgeDeadZonePx}px`,
@@ -1403,7 +1418,7 @@ export function TalkAac() {
             <div className="aac-menu" role="menu" aria-label="Board options">
               {needsSetup ? (
                 <p className="aac-setup-hint" role="status">
-                  Setup not finished — open <strong>Grown-ups</strong> (below) to set the child’s age
+                  Setup not finished — open <strong>Grown-ups</strong> (below) to set age or adult starting level
                   level and PIN.
                 </p>
               ) : null}
@@ -1735,7 +1750,10 @@ export function TalkAac() {
                 }}
               >
                 <span aria-hidden="true">🎙️</span> Voice: {prefs.voiceAgeBand} (
-                {getAacLevel(settings.ageBand).label})
+                {settings.ageBand === 'adult'
+                  ? `Adult · ${settings.aacLibrary.prefs.communicationLevel ?? 'early'}`
+                  : getAacLevel(settings.ageBand).label}
+                )
               </button>
               <button
                 type="button"
@@ -2864,7 +2882,7 @@ export function TalkAac() {
             <AacAdminPortal
               library={library}
               prefs={prefs}
-              childLabel={activeProfile?.name || 'My kid'}
+              childLabel={activeProfile?.name || (profileKind === 'adult' ? 'User' : 'My kid')}
               usageLog={library.usageLog || []}
               onChangePrefs={patchPrefs}
               onExportBackup={exportBackup}

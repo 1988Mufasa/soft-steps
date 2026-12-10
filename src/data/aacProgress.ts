@@ -3,8 +3,15 @@
  * Tracks level, mastered words/phrases, sessions, and streaks.
  */
 
-import type { AgeBand } from './ageBands'
-import { normalizeAgeBand } from './ageBands'
+import type { AgeBand, AgeSetting } from './ageBands'
+import { isAdultAgeSetting, normalizeAgeSetting } from './ageBands'
+
+/** Progress “level” for child bands; adults keep a stable child-band placeholder. */
+function progressLevelFrom(age: AgeSetting | AgeBand | string | undefined | null): AgeBand {
+  const setting = normalizeAgeSetting(age)
+  if (isAdultAgeSetting(setting)) return '5-6'
+  return setting as AgeBand
+}
 
 export type AacMasteredWord = {
   id: string
@@ -46,10 +53,13 @@ export const MASTER_TAP_THRESHOLD = 5
 /** Phrase mastery after this many Speak presses that included the phrase. */
 export const MASTER_PHRASE_THRESHOLD = 3
 
-export function emptyAacProgress(profileId: string, level: AgeBand = '5-6'): AacProgressState {
+export function emptyAacProgress(
+  profileId: string,
+  level: AgeBand | AgeSetting = '5-6',
+): AacProgressState {
   return {
     profileId,
-    level: normalizeAgeBand(level),
+    level: progressLevelFrom(level),
     masteredWords: {},
     masteredPhrases: {},
     sessions: [],
@@ -97,7 +107,10 @@ function saveMap(map: Record<string, AacProgressState>) {
   }
 }
 
-export function loadAacProgress(profileId: string, level?: AgeBand): AacProgressState {
+export function loadAacProgress(
+  profileId: string,
+  level?: AgeBand | AgeSetting,
+): AacProgressState {
   const map = loadMap()
   const existing = map[profileId]
   if (!existing) return emptyAacProgress(profileId, level)
@@ -105,7 +118,7 @@ export function loadAacProgress(profileId: string, level?: AgeBand): AacProgress
     ...emptyAacProgress(profileId, level ?? existing.level),
     ...existing,
     profileId,
-    level: normalizeAgeBand(level ?? existing.level),
+    level: progressLevelFrom(level ?? existing.level),
     masteredWords: existing.masteredWords ?? {},
     masteredPhrases: existing.masteredPhrases ?? {},
     sessions: Array.isArray(existing.sessions) ? existing.sessions : [],
@@ -229,8 +242,11 @@ export function endAacSession(
   }
 }
 
-export function setAacProgressLevel(progress: AacProgressState, level: AgeBand): AacProgressState {
-  return { ...progress, level: normalizeAgeBand(level) }
+export function setAacProgressLevel(
+  progress: AacProgressState,
+  level: AgeBand | AgeSetting,
+): AacProgressState {
+  return { ...progress, level: progressLevelFrom(level) }
 }
 
 export function masteredWordList(progress: AacProgressState): AacMasteredWord[] {
