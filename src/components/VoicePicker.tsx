@@ -3,6 +3,7 @@ import { previewVoice } from '../audio/calmAudio'
 import {
   ensureVoicesLoaded,
   kidVoiceOsLimitNote,
+  type VoiceGenderHint,
   type VoiceOption,
   type VoiceStyle,
 } from '../audio/voices'
@@ -28,6 +29,7 @@ const STYLES: { id: VoiceStyle; label: string; blurb: string }[] = [
 
 export function VoicePicker({ voiceURI, voiceStyle, voiceRegion = 'auto', onChange }: Props) {
   const [voices, setVoices] = useState<VoiceOption[]>([])
+  const [genderFilter, setGenderFilter] = useState<VoiceGenderHint | 'any'>('any')
 
   useEffect(() => {
     let cancelled = false
@@ -40,23 +42,26 @@ export function VoicePicker({ voiceURI, voiceStyle, voiceRegion = 'auto', onChan
   }, [])
 
   const filtered = useMemo(() => {
-    if (voiceRegion === 'auto') return voices
+    let list = voices
     if (voiceRegion === 'es') {
-      return voices.filter((v) => v.region === 'ES' || v.lang.toLowerCase().startsWith('es'))
+      list = list.filter((v) => v.region === 'ES' || v.lang.toLowerCase().startsWith('es'))
+    } else if (voiceRegion === 'en-GB') {
+      list = list.filter((v) => v.region === 'GB' || v.lang.toLowerCase().includes('en-gb'))
+    } else if (voiceRegion === 'en-AU') {
+      list = list.filter((v) => v.region === 'AU' || v.lang.toLowerCase().includes('en-au'))
+    } else if (voiceRegion === 'en-US') {
+      list = list.filter(
+        (v) =>
+          v.region === 'US' ||
+          v.lang.toLowerCase().includes('en-us') ||
+          (v.lang.toLowerCase().startsWith('en') && v.region !== 'GB' && v.region !== 'AU'),
+      )
     }
-    if (voiceRegion === 'en-GB') {
-      return voices.filter((v) => v.region === 'GB' || v.lang.toLowerCase().includes('en-gb'))
+    if (genderFilter !== 'any') {
+      list = list.filter((v) => v.gender === genderFilter || v.gender === 'neutral')
     }
-    if (voiceRegion === 'en-AU') {
-      return voices.filter((v) => v.region === 'AU' || v.lang.toLowerCase().includes('en-au'))
-    }
-    return voices.filter(
-      (v) =>
-        v.region === 'US' ||
-        v.lang.toLowerCase().includes('en-us') ||
-        (v.lang.toLowerCase().startsWith('en') && v.region !== 'GB' && v.region !== 'AU'),
-    )
-  }, [voices, voiceRegion])
+    return list
+  }, [voices, voiceRegion, genderFilter])
 
   const kidFirst = [...filtered].sort(
     (a, b) => Number(b.kidLikely) - Number(a.kidLikely) || b.score - a.score,
@@ -69,8 +74,9 @@ export function VoicePicker({ voiceURI, voiceStyle, voiceRegion = 'auto', onChan
     <div className="voice-picker">
       <p>
         Soft Steps uses on-device Web Speech (iOS AVSpeech / Android TTS / Mac voices). It prefers
-        child or junior voices when the OS has them, then raises pitch for a warm kid-aged sound.
-        Regional and expressive picks only work if that pack is installed.
+        age-matched packs when installed (young / child / teen / adult bands on Talk), then
+        gender/region filters from the OS name list. Soft Steps cannot ship true aging voices —
+        record a family clip in Voice banking for a personal match.
       </p>
 
       <p className="field-label">Age / tone</p>
@@ -110,6 +116,33 @@ export function VoicePicker({ voiceURI, voiceStyle, voiceRegion = 'auto', onChan
         </p>
       ) : null}
 
+      <p className="field-label">Gender (best-effort from OS names)</p>
+      <div className="toggle-row wrap" role="radiogroup" aria-label="Voice gender filter">
+        {(
+          [
+            ['any', 'Any'],
+            ['feminine', 'Feminine'],
+            ['masculine', 'Masculine'],
+            ['neutral', 'Neutral / unknown'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={genderFilter === id}
+            className={`chip ${genderFilter === id ? 'is-active' : ''}`}
+            onClick={() => setGenderFilter(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="fine-print">
+        Filters are name heuristics only — many OS packs omit gender. Prefer Voice banking for a
+        true personal / family voice.
+      </p>
+
       <label className="voice-select-label" htmlFor="soft-steps-voice">
         Voice
       </label>
@@ -119,11 +152,12 @@ export function VoicePicker({ voiceURI, voiceStyle, voiceRegion = 'auto', onChan
         value={voiceURI}
         onChange={(e) => onChange({ voiceURI: e.target.value, voiceStyle, voiceRegion })}
       >
-        <option value="">Auto — kid/warm best on this device</option>
+        <option value="">Auto — age/warm best on this device</option>
         {shown.map((v) => (
           <option key={v.uri} value={v.uri}>
             {v.kidLikely ? '🧒 ' : v.quality === 'high' ? '★ ' : ''}
-            {v.name} ({v.lang})
+            {v.name} ({v.lang}
+            {v.gender !== 'neutral' ? ` · ${v.gender}` : ''})
           </option>
         ))}
       </select>

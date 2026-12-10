@@ -39,6 +39,7 @@ Kids always land on Talk. There is no hub that markets learning modules.
 
 - Landscape tablet-first, fixed 4×4 Fitzgerald grid — **fits the viewport with no page scroll** (tested 1024×768, 1366×1024, phone landscape). Keyboard / Mix surfaces are additive; symbol-grid modes keep the fixed core guarantee.
 - Dual-mode strip: Symbols · Keyboard · Mix switch under Speak/Clear (user-reachable, no caregiver gate). Offline predictive text + adult quick-phrase banks (medical / workplace / social / small talk). Per-button symbol on/off for literacy (grown-up session).
+- Progressive masking with **Grow** (child) and **Simplify** (fatigue / ALS / dementia) directions — motor-planning lock always on; slots never move. Voice banking requires explicit local consent; clips ride in encrypted backup. Access panel: switch scanning, high-contrast / large targets, honest head-tracking / eye-gaze limits (OS Switch Control / Switch Access only — no webcam tracker).
 - First viewport = one calm board: Speak | strip | Clear + **self-advocacy strip** + left nav (Back / Core Words / QuickFires / Topics) + core 4×4 + Regulate FAB (works while locked)
 - **Collapsed by default** (⋯ primary: Model / Partner / Snap & Add / Quick-Edit / Admin; More tools… for the rest)
 - Topics (AAC only): Phrases, First/Then, Body check, Feelings, Calm, Big grid, About me, Excuse me — **no Learn games folder**

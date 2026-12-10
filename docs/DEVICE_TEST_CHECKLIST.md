@@ -32,6 +32,18 @@ Use this on a physical **iPad / Android tablet** after a Cap sync + install (Tes
 
 ---
 
+## 0c. Masks, voices, access (8 min)
+
+1. Quick-Edit → **Simplify** presets (Essential needs / Fatigue) — confirm tiles hide in place; Grow presets restore more without reshuffling ids/rows/cols.
+2. Voice banking: consent required before Record; clip speaks on tap; delete works; backup/restore keeps clip (local only).
+3. Voice picker: region + gender filters list OS voices; empty region shows fallback note.
+4. Access: enable switch scanning on Symbols surface; confirm Space/Select activates highlight. Read head-tracking limits — no fake webcam tracker.
+5. High-contrast + larger targets from Access; system Large Text still applies if OS-enabled.
+
+**Pass if:** motor-planning lock blurb visible; no head-tracking calibration UI; scanning does not claim to cover the keyboard surface.
+
+---
+
 ## 1. Voice quality & TTS fallbacks (8 min)
 
 1. Tap **Speak** with an empty strip — no crash.
