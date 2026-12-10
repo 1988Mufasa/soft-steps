@@ -1,7 +1,10 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
+
+const isTest = process.env.VITEST === 'true'
 
 function securityHeaders(): Plugin {
   const apply = (_req: unknown, res: { setHeader: (k: string, v: string) => void }, next: () => void) => {
@@ -30,93 +33,101 @@ export default defineConfig({
   plugins: [
     react(),
     securityHeaders(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/*.png', 'icons/*.svg', 'vsd/*.svg'],
-      manifest: {
-        name: 'Soft Steps',
-        short_name: 'Soft Steps',
-        description:
-          'Autism AAC communication device for ages 3–12 — Talk board, Mulberry symbols, First–Then, and calm supports. 100% offline after install.',
-        theme_color: '#3661B0',
-        background_color: '#F5F6F8',
-        display: 'standalone',
-        display_override: ['standalone', 'fullscreen', 'minimal-ui'],
-        orientation: 'landscape',
-        start_url: '/',
-        scope: '/',
-        id: '/',
-        lang: 'en',
-        categories: ['education', 'kids', 'lifestyle'],
-        icons: [
-          {
-            src: '/icons/icon-192.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any',
-          },
-          {
-            src: '/icons/icon-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any',
-          },
-          {
-            src: '/icons/icon-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
-      },
-      workbox: {
-        // Precache app shell + fonts. Mulberry SVGs (~3.4k) are runtime-cached on use
-        // so the service worker install stays lean; Capacitor ships the full set offline.
-        globPatterns: ['**/*.{js,css,html,ico,png,woff2,woff,webmanifest}', 'symbols/*.{json,txt,csv}'],
-        globIgnores: ['**/symbols/mulberry/**'],
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
-        runtimeCaching: [
-          {
-            urlPattern: /\/symbols\/mulberry\/.*\.svg$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'mulberry-symbols',
-              // Core + fringe AAC symbols — keep a large offline set on tablet installs.
-              expiration: { maxEntries: 2000, maxAgeSeconds: 60 * 60 * 24 * 365 },
+    // Skip PWA plugin under Vitest — registration is covered by Playwright smoke.
+    ...(isTest
+      ? []
+      : [
+          VitePWA({
+            registerType: 'autoUpdate',
+            includeAssets: ['favicon.svg', 'icons/*.png', 'icons/*.svg', 'vsd/*.svg'],
+            manifest: {
+              name: 'Soft Steps',
+              short_name: 'Soft Steps',
+              description:
+                'Autism AAC communication device for ages 3–12 — Talk board, Mulberry symbols, First–Then, and calm supports. 100% offline after install.',
+              theme_color: '#3661B0',
+              background_color: '#F5F6F8',
+              display: 'standalone',
+              display_override: ['standalone', 'fullscreen', 'minimal-ui'],
+              orientation: 'landscape',
+              start_url: '/',
+              scope: '/',
+              id: '/',
+              lang: 'en',
+              categories: ['education', 'kids', 'lifestyle'],
+              icons: [
+                {
+                  src: '/icons/icon-192.png',
+                  sizes: '192x192',
+                  type: 'image/png',
+                  purpose: 'any',
+                },
+                {
+                  src: '/icons/icon-512.png',
+                  sizes: '512x512',
+                  type: 'image/png',
+                  purpose: 'any',
+                },
+                {
+                  src: '/icons/icon-512.png',
+                  sizes: '512x512',
+                  type: 'image/png',
+                  purpose: 'maskable',
+                },
+              ],
             },
-          },
-          {
-            urlPattern: /\/icons\/.*\.(?:png|svg)$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'app-icons',
-              expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            workbox: {
+              // Precache app shell + fonts. Mulberry SVGs (~3.4k) are runtime-cached on use
+              // so the service worker install stays lean; Capacitor ships the full set offline.
+              globPatterns: [
+                '**/*.{js,css,html,ico,png,woff2,woff,webmanifest}',
+                'symbols/*.{json,txt,csv}',
+              ],
+              globIgnores: ['**/symbols/mulberry/**'],
+              navigateFallback: '/index.html',
+              navigateFallbackDenylist: [/^\/api\//],
+              runtimeCaching: [
+                {
+                  urlPattern: /\/symbols\/mulberry\/.*\.svg$/i,
+                  handler: 'CacheFirst',
+                  options: {
+                    cacheName: 'mulberry-symbols',
+                    // Core + fringe AAC symbols — keep a large offline set on tablet installs.
+                    expiration: { maxEntries: 2000, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                  },
+                },
+                {
+                  urlPattern: /\/icons\/.*\.(?:png|svg)$/i,
+                  handler: 'CacheFirst',
+                  options: {
+                    cacheName: 'app-icons',
+                    expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                  },
+                },
+                {
+                  urlPattern: /\/vsd\/.*\.svg$/i,
+                  handler: 'CacheFirst',
+                  options: {
+                    cacheName: 'vsd-assets',
+                    expiration: { maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                  },
+                },
+                {
+                  urlPattern: ({ request }) => request.mode === 'navigate',
+                  handler: 'NetworkFirst',
+                  options: {
+                    cacheName: 'pages-cache',
+                    networkTimeoutSeconds: 3,
+                    expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 14 },
+                  },
+                },
+              ],
             },
-          },
-          {
-            urlPattern: /\/vsd\/.*\.svg$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'vsd-assets',
-              expiration: { maxEntries: 64, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            devOptions: {
+              enabled: false,
             },
-          },
-          {
-            urlPattern: ({ request }) => request.mode === 'navigate',
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'pages-cache',
-              networkTimeoutSeconds: 3,
-              expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 14 },
-            },
-          },
-        ],
-      },
-      devOptions: {
-        enabled: false,
-      },
-    }),
+          }),
+        ]),
   ],
   build: {
     rolldownOptions: {
@@ -139,5 +150,25 @@ export default defineConfig({
   preview: {
     host: '127.0.0.1',
     port: 4173,
+  },
+  test: {
+    environment: 'jsdom',
+    globals: false,
+    setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    css: false,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json-summary'],
+      include: [
+        'src/utils/backup.ts',
+        'src/utils/parentalGateChallenge.ts',
+        'src/data/aacPresets.ts',
+        'src/data/aacLevels.ts',
+        'src/data/aacMaskPresets.ts',
+        'src/App.tsx',
+        'src/components/ParentalGateModal.tsx',
+      ],
+    },
   },
 })

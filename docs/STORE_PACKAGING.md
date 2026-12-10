@@ -1,5 +1,7 @@
 # Soft Steps — store packaging (TestFlight / Play Internal)
 
+**Submission pack (icons, splash, screenshots, listing copy, privacy/COPPA answers, Daniel-only checklist):** see [`store/`](../store/README.md).
+
 ## App identity
 - **Name:** Soft Steps  
 - **Short:** Soft Steps  

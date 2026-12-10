@@ -1,0 +1,55 @@
+# Soft Steps — Privacy Policy
+
+**Last updated:** December 8, 2026 (America/Indianapolis)  
+**App:** Soft Steps (`com.softsteps.aac`)  
+**Audience:** Children ages ~3–13 and their caregivers / educators  
+**Product type:** Offline AAC communication device (not a learning-games hub)
+
+This policy is the store-facing HTML source. The same commitments appear in-app at `/privacy`.
+
+## Summary
+Soft Steps does **not** collect personal information from children for Soft Steps servers. After install, Soft Steps is designed to work **100% offline**. AAC boards, profiles, progress, photos, and voice clips stay in **local storage on the device** unless a grown-up exports a backup file themselves.
+
+- No child accounts  
+- No cloud sync operated by Soft Steps  
+- No ads  
+- No in-app purchases or payment collection  
+- No third-party analytics SDKs for behavioral tracking  
+
+## Who Soft Steps is for
+Soft Steps helps autistic and non-verbal children communicate with a fixed-position Talk board (Fitzgerald Key colors, Mulberry symbols, First–Then, feelings check-in, calm supports). Grown-ups configure the device behind a math gate / PIN.
+
+## What stays on the device
+Soft Steps may store locally (browser `localStorage` / app sandbox):
+
+- Parent PIN (salted hash only — never plain digits)  
+- Kid profiles, age level, favorites  
+- AAC phrases, custom photos, local mastery / streaks  
+- Optional check-in history and sensory / accessibility preferences  
+- Optional on-device voice-bank audio clips  
+
+Soft Steps does **not** create child accounts on Soft Steps servers and does **not** upload AAC taps or vocabulary use to Soft Steps.
+
+## Camera & microphone
+Camera is used only when a grown-up adds a photo (stories, AAC tiles, routines). Microphone is used for optional voice-bank clips and on-device speech features. Soft Steps does **not** upload photos or audio to Soft Steps servers. The OS prompts for permission when those features are used.
+
+## Network
+Soft Steps is offline-first after install. Soft Steps does not embed YouTube Kids or other external video hosts for core AAC use. Soft Steps does not sell personal data and does not show third-party ads.
+
+## Backups
+Grown-ups may export an encrypted backup (AES‑GCM, PIN-derived key) and choose where to keep that file (Files, iCloud Drive, Google Drive, USB, etc.). Soft Steps does not automatically sync backups to Soft Steps-operated cloud storage.
+
+## Grown-up unlock
+Parent settings require a PIN (salted PBKDF2). Unlock sessions expire. Soft Steps is not a medical device and does not diagnose or treat any condition.
+
+## Children’s privacy (COPPA)
+Soft Steps is directed in part to children under 13. Soft Steps is designed so that Soft Steps itself does **not** collect personal information from children online. Data remains on-device. Soft Steps does not condition use of AAC on providing personal information to Soft Steps. If a future feature ever required online collection, Soft Steps would obtain verifiable parental consent first and update this policy — that is not part of the current product.
+
+## Third-party symbols
+AAC Talk includes Mulberry Symbols (© Steve Lee), licensed under Creative Commons Attribution-ShareAlike 4.0 — see [mulberrysymbols.org](https://mulberrysymbols.org).
+
+## Contact
+Privacy questions: use the support email published with the App Store / Play listing (see `store/support/support-page.md`). Project feedback may also use the GitHub Issues link behind a grown-up check.
+
+## Changes
+Material changes will update this document’s “Last updated” date and the in-app Privacy page.
