@@ -5,7 +5,13 @@
  */
 
 import { applyMaskPreset, type AacMaskPresetId } from './aacMaskPresets'
-import type { AacBoardContextId, AacLibrary, AacPrefs, AacSensoryTheme } from './aacPresets'
+import type {
+  AacBoardContextId,
+  AacLibrary,
+  AacMoodBoardPrefsSnapshot,
+  AacPrefs,
+  AacSensoryTheme,
+} from './aacPresets'
 
 export const AAC_MOOD_BOARD_IDS = [
   'school-work',
@@ -101,11 +107,22 @@ export type MoodApplyResult = {
   library: AacLibrary
   /** Snapshot of prior masked flags so clearing a mood can restore. */
   maskSnapshot: Record<string, boolean>
+  /** Snapshot of prefs moods mutate so Everyday can restore theme/context. */
+  prefsSnapshot: AacMoodBoardPrefsSnapshot
+}
+
+export function captureMoodBoardPrefsSnapshot(prefs: AacPrefs): AacMoodBoardPrefsSnapshot {
+  return {
+    sensoryTheme: prefs.sensoryTheme,
+    highContrast: Boolean(prefs.highContrast),
+    activeBoardContext: prefs.activeBoardContext === 'school' ? 'school' : 'home',
+    showFolders: Boolean(prefs.showFolders),
+  }
 }
 
 /**
  * Apply a mood board: fringe context + mask preset (+ theme hints).
- * Never rewrites core row/col. Snapshot prior masks for restore.
+ * Never rewrites core row/col. Snapshot prior masks + mutable prefs for restore.
  */
 export function applyMoodBoardToLibrary(
   library: AacLibrary,
@@ -116,6 +133,7 @@ export function applyMoodBoardToLibrary(
   for (const b of library.buttons) {
     if (b.masked) maskSnapshot[b.id] = true
   }
+  const prefsSnapshot = captureMoodBoardPrefsSnapshot(library.prefs)
   const maskedButtons = applyMaskPreset(library, mood.maskPreset)
   const prefs: AacPrefs = {
     ...library.prefs,
@@ -132,25 +150,35 @@ export function applyMoodBoardToLibrary(
       prefs,
     },
     maskSnapshot,
+    prefsSnapshot,
   }
 }
 
-/** Restore masks from a snapshot and clear active mood. */
+/** Restore masks + mood-mutated prefs from snapshots and clear active mood. */
 export function clearMoodBoard(
   library: AacLibrary,
   maskSnapshot: Record<string, boolean> | null | undefined,
+  prefsSnapshot?: AacMoodBoardPrefsSnapshot | null,
 ): AacLibrary {
   const buttons = library.buttons.map((b) => ({
     ...b,
     masked: Boolean(maskSnapshot?.[b.id]),
   }))
+  const restoredPrefs: AacPrefs = {
+    ...library.prefs,
+    activeMoodBoardId: null,
+    moodMaskSnapshot: null,
+    moodBoardPrefsSnapshot: null,
+  }
+  if (prefsSnapshot) {
+    restoredPrefs.sensoryTheme = prefsSnapshot.sensoryTheme
+    restoredPrefs.highContrast = prefsSnapshot.highContrast
+    restoredPrefs.activeBoardContext = prefsSnapshot.activeBoardContext
+    restoredPrefs.showFolders = prefsSnapshot.showFolders
+  }
   return {
     ...library,
     buttons,
-    prefs: {
-      ...library.prefs,
-      activeMoodBoardId: null,
-      moodMaskSnapshot: null,
-    },
+    prefs: restoredPrefs,
   }
 }

@@ -9,7 +9,7 @@ Play Console → App content → Data safety. Soft Steps: **no data shared / no 
 | Does your app collect or share any of the required user data types? | **No** |
 | Is all of the user data collected by your app encrypted in transit? | N/A (no collection / no Soft Steps transit of AAC data) |
 | Do you provide a way for users to request that their data is deleted? | N/A for Soft Steps servers — users clear local app storage / uninstall; grown-ups can export then delete local data |
-| Is your app designed for children / COPPA? | Yes — ages ~3–12; offline; no accounts |
+| Is your app designed for children / COPPA? | Yes — ages ~3–13 (plus adult AAC profiles); offline; no accounts |
 
 ## Data types (mark “Not collected” / do not declare)
 

@@ -1,24 +1,33 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import {
+  createElement,
+  Fragment,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { readCiScreenshotTarget } from '../ciScreenshot'
 import {
   clearParentSession,
-  isParentSessionValid,
+  isFullParentSessionValid,
   openParentSession,
   parentSessionRemainingMs,
   touchParentSession,
 } from '../security/parentSession'
 import { useApp } from '../store/AppContext'
 
-/** Redirect to PIN gate if grown-up session missing/expired; keep idle clock fresh. */
+/** Redirect to PIN gate if grown-up PIN session missing/expired; keep idle clock fresh. */
 export function useParentSessionGuard() {
   const navigate = useNavigate()
   const { settings } = useApp()
   const [remainingMs, setRemainingMs] = useState(() => parentSessionRemainingMs())
+  const ciSettings = readCiScreenshotTarget() === 'settings'
+  const allowed =
+    ciSettings || (isFullParentSessionValid() && !settings.pinIsDefault)
 
   useEffect(() => {
     // Simulator CI screenshot of caregiver Settings — skip PIN / starter-PIN gates only.
-    if (readCiScreenshotTarget() === 'settings') {
+    if (ciSettings) {
       openParentSession()
       touchParentSession()
       setRemainingMs(parentSessionRemainingMs())
@@ -32,7 +41,8 @@ export function useParentSessionGuard() {
       return
     }
 
-    if (!isParentSessionValid()) {
+    // Math-only (talk) sessions must not unlock the dashboard / usage log.
+    if (!isFullParentSessionValid()) {
       clearParentSession()
       navigate('/parent', { replace: true })
       return
@@ -41,7 +51,7 @@ export function useParentSessionGuard() {
     setRemainingMs(parentSessionRemainingMs())
 
     const onActivity = () => {
-      if (!touchParentSession()) {
+      if (!touchParentSession() || !isFullParentSessionValid()) {
         navigate('/parent', { replace: true })
         return
       }
@@ -57,7 +67,7 @@ export function useParentSessionGuard() {
     for (const ev of events) window.addEventListener(ev, onActivity, { passive: true })
 
     const tick = window.setInterval(() => {
-      if (!isParentSessionValid()) {
+      if (!isFullParentSessionValid()) {
         clearParentSession()
         navigate('/parent', { replace: true })
         return
@@ -69,7 +79,19 @@ export function useParentSessionGuard() {
       for (const ev of events) window.removeEventListener(ev, onActivity)
       window.clearInterval(tick)
     }
-  }, [navigate, settings.pinIsDefault])
+  }, [navigate, settings.pinIsDefault, ciSettings])
 
-  return { remainingMs }
+  return { remainingMs, allowed }
+}
+
+/** Synchronous gate element — avoids flashing dashboard before useEffect redirect. */
+export function ParentSessionGate({ children }: { children: ReactNode }) {
+  const { settings } = useApp()
+  if (readCiScreenshotTarget() === 'settings') {
+    return createElement(Fragment, null, children)
+  }
+  if (settings.pinIsDefault || !isFullParentSessionValid()) {
+    return createElement(Navigate, { to: '/parent', replace: true })
+  }
+  return createElement(Fragment, null, children)
 }

@@ -46,7 +46,13 @@ export function AacEditModeDrawer({
   onToggleMaskMode,
 }: Props) {
   return (
-    <div className="aac-edit-drawer" role="dialog" aria-label="Edit mode" data-testid="aac-edit-mode">
+    <div
+      className="aac-edit-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Edit mode"
+      data-testid="aac-edit-mode"
+    >
       <header className="aac-speech-map-head">
         <h2>Edit Mode</h2>
         <button type="button" className="btn btn-ghost" onClick={onClose}>

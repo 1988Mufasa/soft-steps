@@ -178,6 +178,10 @@ test.describe('Soft Steps smoke', () => {
   test('mood switch opens medical card and restores everyday core slots', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByTestId('aac-mood-switch')).toBeVisible()
+    const talk = page.locator('.aac-comm.aac-main').first()
+    await expect(talk).toBeVisible()
+    // Default theme class before Medical (high-contrast).
+    const beforeTheme = await talk.getAttribute('class')
     await page.getByTestId('aac-mood-medical-emergency').click()
     await expect(page.getByTestId('aac-emergency-card')).toBeVisible()
     await page.getByTestId('aac-mood-everyday').click()
@@ -188,5 +192,11 @@ test.describe('Soft Steps smoke', () => {
       await expect(cell).toHaveAttribute('data-aac-row', String(row))
       await expect(cell).toHaveAttribute('data-aac-col', String(col))
     }
+    const after = page.locator('.aac-comm.aac-main').first()
+    await expect(after).toBeVisible()
+    const afterTheme = await after.getAttribute('class')
+    // Everyday must restore the pre-mood theme (not leave high-contrast stuck on).
+    expect(afterTheme).toBe(beforeTheme)
+    expect(afterTheme || '').not.toMatch(/theme-high-contrast/)
   })
 })

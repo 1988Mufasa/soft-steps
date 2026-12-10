@@ -45,6 +45,14 @@ export type AacTouchTrigger = 'press' | 'release'
  */
 export type AacBoardContextId = 'home' | 'school'
 
+/** Prefs a mood board may change — restored when returning to Everyday. */
+export type AacMoodBoardPrefsSnapshot = {
+  sensoryTheme: AacSensoryTheme
+  highContrast: boolean
+  activeBoardContext: AacBoardContextId
+  showFolders: boolean
+}
+
 /** Growth stages — unlock more cells without moving existing words */
 export type AacStage = 'starter' | 'developing' | 'expanded'
 
@@ -379,6 +387,11 @@ export type AacPrefs = {
    * Keys are button ids; true = was masked.
    */
   moodMaskSnapshot: Record<string, boolean> | null
+  /**
+   * Prefs moods mutate (theme / contrast / context / folders) — restore on Everyday.
+   * Null for legacy saves that only stored mask flags.
+   */
+  moodBoardPrefsSnapshot: AacMoodBoardPrefsSnapshot | null
   /**
    * Lifetime Speak presses with content on this library (local only).
    * Gates contextual prompts after the first few sentences.
@@ -835,6 +848,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   activeQuickPhraseBankId: 'social',
   activeMoodBoardId: null,
   moodMaskSnapshot: null,
+  moodBoardPrefsSnapshot: null,
   spokenSentenceCount: 0,
   contextualPrompts: {
     guidedAccessDismissed: false,
@@ -1197,8 +1211,9 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
     const fromStage = AAC_STAGES.find((s) => s.id === merged.stage)
     merged.ageRange = fromStage?.ageRange ?? '5-6'
   }
+  // Age band is source of truth — never keep adult chrome on a child ageRange.
   if (merged.ageRange === 'adult') merged.userProfile = 'adult'
-  else if (merged.userProfile !== 'adult') merged.userProfile = 'child'
+  else merged.userProfile = 'child'
   merged.speechPitch = clamp(merged.speechPitch, 0.7, 1.6)
   merged.speechRate = clamp(merged.speechRate, 0.6, 1.2)
   merged.speechVolume = clamp(
@@ -1347,6 +1362,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   ) {
     merged.moodMaskSnapshot = null
   }
+  merged.moodBoardPrefsSnapshot = normalizeMoodBoardPrefsSnapshot(merged.moodBoardPrefsSnapshot)
   if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
     // One-time migrations — never rearrange core motor-planning slots.
     const neverConfigured = !saved?.setupComplete
@@ -1396,6 +1412,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
     if (from < 6) {
       if (merged.activeMoodBoardId === undefined) merged.activeMoodBoardId = null
       if (merged.moodMaskSnapshot === undefined) merged.moodMaskSnapshot = null
+      if (merged.moodBoardPrefsSnapshot === undefined) merged.moodBoardPrefsSnapshot = null
     }
     // v7: playful/minimalist themes + symbol display + contextual prompts.
     if (from < 7) {
@@ -1404,6 +1421,8 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
       if (!saved?.contextualPrompts) {
         merged.contextualPrompts = { ...DEFAULT_AAC_PREFS.contextualPrompts }
       }
+      // Legacy mood saves only stored mask flags — Everyday still restores masks.
+      if (merged.moodBoardPrefsSnapshot === undefined) merged.moodBoardPrefsSnapshot = null
     }
     merged.layoutVersion = DEFAULT_AAC_PREFS.layoutVersion
   }
@@ -1425,6 +1444,31 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
 function clamp(n: number, min: number, max: number) {
   if (typeof n !== 'number' || Number.isNaN(n)) return min
   return Math.min(max, Math.max(min, n))
+}
+
+function normalizeMoodBoardPrefsSnapshot(
+  raw: unknown,
+): AacMoodBoardPrefsSnapshot | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const s = raw as Partial<AacMoodBoardPrefsSnapshot>
+  const themes = [
+    'calm-light',
+    'sensory-dark',
+    'high-contrast',
+    'soft-palette',
+    'playful-bright',
+    'minimalist-dark',
+  ]
+  if (!themes.includes(s.sensoryTheme as string)) return null
+  if (typeof s.highContrast !== 'boolean') return null
+  if (s.activeBoardContext !== 'home' && s.activeBoardContext !== 'school') return null
+  if (typeof s.showFolders !== 'boolean') return null
+  return {
+    sensoryTheme: s.sensoryTheme as AacSensoryTheme,
+    highContrast: s.highContrast,
+    activeBoardContext: s.activeBoardContext,
+    showFolders: s.showFolders,
+  }
 }
 
 function inferPartOfSpeech(btn: Partial<AacButton>): AacPartOfSpeech {

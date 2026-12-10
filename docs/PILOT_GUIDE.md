@@ -28,8 +28,8 @@ Starter PIN is only for first unlock. Do not leave `1234` in place.
 |----:|-----|------------|
 | 0–2 | Adult | Open Talk. Confirm landscape, sound on, quiet room. Note: core grid should look familiar and stable. Try **Everyday / School / Tired / Medical** mood chips (no math gate) — slots stay put. |
 | 2–4 | Adult + child | Model 2–3 core words the child already knows (**Want**, **More**, **Help**, **Stop**). Pause; wait for any tap or gaze. |
-| 4–7 | Adult | Open **⋯ → Partner Mode…**, pick **Dinner** or **Playtime**. Follow the on-screen “tap next” prompt. Exit Partner Mode when done. |
-| 7–10 | Adult | **⋯ → Snap & Add word…** (grown-up check). Add one personal word with photo or type + **Save now**. Confirm the green/toast “Added …” line, then **Find** that word. |
+| 4–7 | Adult | Open **⋯ → Edit Mode…** (grown-up check) → **Partner Mode**, pick **Dinner** or **Playtime**. Follow the on-screen “tap next” prompt. Exit Partner Mode when done. |
+| 7–10 | Adult | **⋯ → Edit Mode…** → **Snap & Add** (grown-up check). Add one personal word with photo or type + **Save now**. Confirm the green/toast “Added …” line, then **Find** that word. |
 | 10–13 | Child | Free explore on Talk. Adult only models; no quizzes. If tiles look “missing,” they are likely age-masked — do not rearrange. |
 | 13–16 | Adult | **Topics → First / Then** (or First–Then bar). Set one FIRST / THEN pair the child cares about. |
 | 16–18 | Adult | **⋯ → Grown-ups** → glance **Backup & restore** / handoff copy. Optional: download board + progress once. |

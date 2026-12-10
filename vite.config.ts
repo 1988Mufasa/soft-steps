@@ -44,7 +44,7 @@ export default defineConfig({
               name: 'Soft Steps',
               short_name: 'Soft Steps',
               description:
-                'Autism AAC communication device for ages 3–12 — Talk board, Mulberry symbols, First–Then, and calm supports. 100% offline after install.',
+                'Autism AAC communication device for ages 3–13 and adults — Talk board, Mulberry symbols, First–Then, and calm supports. 100% offline after install.',
               theme_color: '#3661B0',
               background_color: '#F5F6F8',
               display: 'standalone',

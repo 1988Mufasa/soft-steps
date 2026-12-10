@@ -23,7 +23,13 @@ export function AacTuningAccessDrawer({
   onDismissPrompt,
 }: Props) {
   return (
-    <div className="aac-edit-drawer" role="dialog" aria-label="Tuning and access" data-testid="aac-tuning-drawer">
+    <div
+      className="aac-edit-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tuning and access"
+      data-testid="aac-tuning-drawer"
+    >
       <header className="aac-speech-map-head">
         <h2>{asPrompt ? 'Tune touch & access?' : 'Tuning & Access'}</h2>
         <button type="button" className="btn btn-ghost" onClick={onClose}>

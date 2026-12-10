@@ -18,6 +18,7 @@ import type {
 import { DEFAULT_PROFILE_ID } from '../types'
 import { setAudioSensory } from '../audio/sensoryAudio'
 import { setSpeechPrefs } from '../audio/voices'
+import { syncSharedLibraryToProfile } from '../data/aacProfileLibrarySync'
 import { hashPin, verifyPin } from '../security/pinCrypto'
 import { pickRoutineForHour } from '../utils/routines'
 import {
@@ -320,7 +321,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const switchProfile = useCallback((profileId: string) => {
     setSettings((prev) => {
       saveProgress(progress, prev.activeProfileId)
-      const next = withActiveProfileSynced({ ...prev, activeProfileId: profileId })
+      let next = withActiveProfileSynced({ ...prev, activeProfileId: profileId })
+      const active =
+        next.profiles.find((p) => p.id === next.activeProfileId) ?? next.profiles[0]
+      if (active) {
+        const synced = syncSharedLibraryToProfile(
+          next.aacLibrary,
+          active.ageBand,
+          active.communicationLevel,
+        )
+        next = {
+          ...next,
+          aacLibrary: synced.library,
+          sensory: {
+            ...next.sensory,
+            ...synced.sensoryPatch,
+          },
+        }
+      }
       saveSettings(next)
       setProgress(loadProgress(profileId))
       return next

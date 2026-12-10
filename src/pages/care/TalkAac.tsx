@@ -104,6 +104,7 @@ import {
   fringeCategories,
   gridColumns,
   gridRows,
+  mergeAacLibrary,
   resolveAacVisual,
   type AacBoardContextId,
   type AacBoardTarget,
@@ -188,7 +189,10 @@ import {
 import type { MulberrySymbolMeta } from '../../data/mulberrySymbols'
 import { useAacTouch } from '../../hooks/useAacTouch'
 import { useApp } from '../../store/AppContext'
-import { isParentSessionValid, openParentSession } from '../../security/parentSession'
+import {
+  isParentSessionValid,
+  openTalkCaregiverSession,
+} from '../../security/parentSession'
 import {
   ackStorageWarn,
   clearBoardDraft,
@@ -245,9 +249,9 @@ export function TalkAac() {
   const [tuningAsPrompt, setTuningAsPrompt] = useState(false)
   const [guidedAccessOpen, setGuidedAccessOpen] = useState(false)
   const [quickEditGate, setQuickEditGate] = useState(false)
-  const [gateTarget, setGateTarget] = useState<'quick' | 'admin' | 'snap' | 'edit' | 'tuning'>(
-    'quick',
-  )
+  const [gateTarget, setGateTarget] = useState<
+    'quick' | 'admin' | 'snap' | 'edit' | 'tuning' | 'context' | 'voice' | 'draft'
+  >('quick')
   const [vsdOpen, setVsdOpen] = useState(false)
   const [fatigueActive, setFatigueActive] = useState(false)
   const [phonicsHl, setPhonicsHl] = useState<PhonicsProgress | null>(null)
@@ -855,22 +859,31 @@ export function TalkAac() {
 
   const setMoodBoard = (next: AacMoodBoardId | null) => {
     if (next == null) {
-      const restored = clearMoodBoard(library, prefs.moodMaskSnapshot)
+      const restored = clearMoodBoard(
+        library,
+        prefs.moodMaskSnapshot,
+        prefs.moodBoardPrefsSnapshot,
+      )
       updateSettings({ aacLibrary: restored })
       return
     }
-    // Snapshot current masks only when leaving everyday (no prior mood snapshot).
-    const base =
-      prefs.activeMoodBoardId && prefs.moodMaskSnapshot
-        ? clearMoodBoard(library, prefs.moodMaskSnapshot)
-        : library
-    const { library: applied, maskSnapshot } = applyMoodBoardToLibrary(base, next)
+    // Leave any active mood first so a new mood does not stack masks.
+    // Missing snapshot (corrupt/legacy) → clearMoodBoard unmasks; better than stacking.
+    const base = prefs.activeMoodBoardId
+      ? clearMoodBoard(library, prefs.moodMaskSnapshot, prefs.moodBoardPrefsSnapshot)
+      : library
+    const { library: applied, maskSnapshot, prefsSnapshot } = applyMoodBoardToLibrary(
+      base,
+      next,
+    )
     updateSettings({
       aacLibrary: {
         ...applied,
         prefs: {
           ...applied.prefs,
+          // Keep the original Everyday snapshot across mood→mood switches.
           moodMaskSnapshot: prefs.moodMaskSnapshot ?? maskSnapshot,
+          moodBoardPrefsSnapshot: prefs.moodBoardPrefsSnapshot ?? prefsSnapshot,
         },
       },
     })
@@ -1297,8 +1310,30 @@ export function TalkAac() {
       setContextGate((v) => !v)
       return
     }
-    setGateTarget('quick')
+    setGateTarget('context')
     setQuickEditGate(true)
+  }
+
+  const requestVoiceBank = () => {
+    if (isParentSessionValid()) setVoiceBankOpen(true)
+    else {
+      setGateTarget('voice')
+      setQuickEditGate(true)
+    }
+  }
+
+  const requestDraftRestore = () => {
+    if (!draftOffer) return
+    const restore = () => {
+      updateSettings({ aacLibrary: mergeAacLibrary(draftOffer.library) })
+      clearBoardDraft()
+      setDraftOffer(null)
+    }
+    if (isParentSessionValid()) restore()
+    else {
+      setGateTarget('draft')
+      setQuickEditGate(true)
+    }
   }
 
   if (needsSetup && isParentSessionValid() && !locked) {
@@ -1619,13 +1654,13 @@ export function TalkAac() {
         ) : null}
       </div>
 
-      {prefs.scanningEnabled ? (
+      {prefs.scanningEnabled && showSymbolGrid ? (
         <AacScanController
           buttons={scanButtons}
           columns={cols}
           speedMs={prefs.scanningSpeedMs}
           mode={prefs.scanningMode}
-          enabled={prefs.scanningEnabled}
+          enabled={prefs.scanningEnabled && showSymbolGrid}
           onSelect={(btn) => activateTile(btn, Boolean(folderId))}
           highlightId={scanHighlightId}
           setHighlightId={setScanHighlightId}
@@ -2740,22 +2775,35 @@ export function TalkAac() {
                   ? 'Edit Mode'
                   : gateTarget === 'tuning'
                     ? 'Tuning & Access'
-                    : 'Grown-up Quick-Edit'
+                    : gateTarget === 'context'
+                      ? 'Board context'
+                      : gateTarget === 'voice'
+                        ? 'Voice banking'
+                        : gateTarget === 'draft'
+                          ? 'Restore board draft'
+                          : 'Grown-up Quick-Edit'
           }
           blurb={
             gateTarget === 'admin'
-              ? 'Unlock Full Admin for this session. The AAC editor still needs the parent PIN.'
+              ? 'Unlock Full Admin for this session. The AAC editor and Grown-ups settings still need the parent PIN.'
               : gateTarget === 'snap'
                 ? 'Unlock Snap & Add for this session so you can save a personal photo word.'
                 : gateTarget === 'edit'
                   ? 'Unlock Edit Mode for themes, photos, masks, and advanced tools. Talk stays clean.'
                   : gateTarget === 'tuning'
                     ? 'Unlock Tuning & Access for scanning, dwell, volume, and anti-spam cooldowns.'
-                    : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
+                    : gateTarget === 'context'
+                      ? 'Confirm to switch Home / School board context. Core slots stay fixed.'
+                      : gateTarget === 'voice'
+                        ? 'Unlock voice banking so you can record or clear on-device clips.'
+                        : gateTarget === 'draft'
+                          ? 'Confirm before restoring the autosaved board draft.'
+                          : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
           }
           onCancel={() => setQuickEditGate(false)}
           onVerified={() => {
-            openParentSession()
+            // Math unlocks Talk caregiver tools only — not /parent/dashboard.
+            openTalkCaregiverSession()
             setQuickEditGate(false)
             if (gateTarget === 'admin') setAdminOpen(true)
             else if (gateTarget === 'snap') {
@@ -2763,7 +2811,13 @@ export function TalkAac() {
               setSnapAddOpen(true)
             } else if (gateTarget === 'edit') setEditModeOpen(true)
             else if (gateTarget === 'tuning') setTuningOpen(true)
-            else setQuickEditOpen(true)
+            else if (gateTarget === 'context') setContextGate(true)
+            else if (gateTarget === 'voice') setVoiceBankOpen(true)
+            else if (gateTarget === 'draft' && draftOffer) {
+              updateSettings({ aacLibrary: mergeAacLibrary(draftOffer.library) })
+              clearBoardDraft()
+              setDraftOffer(null)
+            } else setQuickEditOpen(true)
           }}
         />
       ) : null}
@@ -3155,11 +3209,7 @@ export function TalkAac() {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => {
-                  updateSettings({ aacLibrary: draftOffer.library })
-                  clearBoardDraft()
-                  setDraftOffer(null)
-                }}
+                onClick={() => requestDraftRestore()}
               >
                 Restore draft
               </button>
@@ -3196,7 +3246,7 @@ export function TalkAac() {
                 className="btn btn-primary"
                 onClick={() => {
                   setShowStorageWarn(false)
-                  setVoiceBankOpen(true)
+                  requestVoiceBank()
                 }}
               >
                 Open Voice banking

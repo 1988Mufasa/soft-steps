@@ -19,6 +19,7 @@ import {
 } from '../data/aacDailyUse'
 import { copyForProfile, profileKindFromAge } from '../data/aacProfileChrome'
 import { ageSettingLabel, type AgeSetting } from '../data/ageBands'
+import { isFullParentSessionValid } from '../security/parentSession'
 import { useApp } from '../store/AppContext'
 
 type Props = {
@@ -81,6 +82,7 @@ export function AacUsageLogPanel({ gated }: Props) {
   const ageSetting = settings.ageBand as AgeSetting
   const kind = profileKindFromAge(ageSetting)
   const copy = copyForProfile(kind)
+  const pinSessionOk = isFullParentSessionValid()
 
   const profile = useMemo(() => {
     void tick
@@ -94,6 +96,11 @@ export function AacUsageLogPanel({ gated }: Props) {
   const maxActive = Math.max(1, ...days.map((d) => d.activeMs))
 
   const idleMinutes = Math.round(SESSION_IDLE_MS / 60_000)
+
+  // Runtime guard — type-level `gated: true` is not enough if mounted wrongly.
+  if (!pinSessionOk) {
+    return null
+  }
 
   const refresh = () => setTick((n) => n + 1)
 
