@@ -27,6 +27,7 @@ android/build
 android/local.properties
 ios/App/Pods
 ios/DerivedData
+artifacts/
 
 # Editor directories and files
 .vscode/*

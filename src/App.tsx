@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { A11yShell } from './components/A11yShell'
+import { CiScreenshotBootstrap } from './components/CiScreenshotBootstrap'
 import { TalkAac } from './pages/care/TalkAac'
 import { AacEditor } from './pages/care/AacEditor'
 import { ParentGate } from './pages/ParentGate'
@@ -14,6 +15,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <A11yShell>
+        <CiScreenshotBootstrap />
         <Routes>
           <Route path="/" element={<TalkAac />} />
           <Route path="/talk" element={<Navigate to="/" replace />} />
