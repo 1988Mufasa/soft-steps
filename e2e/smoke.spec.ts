@@ -174,4 +174,19 @@ test.describe('Soft Steps smoke', () => {
       await expect(cell).toHaveAttribute('data-aac-col', String(col))
     }
   })
+
+  test('mood switch opens medical card and restores everyday core slots', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('aac-mood-switch')).toBeVisible()
+    await page.getByTestId('aac-mood-medical-emergency').click()
+    await expect(page.getByTestId('aac-emergency-card')).toBeVisible()
+    await page.getByTestId('aac-mood-everyday').click()
+    const grid = page.getByTestId('aac-core-grid')
+    await expect(grid).toBeVisible()
+    for (const [id, row, col] of EXPECTED_CORE) {
+      const cell = grid.locator(`[data-aac-id="${id}"]`)
+      await expect(cell).toHaveAttribute('data-aac-row', String(row))
+      await expect(cell).toHaveAttribute('data-aac-col', String(col))
+    }
+  })
 })
