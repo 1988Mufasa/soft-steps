@@ -1,34 +1,35 @@
 # Soft Steps — Privacy Policy
 
-**Last updated:** December 8, 2026 (America/Indianapolis)  
+**Last updated:** December 10, 2026 (America/Indianapolis)  
 **App:** Soft Steps (`com.softsteps.aac`)  
-**Audience:** Children ages ~3–13 and their caregivers / educators  
+**Audience:** Children ages ~3–13, adults who use AAC, and their caregivers / educators  
 **Product type:** Offline AAC communication device (not a learning-games hub)
 
 This policy is the store-facing HTML source. The same commitments appear in-app at `/privacy`.
 
 ## Summary
-Soft Steps does **not** collect personal information from children for Soft Steps servers. After install, Soft Steps is designed to work **100% offline**. AAC boards, profiles, progress, photos, and voice clips stay in **local storage on the device** unless a grown-up exports a backup file themselves.
+Soft Steps does **not** collect personal information for Soft Steps servers. After install, Soft Steps is designed to work **100% offline**. AAC boards, profiles, progress, photos, voice clips, and caregiver usage totals stay in **local storage on the device** unless a grown-up exports a backup file themselves.
 
-- No child accounts  
+- No accounts  
 - No cloud sync operated by Soft Steps  
 - No ads  
 - No in-app purchases or payment collection  
 - No third-party analytics SDKs for behavioral tracking  
 
 ## Who Soft Steps is for
-Soft Steps helps autistic and non-verbal children communicate with a fixed-position Talk board (Fitzgerald Key colors, Mulberry symbols, First–Then, feelings check-in, calm supports). Grown-ups configure the device behind a math gate / PIN.
+Soft Steps helps autistic and non-verbal people communicate with a fixed-position Talk board (Fitzgerald Key colors, Mulberry symbols, First–Then, feelings check-in, calm supports). Grown-ups configure the device behind a math gate / PIN, including child age bands or an adult profile with a starting communication level.
 
 ## What stays on the device
 Soft Steps may store locally (browser `localStorage` / app sandbox):
 
 - Parent PIN (salted hash only — never plain digits)  
-- Kid profiles, age level, favorites  
+- Profiles, age setting (child 3–13 or adult) / adult starting level, favorites  
 - AAC phrases, custom photos, local mastery / streaks  
+- Grown-up-only usage log: per-day session counts, messages-spoken counts, and active foreground time (no utterance text). Viewable only in Grown-ups settings after the math/PIN gate so parents and therapists can confirm the tablet is actually being used (for example at school). Soft Steps does not show these totals on Talk.  
 - Optional check-in history and sensory / accessibility preferences  
 - Optional on-device voice-bank audio clips  
 
-Soft Steps does **not** create child accounts on Soft Steps servers and does **not** upload AAC taps or vocabulary use to Soft Steps.
+Soft Steps does **not** create accounts on Soft Steps servers and does **not** upload AAC taps, usage totals, or vocabulary content to Soft Steps.
 
 ## Camera & microphone
 Camera is used only when a grown-up adds a photo (stories, AAC tiles, routines). Microphone is used for optional voice-bank clips and on-device speech features. Soft Steps does **not** upload photos or audio to Soft Steps servers. The OS prompts for permission when those features are used.

@@ -125,7 +125,7 @@ export function ensureVoicesLoaded(): Promise<VoiceOption[]> {
   })
 }
 
-export type VoiceAgeBand = 'young' | 'child' | 'teen'
+export type VoiceAgeBand = 'young' | 'child' | 'teen' | 'adult'
 
 /**
  * Best-effort age-band pick.
@@ -154,6 +154,13 @@ export function pickVoiceForBand(
         if (kid) score += 70
         if (WARM_FEMALE_RE.test(name)) score += 45
         if (/samantha|karen|zoe|ava|kathy/.test(name)) score += 20
+      } else if (band === 'adult') {
+        // Prefer natural adult packs; avoid child/junior voices
+        if (kid) score -= 60
+        if (/neural|natural|premium|enhanced|aria|jenny|emma|daniel|george|thomas/.test(name))
+          score += 55
+        if (WARM_FEMALE_RE.test(name)) score += 20
+        if (/male|david|mark|james|matthew/.test(name)) score += 15
       } else {
         // teen — natural / neural, slightly less “cartoon kid”
         if (/teen|young|neural|natural|premium|aria|jenny|emma/.test(name)) score += 50
@@ -168,13 +175,15 @@ export function pickVoiceForBand(
   return scored[0]?.v ?? voices[0]
 }
 
-/** Slightly raised pitch + moderate rate for warm kid-friendly TTS (ages 3–13). */
+/** Prosody defaults — warm for kids; neutral for adults. */
 export function prosodyForVoiceBand(band: VoiceAgeBand): { pitch: number; rate: number } {
   switch (band) {
     case 'young':
       return { pitch: 1.34, rate: 0.9 }
     case 'teen':
       return { pitch: 1.08, rate: 0.98 }
+    case 'adult':
+      return { pitch: 1.0, rate: 1.0 }
     case 'child':
     default:
       return { pitch: 1.26, rate: 0.94 }

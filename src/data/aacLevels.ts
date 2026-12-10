@@ -1,13 +1,38 @@
 /**
- * Age-band levels for Soft Steps AAC.
+ * Age-band levels for Soft Steps AAC (children 3–13).
+ * Adults use communication levels in aacCommunicationLevels.ts — not age progression.
  * Never rearrange core motor-planning slots — only mask, symbol size, folders, voice, peer packs.
  */
 
 import { applyMaskPreset, type AacMaskPresetId } from './aacMaskPresets'
+import {
+  applyAdultVocabulary,
+  stripAdultVocabulary,
+} from './aacAdultContent'
+import {
+  applyCommLevelToLibrary,
+  DEFAULT_AAC_COMM_LEVEL,
+  normalizeCommLevel,
+  type AacCommLevel,
+} from './aacCommunicationLevels'
+import {
+  interactionDefaultsForProfile,
+  profileKindFromAge,
+} from './aacProfileChrome'
 import type { AacAgeRange, AacLibrary, AacPrefs, AacStage } from './aacPresets'
-import { applyStageToLibrary } from './aacPresets'
-import type { AgeBand } from './ageBands'
-import { AGE_BAND_META, normalizeAgeBand } from './ageBands'
+import {
+  applyStageToLibrary,
+  PRESET_BUTTONS,
+  PRESET_CATEGORIES,
+} from './aacPresets'
+import type { AgeBand, AgeSetting } from './ageBands'
+import {
+  AGE_BAND_META,
+  ageSettingLabel,
+  isAdultAgeSetting,
+  normalizeAgeBand,
+  normalizeAgeSetting,
+} from './ageBands'
 
 export type AacLevelId = AgeBand
 
@@ -121,7 +146,7 @@ export const AAC_LEVELS: AacLevelConfig[] = [
 ]
 
 export function getAacLevel(id: string | undefined | null): AacLevelConfig {
-  const band = normalizeAgeBand(id)
+  const band = normalizeAgeBand(id === 'adult' ? '5-6' : id)
   return AAC_LEVELS.find((l) => l.id === band) ?? AAC_LEVELS[1]
 }
 
@@ -130,6 +155,8 @@ export function prefsForAgeLevel(levelId: AgeBand): Partial<AacPrefs> {
   return {
     stage: level.stage,
     ageRange: level.ageRange,
+    userProfile: 'child',
+    communicationLevel: null,
     symbolTextBalance: level.symbolTextBalance,
     largeButtons: level.largeButtons,
     highContrast: level.highContrast,
@@ -144,6 +171,7 @@ export function prefsForAgeLevel(levelId: AgeBand): Partial<AacPrefs> {
     colorCoding: true,
     corePinned: true,
     setupComplete: true,
+    ...interactionDefaultsForProfile('child'),
   }
 }
 
@@ -153,7 +181,8 @@ export function prefsForAgeLevel(levelId: AgeBand): Partial<AacPrefs> {
  */
 export function applyAgeLevelToLibrary(library: AacLibrary, levelId: AgeBand): AacLibrary {
   const level = getAacLevel(levelId)
-  const staged = applyStageToLibrary(library, level.stage, '4x4')
+  const stripped = stripAdultVocabulary(library, PRESET_BUTTONS, PRESET_CATEGORIES)
+  const staged = applyStageToLibrary(stripped, level.stage, '4x4')
   const withPrefs: AacLibrary = {
     ...staged,
     prefs: {
@@ -167,6 +196,49 @@ export function applyAgeLevelToLibrary(library: AacLibrary, levelId: AgeBand): A
   }
 }
 
-export function ageBandLabel(id: AgeBand): string {
-  return AGE_BAND_META.find((b) => b.id === id)?.label ?? id
+/**
+ * Apply caregiver age setting: child bands keep exact age progression;
+ * adults use communication starting level + adult vocabulary/chrome.
+ */
+export function applyUserAgeSettingToLibrary(
+  library: AacLibrary,
+  ageSetting: AgeSetting,
+  commLevel: AacCommLevel = DEFAULT_AAC_COMM_LEVEL,
+): AacLibrary {
+  const setting = normalizeAgeSetting(ageSetting)
+  if (isAdultAgeSetting(setting)) {
+    const level = normalizeCommLevel(commLevel)
+    let next = applyAdultVocabulary(library)
+    next = applyCommLevelToLibrary(next, level)
+    next = {
+      ...next,
+      prefs: {
+        ...next.prefs,
+        ...interactionDefaultsForProfile('adult'),
+        ageRange: 'adult',
+        userProfile: 'adult',
+        communicationLevel: level,
+        setupComplete: true,
+      },
+    }
+    return next
+  }
+  return applyAgeLevelToLibrary(library, setting as AgeBand)
 }
+
+export function ageBandLabel(id: AgeBand | AgeSetting): string {
+  return ageSettingLabel(normalizeAgeSetting(id))
+}
+
+export function describeActiveLevel(
+  ageSetting: AgeSetting,
+  commLevel?: AacCommLevel | null,
+): string {
+  if (isAdultAgeSetting(ageSetting)) {
+    const level = normalizeCommLevel(commLevel)
+    return `Adult · ${level}`
+  }
+  return getAacLevel(ageSetting).label
+}
+
+export { profileKindFromAge, AGE_BAND_META }

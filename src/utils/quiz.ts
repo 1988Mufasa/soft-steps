@@ -12,10 +12,10 @@ export function pickChoices<T>(pool: T[], correct: T, count: number, keyFn: (ite
   return shuffle([correct, ...others.slice(0, Math.max(0, count - 1))])
 }
 
-import type { AgeBand } from '../types'
+import type { AgeBand, AgeSetting } from '../types'
 import { isYoungerAgeBand } from '../data/ageBands'
 
-export function choiceCount(ageBand: AgeBand | '3-6' | '7-12') {
+export function choiceCount(ageBand: AgeBand | AgeSetting | '3-6' | '7-12') {
   if (ageBand === '3-6') return 2
   if (ageBand === '7-12') return 4
   return isYoungerAgeBand(ageBand) ? 2 : 4

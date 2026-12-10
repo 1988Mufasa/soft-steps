@@ -1,6 +1,6 @@
 # Soft Steps
 
-**Autism AAC communication device** for non-verbal kids ages 3–12 (Capacitor iOS/Android + Home Screen install). Offline after install. Browser preview is for development only.
+**Autism AAC communication device** for non-verbal children (ages 3–13) and adults (Capacitor iOS/Android + Home Screen install). Offline after install. Browser preview is for development only. Caregivers pick child age bands (age progression) or Adult + a starting communication level; a grown-up-only usage log tracks sessions, messages spoken, and active time on-device.
 
 Soft Steps is **not** a learning / school-games app.
 

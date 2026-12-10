@@ -1,5 +1,6 @@
 import { createDefaultAacLibrary, type AacLibrary } from './data/aacPresets'
-import type { AgeBand } from './data/ageBands'
+import type { AacCommLevel } from './data/aacCommunicationLevels'
+import type { AgeSetting } from './data/ageBands'
 import {
   DEFAULT_KID_AAC_VOICE,
   type KidAacVoice,
@@ -7,8 +8,20 @@ import {
 
 export type { KidAacVoice } from './data/aacProfileVoice'
 
-export type { AgeBand } from './data/ageBands'
-export { normalizeAgeBand, toLegacyAgeBand, isYoungerAgeBand, KID_AGE_BANDS, AGE_BAND_META } from './data/ageBands'
+export type { AgeBand, AgeSetting } from './data/ageBands'
+export type { AacCommLevel } from './data/aacCommunicationLevels'
+export {
+  normalizeAgeBand,
+  normalizeAgeSetting,
+  isAdultAgeSetting,
+  isChildAgeSetting,
+  asChildAgeBand,
+  toLegacyAgeBand,
+  isYoungerAgeBand,
+  KID_AGE_BANDS,
+  AGE_BAND_META,
+  ageSettingLabel,
+} from './data/ageBands'
 
 export type ModuleId = 'abc' | 'shapes' | 'colors' | 'numbers' | 'signs' | 'foods'
 
@@ -105,10 +118,16 @@ export type KidProfile = {
   id: string
   name: string
   emoji: string
-  ageBand: AgeBand
+  /** Child age band (3–13) or adult — caregiver gated. */
+  ageBand: AgeSetting
+  /**
+   * Adult communication starting level. Ignored for child age bands
+   * (children keep age-based progression).
+   */
+  communicationLevel?: AacCommLevel
   home: HomePrefs
   interestTheme: InterestTheme
-  /** Kid Speak rate / volume — persists per profile (grown-up gated). */
+  /** Speak rate / volume — persists per profile (grown-up gated). */
   aacVoice?: KidAacVoice
 }
 
@@ -190,7 +209,8 @@ export type ParentSettings = {
   pinIsDefault: boolean
   /** PBKDF2 iterations for pinHash (defaults to legacy 120k if missing) */
   pinIterations?: number
-  ageBand: AgeBand
+  /** Active profile age: child 3–13 band or adult. */
+  ageBand: AgeSetting
   enabledModules: Record<ModuleId, boolean>
   enabledCareModules: Record<CareModuleId, boolean>
   enabledOnlineActivities: Record<OnlineActivityId, boolean>

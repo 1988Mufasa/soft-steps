@@ -106,6 +106,15 @@ export const MULBERRY_AAC_ALIASES: Record<string, string> = {
   toothbrush: 'toothbrush.svg',
   shop: 'shop.svg',
   store: 'shop.svg',
+  // Adult vocabulary aliases (offline precache) — avoid keys already listed above
+  fidget: 'squeeze_,_to.svg',
+  work: 'work_,_to.svg',
+  computer: 'computer_1.svg',
+  medicine: 'medicine.svg',
+  doctor: 'doctor_1a.svg',
+  library: 'book_shelf.svg',
+  phone: 'mobile_phone.svg',
+  shower: 'shower.svg',
 }
 
 export type MulberrySymbolMeta = {
