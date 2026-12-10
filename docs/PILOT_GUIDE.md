@@ -12,10 +12,11 @@ Use this one-pager for a first real session with a speech-language pathologist (
 2. **Grown-ups unlock** — On Talk, tap **⋯** → **Grown-ups (settings & PIN)**. Solve the short grown-up check, then enter the **starter PIN `1234`**.
 3. **Set your PIN** — Soft Steps forces a new 4–6 digit PIN. Write it down offline; there is no account reset.
 4. **Profile** — In Controls → **Kid / User profiles**, set name + emoji. Rate/volume sliders save as you move them; tap **Save name & emoji** for the label.
-5. **Age & level** — Pick **Child (3–13)** age band **or Adult**. Children keep age-based progression. Adults pick a starting communication level (Emerging → Established) with adult vocabulary — they do **not** follow child age progression. Younger/earlier levels **hide** some tiles (slots stay put).
-6. **Optional prep** — **Snap & Add** a few personal words. **Voice banking** (Full Admin → Copy / Share) for a familiar voice. **Backup & restore** once after setup.
-7. **Lock the board** — Tap the padlock on Talk so Home/Edit stay hidden. Unlock later with a simple add/subtract check.
-8. **Usage log (grown-ups only)** — In Controls, open **Usage log for parents and therapists** to confirm the tablet is actually being used (sessions, messages spoken, active time). Totals stay on-device; nothing appears on Talk.
+5. **Starting profile** — On first setup (or Grown-ups → age/level), pick a guided preset: **Kid / Early Communicator** (high-contrast Fitzgerald grids), **Adult / Literate** (opens the offline keyboard + phrase banks; Symbols/Mix still available), or **Adult Symbol / Aphasia** (adult icons + larger text). Fine-tune age band or adult communication level anytime. Younger/earlier levels **hide** some tiles (slots stay put). Existing boards migrate unchanged.
+6. **Dual-mode strip** — Build with symbols, the QWERTY keyboard, or **Mix**. The surface switch sits under the sentence strip (no caregiver gate). Grown-ups can turn strip symbols off per literacy, or toggle symbol art per button. Fixed 4×4 core never rearranges in symbol modes.
+7. **Optional prep** — **Snap & Add** a few personal words. **Voice banking** (Full Admin → Copy / Share) for a familiar voice. **Backup & restore** once after setup.
+8. **Lock the board** — Tap the padlock on Talk so Home/Edit stay hidden. Unlock later with a simple add/subtract check.
+9. **Usage log (grown-ups only)** — In Controls, open **Usage log for parents and therapists** to confirm the tablet is actually being used (sessions, messages spoken, active time). Totals stay on-device; nothing appears on Talk.
 
 Starter PIN is only for first unlock. Do not leave `1234` in place.
 

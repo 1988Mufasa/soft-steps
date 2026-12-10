@@ -155,4 +155,23 @@ test.describe('Soft Steps smoke', () => {
     expect(viewport || '').not.toMatch(/user-scalable\s*=\s*no/i)
     expect(viewport || '').not.toMatch(/maximum-scale\s*=\s*1(\.0)?/i)
   })
+
+  test('dual-mode surface switch opens keyboard without moving core slots', async ({ page }) => {
+    await page.goto('/')
+    const grid = page.getByTestId('aac-core-grid')
+    await expect(grid).toBeVisible()
+    await expect(page.getByTestId('aac-surface-switch')).toBeVisible()
+
+    await page.getByTestId('aac-surface-keyboard').click()
+    await expect(page.getByTestId('aac-keyboard')).toBeVisible()
+    await expect(grid).toHaveCount(0)
+
+    await page.getByTestId('aac-surface-symbols').click()
+    await expect(grid).toBeVisible()
+    for (const [id, row, col] of EXPECTED_CORE) {
+      const cell = grid.locator(`[data-aac-id="${id}"]`)
+      await expect(cell).toHaveAttribute('data-aac-row', String(row))
+      await expect(cell).toHaveAttribute('data-aac-col', String(col))
+    }
+  })
 })

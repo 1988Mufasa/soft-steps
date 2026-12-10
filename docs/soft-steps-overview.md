@@ -1,6 +1,6 @@
 # Soft Steps
 
-**Autism AAC communication device** for non-verbal children (ages 3–13) and adults (Capacitor iOS/Android + Home Screen install). Offline after install. Browser preview is for development only. Caregivers pick child age bands (age progression) or Adult + a starting communication level; a grown-up-only usage log tracks sessions, messages spoken, and active time on-device.
+**Autism AAC communication device** for non-verbal children (ages 3–13) and adults (Capacitor iOS/Android + Home Screen install). Offline after install. Browser preview is for development only. Guided setup presets cover Kid / Early Communicator, Adult / Literate (keyboard-first), and Adult Symbol / Aphasia; caregivers can still fine-tune age bands or adult communication levels. Dual-mode Talk builds sentences with symbols, an offline QWERTY keyboard, or a mix. A grown-up-only usage log tracks sessions, messages spoken, and active time on-device.
 
 Soft Steps is **not** a learning / school-games app.
 
@@ -37,7 +37,8 @@ Kids always land on Talk. There is no hub that markets learning modules.
 
 ## Talk board
 
-- Landscape tablet-first, fixed 4×4 Fitzgerald grid — **fits the viewport with no page scroll** (tested 1024×768, 1366×1024, phone landscape)
+- Landscape tablet-first, fixed 4×4 Fitzgerald grid — **fits the viewport with no page scroll** (tested 1024×768, 1366×1024, phone landscape). Keyboard / Mix surfaces are additive; symbol-grid modes keep the fixed core guarantee.
+- Dual-mode strip: Symbols · Keyboard · Mix switch under Speak/Clear (user-reachable, no caregiver gate). Offline predictive text + adult quick-phrase banks (medical / workplace / social / small talk). Per-button symbol on/off for literacy (grown-up session).
 - First viewport = one calm board: Speak | strip | Clear + **self-advocacy strip** + left nav (Back / Core Words / QuickFires / Topics) + core 4×4 + Regulate FAB (works while locked)
 - **Collapsed by default** (⋯ primary: Model / Partner / Snap & Add / Quick-Edit / Admin; More tools… for the rest)
 - Topics (AAC only): Phrases, First/Then, Body check, Feelings, Calm, Big grid, About me, Excuse me — **no Learn games folder**

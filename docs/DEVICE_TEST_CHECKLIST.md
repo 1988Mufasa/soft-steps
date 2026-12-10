@@ -18,6 +18,20 @@ Use this on a physical **iPad / Android tablet** after a Cap sync + install (Tes
 
 ---
 
+## 0b. Guided presets & dual-mode strip (5 min)
+
+1. Fresh install (or clear site data) → Grown-ups → finish setup with each preset once on a spare profile if available:
+   - **Kid / Early** — high-contrast Fitzgerald tiles, large targets, symbols surface.
+   - **Adult / Literate** — opens keyboard; phrase banks visible; tap **Symbols** / **Mix** and confirm the fixed 4×4 returns with the same slots.
+   - **Adult Symbol / Aphasia** — adult wording on core overlays, larger text, no toy chrome.
+2. On Talk, use **Symbols · Keyboard · Mix** under the strip (no math gate). Build a mixed sentence (tile + typed word) → Speak.
+3. Grown-ups session: toggle strip symbols (Aa / 🔣) and one per-button symbol toggle — slots must not move.
+4. Existing upgraded installs: board looks unchanged until a preset is applied.
+
+**Pass if:** keyboard is additive; core ids/rows/cols stable across surface switches; presets never require an account.
+
+---
+
 ## 1. Voice quality & TTS fallbacks (8 min)
 
 1. Tap **Speak** with an empty strip — no crash.

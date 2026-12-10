@@ -326,6 +326,27 @@ export type AacPrefs = {
    * (children keep age-based progression).
    */
   communicationLevel: 'emerging' | 'early' | 'developing' | 'established' | null
+  /**
+   * Guided onboarding preset last applied (null = legacy / custom setup).
+   * Existing users migrate with null — unchanged boards.
+   */
+  onboardingPresetId: 'kid-early' | 'adult-literate' | 'adult-symbol' | null
+  /**
+   * Talk input surface. `keyboard` / `mixed` are additive modes;
+   * symbol-grid modes keep the fixed 4×4 core guarantee.
+   */
+  talkSurface: 'symbols' | 'keyboard' | 'mixed'
+  /** When true, sentence-strip chips show symbols (unless the button is text-only). */
+  stripShowSymbols: boolean
+  /**
+   * Button ids that render text-only on the strip / tiles as literacy grows.
+   * Does not move slots — only hides the symbol art for those ids.
+   */
+  textOnlyButtonIds: string[]
+  /** Show adult quick-phrase banks under the keyboard / dual-mode strip. */
+  quickPhraseBanksEnabled: boolean
+  /** Active quick-phrase bank id when banks are enabled. */
+  activeQuickPhraseBankId: 'medical' | 'workplace' | 'social' | 'small-talk'
   /** Bumped when the default Talk page layout changes (one-time prefs migration). */
   layoutVersion: number
 }
@@ -727,7 +748,13 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   floorHoldEnabled: true,
   userProfile: 'child',
   communicationLevel: null,
-  layoutVersion: 4,
+  onboardingPresetId: null,
+  talkSurface: 'symbols',
+  stripShowSymbols: true,
+  textOnlyButtonIds: [],
+  quickPhraseBanksEnabled: false,
+  activeQuickPhraseBankId: 'social',
+  layoutVersion: 5,
 }
 
 export const REPEAT_COOLDOWN_OPTIONS: { ms: AacPrefs['repeatCooldownMs']; label: string }[] = [
@@ -1189,6 +1216,27 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
     merged.communicationLevel = null
   }
   if (merged.userProfile === 'child') merged.communicationLevel = null
+  const onboardIds = ['kid-early', 'adult-literate', 'adult-symbol']
+  if (merged.onboardingPresetId != null && !onboardIds.includes(merged.onboardingPresetId)) {
+    merged.onboardingPresetId = null
+  }
+  if (!['symbols', 'keyboard', 'mixed'].includes(merged.talkSurface as string)) {
+    merged.talkSurface = 'symbols'
+  }
+  if (typeof merged.stripShowSymbols !== 'boolean') merged.stripShowSymbols = true
+  if (!Array.isArray(merged.textOnlyButtonIds)) merged.textOnlyButtonIds = []
+  else {
+    merged.textOnlyButtonIds = merged.textOnlyButtonIds.filter(
+      (id): id is string => typeof id === 'string' && id.length > 0,
+    )
+  }
+  if (typeof merged.quickPhraseBanksEnabled !== 'boolean') {
+    merged.quickPhraseBanksEnabled = false
+  }
+  const banks = ['medical', 'workplace', 'social', 'small-talk']
+  if (!banks.includes(merged.activeQuickPhraseBankId as string)) {
+    merged.activeQuickPhraseBankId = 'social'
+  }
   if (merged.layoutVersion !== DEFAULT_AAC_PREFS.layoutVersion) {
     // One-time migrations — never rearrange core motor-planning slots.
     const neverConfigured = !saved?.setupComplete
@@ -1223,6 +1271,16 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
       if (merged.talkPathMode === 'gestalt' || merged.talkPathMode === 'both') {
         merged.gestaltBarEnabled = true
       }
+    }
+    // v5: dual-mode strip + guided presets — existing users keep symbols surface.
+    if (from < 5) {
+      if (!saved?.talkSurface) merged.talkSurface = 'symbols'
+      if (typeof saved?.stripShowSymbols !== 'boolean') merged.stripShowSymbols = true
+      if (!Array.isArray(saved?.textOnlyButtonIds)) merged.textOnlyButtonIds = []
+      if (typeof saved?.quickPhraseBanksEnabled !== 'boolean') {
+        merged.quickPhraseBanksEnabled = false
+      }
+      if (merged.onboardingPresetId === undefined) merged.onboardingPresetId = null
     }
     merged.layoutVersion = DEFAULT_AAC_PREFS.layoutVersion
   }
