@@ -958,7 +958,8 @@ export function AacEditor() {
           <p className="field-label">Repeat tap cooldown (anti-stimming)</p>
           <p className="fine-print">
             Blocks mashing the same tile again for a moment — different words stay instant for
-            sentence building. Try 1.5s for quiet classrooms.
+            sentence building. Sentence-strip Speak and the Medical emergency card always talk
+            immediately, even mid-cooldown. Try 1.5s for quiet classrooms.
           </p>
           <div className="toggle-row wrap" role="group" aria-label="Repeat tap cooldown">
             {REPEAT_COOLDOWN_OPTIONS.map((opt) => (

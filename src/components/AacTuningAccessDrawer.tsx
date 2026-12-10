@@ -166,10 +166,11 @@ export function AacTuningAccessDrawer({
         </select>
       </label>
       <p className="fine-print" data-testid="volume-boost-cooldown-note" role="note">
-        Volume boost forces full Speak volume and skips babble/stim volume dampening — it does{' '}
-        <strong>not</strong> bypass the same-tile cooldown. Cooldown still swallows rapid re-taps of
-        the same tile before speech; other tiles stay instant. Use Gentle/Strong stim dampening in
-        Quick-Edit if exploratory taps need quieter audio <em>and</em> a longer lockout.
+        Same-tile cooldown only throttles rapid symbol (and exploratory) re-taps — the sentence-strip{' '}
+        <strong>Speak</strong> button and the Medical emergency card always speak immediately, even
+        mid-cooldown. Volume boost forces full Speak volume and skips babble/stim volume dampening; it
+        does <strong>not</strong> make a cooling-down tile re-tap speak. Other tiles stay instant. Use
+        Gentle/Strong stim dampening in Quick-Edit for quieter exploratory audio and a longer lockout.
       </p>
 
       {asPrompt && onDismissPrompt ? (

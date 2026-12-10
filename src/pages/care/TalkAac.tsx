@@ -206,6 +206,10 @@ import {
   type StoragePressure,
 } from '../../utils/aacBoardAutosave'
 import { probeSpeechSynthesis } from '../../audio/calmAudio'
+import {
+  canActDuringCooldown,
+  effectiveSameTileCooldownMs,
+} from '../../utils/aacTapCooldown'
 import { precacheMulberryFirstRun } from '../../utils/mulberryPrecache'
 import { setKeepAwake } from '../../mobile'
 import { AacSetup } from './AacSetup'
@@ -912,6 +916,7 @@ export function TalkAac() {
   }
 
   const speakEmergency = (phrase: AacEmergencyPhrase) => {
+    // Emergency card always speaks immediately — never gated by same-tile tap cooldown.
     speakCalm(phrase.speak, settings.sensory.soundOn, ttsOpts({ full: true }))
     noteSpokenSentence()
     bumpSpokenSentenceCount()
@@ -979,21 +984,22 @@ export function TalkAac() {
     }
     if (btn.masked) return false
 
-    // Anti-stimming repeat cooldown — same tile only; other tiles stay instant.
-    // Stim dampening escalates cooldown while locked / exploratory tapping.
-    const dampenMs =
-      prefs.stimDampening === 'strong'
-        ? 2000
-        : prefs.stimDampening === 'gentle' && locked
-          ? 1000
-          : 0
-    const cooldownMs = Math.max(prefs.repeatCooldownMs, dampenMs)
+    // Anti-stimming same-tile cooldown — tiles/keys only.
+    // Speak (sentence strip) and the emergency card bypass this lockout entirely.
+    const cooldownMs = effectiveSameTileCooldownMs({
+      repeatCooldownMs: prefs.repeatCooldownMs,
+      stimDampening: prefs.stimDampening,
+      boardLocked: locked,
+    })
     const now = Date.now()
     if (
-      cooldownMs > 0 &&
-      lastTap.current &&
-      lastTap.current.id === btn.id &&
-      now - lastTap.current.at < cooldownMs
+      !canActDuringCooldown({
+        kind: 'tile',
+        lastTap: lastTap.current,
+        buttonId: btn.id,
+        nowMs: now,
+        cooldownMs,
+      })
     ) {
       // Anti-stim lockout — not a motor miss (Fatigue Assist uses short/abandoned taps).
       return false
@@ -1258,6 +1264,7 @@ export function TalkAac() {
 
   const speakMessage = () => {
     if (!message.length || prefs.modelMode) return
+    // Sentence Speak always fires immediately — anti-spam cooldown only limits tile re-taps.
     const text = message
       .map((b) => resolveAacLabel(b, boardLang).speak)
       .join(' ')

@@ -13,7 +13,10 @@ describe('AacTuningAccessDrawer', () => {
       />,
     )
     const note = screen.getByTestId('volume-boost-cooldown-note')
-    expect(note.textContent).toMatch(/does not bypass the same-tile cooldown/i)
+    expect(note.textContent).toMatch(/Speak/i)
+    expect(note.textContent).toMatch(/always speak immediately/i)
+    expect(note.textContent).toMatch(/emergency/i)
     expect(note.textContent).toMatch(/volume boost/i)
+    expect(note.textContent).toMatch(/does not make a cooling-down tile/i)
   })
 })
