@@ -1,0 +1,72 @@
+# Soft Steps — submission checklist (Daniel only)
+
+Cloud / agent prep in this repo is done under `store/`. These items need **Daniel’s Mac, developer accounts, and signing**. Do not ask the cloud agent to complete them.
+
+## Accounts & legal
+- [ ] Apple Developer Program membership active (team selected in Xcode)  
+- [ ] Google Play Console developer account active  
+- [ ] Final support email chosen; replace placeholder in `store/support/support-page.md` and host the page  
+- [ ] Host privacy policy HTML (from `store/privacy/privacy-policy.md`) at a stable HTTPS URL  
+- [ ] Confirm Mulberry attribution remains in-app + store description  
+
+## Signing & identifiers
+- [ ] Bundle / application id stays `com.softsteps.aac`  
+- [ ] Xcode → Signing & Capabilities → Team + unique Bundle ID  
+- [ ] Create / secure Android upload keystore (local only; never commit)  
+- [ ] Bump marketing **Version** + **Build** / `versionCode` for the release  
+
+## Icons & splash into native projects
+- [ ] Review generated assets in `store/icons` and `store/splash`  
+- [ ] On Mac: copy masters to `resources/` if needed, run `npm run icons` / `npx @capacitor/assets generate`, then `npx cap sync`  
+- [ ] Confirm App Store 1024 icon has no alpha if Apple rejects transparency (use `icon-1024-opaque.png`)  
+
+## Screenshots
+- [ ] Review `store/screenshots/*.png` (Talk board landscape phone + tablet)  
+- [ ] Optionally re-capture on real devices / Simulator for exact store device classes  
+- [ ] Upload required phone + tablet screenshots in App Store Connect and Play Console  
+
+## Listing copy
+- [ ] Paste Apple copy from `store/listing/apple-app-store.md`  
+- [ ] Paste Play copy from `store/listing/google-play.md`  
+- [ ] Complete Apple age rating using answers in that file  
+- [ ] Complete Play IARC / Data Safety using `store/privacy/data-safety-google-play.md`  
+- [ ] Complete Apple App Privacy using `store/privacy/app-privacy-apple.md`  
+- [ ] Attach privacy + support URLs  
+
+## Build & upload
+### TestFlight / App Store
+```bash
+cd soft-steps
+git pull
+npm install
+npm run build && npx cap sync ios
+# open ios/App/App.xcworkspace → Archive → Upload
+```
+- [ ] Archive on **Any iOS Device**  
+- [ ] Upload to App Store Connect  
+- [ ] Wait for processing; add internal TestFlight testers  
+- [ ] Smoke-test offline Talk board, voice bank mic, Find strip, scanning, import/export, parental gate  
+
+### Play Internal testing
+```bash
+npm run build && npx cap sync android
+# Android Studio → Generate Signed Bundle (AAB)
+```
+- [ ] Upload AAB to Internal testing track  
+- [ ] Add testers; install via Play link  
+- [ ] Same AAC smoke-test on a physical Android tablet/phone  
+
+## Store QA (device)
+- [ ] Core 4×4 slots never rearrange; landscape board fits without page scroll  
+- [ ] Airplane mode: Talk still works after install  
+- [ ] Camera / mic prompts only when those features are used; no Soft Steps upload  
+- [ ] No IAP / payment UI anywhere  
+- [ ] Privacy page readable behind grown-up gate  
+
+## Submit for review
+- [ ] App Store Connect → submit for App Review (note AAC / COPPA offline stance in review notes)  
+- [ ] Play Console → send Internal → Closed/Open → Production when ready  
+- [ ] Keep upload keystore + Apple distribution cert backed up offline  
+
+## Out of scope for agents
+Cloud agents cannot: open Xcode Organizer, create paid developer accounts, hold your keystore, answer SMS 2FA, or click “Submit for Review” in your consoles.
