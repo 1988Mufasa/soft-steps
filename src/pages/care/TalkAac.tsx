@@ -31,10 +31,12 @@ import { AacContextBar } from '../../components/AacContextBar'
 import { AacGestaltBar } from '../../components/AacGestaltBar'
 import { AacPhrasesBar } from '../../components/AacPhrasesBar'
 import { AacFloorHoldBar } from '../../components/AacFloorHoldBar'
+import { AacKeyboard } from '../../components/AacKeyboard'
 import { AacRegulationBoard } from '../../components/AacRegulationBoard'
 import { AacScanController } from '../../components/AacScanController'
 import { AacScriptsPanel } from '../../components/AacScriptsPanel'
 import { AacFindStrip } from '../../components/AacFindStrip'
+import { AacTalkSurfaceSwitch } from '../../components/AacTalkSurfaceSwitch'
 import { AacWordFormsPopover } from '../../components/AacWordFormsPopover'
 import { ParentalGateModal } from '../../components/ParentalGateModal'
 
@@ -129,7 +131,14 @@ import {
   type AacProgressState,
 } from '../../data/aacProgress'
 import { getAacLevel } from '../../data/aacLevels'
+import { normalizeTalkSurface, type AacTalkSurface } from '../../data/aacOnboardingPresets'
 import { profileKindFromAge } from '../../data/aacProfileChrome'
+import type { AacQuickPhrase, AacQuickPhraseBankId } from '../../data/aacQuickPhraseBanks'
+import {
+  shouldShowSymbol,
+  typedPhraseChips,
+  typedWordChip,
+} from '../../data/aacTypedChip'
 import { useAacDailyUseTracker } from '../../hooks/useAacDailyUseTracker'
 import {
   resolveAacLabel,
@@ -787,6 +796,40 @@ export function TalkAac() {
         prefs: { ...library.prefs, ...patch },
       },
     })
+  }
+
+  const talkSurface = normalizeTalkSurface(prefs.talkSurface)
+  const showSymbolGrid = talkSurface === 'symbols' || talkSurface === 'mixed'
+  const showKeyboard = talkSurface === 'keyboard' || talkSurface === 'mixed'
+  const textOnlyIds = prefs.textOnlyButtonIds ?? []
+
+  const setTalkSurface = (next: AacTalkSurface) => {
+    patchPrefs({ talkSurface: next })
+  }
+
+  const toggleTextOnlyButton = (buttonId: string) => {
+    if (buttonId.startsWith('typed:')) return
+    const has = textOnlyIds.includes(buttonId)
+    const next = has
+      ? textOnlyIds.filter((id) => id !== buttonId)
+      : [...textOnlyIds, buttonId].slice(-64)
+    patchPrefs({ textOnlyButtonIds: next })
+  }
+
+  const commitTypedWord = (word: string) => {
+    if (prefs.modelMode || !prefs.messageBar) return
+    const chip = typedWordChip(word)
+    setMessage((m) => [...m, chip].slice(-16))
+  }
+
+  const commitQuickPhrase = (phrase: AacQuickPhrase) => {
+    if (prefs.modelMode) return
+    speakCalm(phrase.speak, settings.sensory.soundOn, ttsOpts())
+    if (prefs.messageBar) {
+      const chips = typedPhraseChips(phrase.speak)
+      setMessage((m) => [...m, ...chips].slice(-16))
+    }
+    noteSpokenSentence()
   }
 
   const setBoardContext = (activeBoardContext: AacBoardContextId) => {
@@ -2237,27 +2280,38 @@ export function TalkAac() {
               ) : message.length ? (
                 message.map((b, i) => {
                   const visual = resolveAacVisual(b, prefs.displayMode)
+                  const showSym = shouldShowSymbol(
+                    b,
+                    prefs.stripShowSymbols !== false,
+                    textOnlyIds,
+                  )
                   return (
                     <span
                       key={`${b.id}-${i}`}
-                      className="aac-sentence-chip"
+                      className={`aac-sentence-chip ${showSym ? '' : 'is-text-only'}`.trim()}
                       style={
                         prefs.colorCoding
                           ? fitzgeraldTileStyle(b.partOfSpeech, prefs.sensoryTheme)
                           : undefined
                       }
                     >
-                      {visual.src ? (
-                        <img src={visual.src} alt="" />
-                      ) : (
-                        <span aria-hidden="true">{visual.emoji}</span>
-                      )}
+                      {showSym ? (
+                        visual.src ? (
+                          <img src={visual.src} alt="" />
+                        ) : visual.emoji ? (
+                          <span aria-hidden="true">{visual.emoji}</span>
+                        ) : null
+                      ) : null}
                       <em>{resolveAacLabel(b, boardLang).label}</em>
                     </span>
                   )
                 })
               ) : (
-                <span className="aac-sentence-placeholder">Tap words to build a sentence</span>
+                <span className="aac-sentence-placeholder">
+                  {showKeyboard
+                    ? 'Type or tap words to build a sentence'
+                    : 'Tap words to build a sentence'}
+                </span>
               )}
             </button>
             {!prefs.modelMode ? (
@@ -2272,6 +2326,24 @@ export function TalkAac() {
                     title="Save phrase"
                   >
                     ☆
+                  </button>
+                ) : null}
+                {!locked && isParentSessionValid() ? (
+                  <button
+                    type="button"
+                    className={`aac-strip-mini ${prefs.stripShowSymbols !== false ? 'is-on' : ''}`}
+                    onClick={() =>
+                      patchPrefs({ stripShowSymbols: prefs.stripShowSymbols === false })
+                    }
+                    aria-label={
+                      prefs.stripShowSymbols === false
+                        ? 'Show symbols on strip chips'
+                        : 'Hide symbols on strip chips'
+                    }
+                    title="Strip symbols"
+                    data-testid="aac-strip-symbols-toggle"
+                  >
+                    {prefs.stripShowSymbols === false ? 'Aa' : '🔣'}
                   </button>
                 ) : null}
                 <button
@@ -2302,6 +2374,8 @@ export function TalkAac() {
           </button>
         </div>
       ) : null}
+
+      <AacTalkSurfaceSwitch value={talkSurface} onChange={setTalkSurface} />
 
       {prefs.advocacyStripEnabled && !prefs.regulationMode ? (
         <AacAdvocacyStrip
@@ -2334,7 +2408,21 @@ export function TalkAac() {
         </div>
       ) : null}
 
-      <div className="aac-main-body">
+      {showKeyboard ? (
+        <AacKeyboard
+          className={talkSurface === 'keyboard' ? 'is-primary-surface' : 'is-mixed-surface'}
+          lexiconWords={library.buttons.map((b) => b.label)}
+          showPhraseBanks={prefs.quickPhraseBanksEnabled !== false && prefs.userProfile === 'adult'}
+          activeBankId={prefs.activeQuickPhraseBankId as AacQuickPhraseBankId}
+          onActiveBankChange={(id) => patchPrefs({ activeQuickPhraseBankId: id })}
+          onCommitWord={commitTypedWord}
+          onCommitPhrase={commitQuickPhrase}
+          onSpeakBuffer={(text) => speakCalm(text, settings.sensory.soundOn, ttsOpts())}
+        />
+      ) : null}
+
+      <div className={`aac-main-body ${showSymbolGrid ? '' : 'is-keyboard-only'}`.trim()}>
+        {showSymbolGrid ? (
         <nav className="aac-nav-col" aria-label="Board navigation">
           <NavButton label="Back" icon="back" badge="←" disabled={stack.length < 2} onClick={goBack} />
           <NavButton
@@ -2359,7 +2447,9 @@ export function TalkAac() {
             onClick={() => goTop('topics')}
           />
         </nav>
+        ) : null}
 
+        {showSymbolGrid ? (
         <div className={`aac-content is-${folderId ? 'folder' : page}`}>
           {page === 'core' ? (
             <div
@@ -2463,6 +2553,11 @@ export function TalkAac() {
                     onAbandon={noteMiss}
                     onActivate={() => activateTile(btn)}
                     onLongPress={() => openForms(btn)}
+                    onToggleTextOnly={
+                      !locked && isParentSessionValid()
+                        ? () => toggleTextOnlyButton(btn.id)
+                        : undefined
+                    }
                     absolute
                   />
                 )
@@ -2814,6 +2909,11 @@ export function TalkAac() {
             </div>
           )}
         </div>
+        ) : (
+          <p className="fine-print aac-keyboard-only-hint" role="status">
+            Keyboard mode — switch to Symbols or Mix anytime. Fixed 4×4 core stays in place.
+          </p>
+        )}
       </div>
 
       {formsFor ? (
@@ -3511,6 +3611,7 @@ function AacWordButton({
   badge,
   onMaskSwipe,
   onToggleMask,
+  onToggleTextOnly,
 }: {
   btn: AacButton
   prefs: AacPrefs
@@ -3532,6 +3633,8 @@ function AacWordButton({
   badge?: boolean
   onMaskSwipe?: () => void
   onToggleMask?: () => void
+  /** Grown-up: hide/show symbol art for this button (literacy). */
+  onToggleTextOnly?: () => void
 }) {
   const visual = resolveAacVisual(btn, prefs.displayMode)
   const forms = btn.forms?.length
@@ -3550,6 +3653,12 @@ function AacWordButton({
   const fitz = fitzgeraldTileStyle(btn.partOfSpeech, theme)
   const isPhoto = visual.kind === 'photo'
   const isMulberry = visual.kind === 'mulberry'
+  const textOnly = (prefs.textOnlyButtonIds ?? []).includes(btn.id)
+  const showSymbol = shouldShowSymbol(
+    btn,
+    prefs.stripShowSymbols !== false,
+    prefs.textOnlyButtonIds ?? [],
+  )
   const style: CSSProperties = {
     ...(prefs.colorCoding
       ? {
@@ -3584,7 +3693,7 @@ function AacWordButton({
         cooldownCalm ? 'is-cooldown-calm' : ''
       } ${btn.folderTile ? 'is-folder-tile' : ''} ${
         btn.masked ? 'is-masked-dim' : ''
-      }`}
+      } ${textOnly || !showSymbol ? 'is-text-only' : ''}`}
       role="listitem"
       style={style}
       data-aac-id={btn.id}
@@ -3623,30 +3732,52 @@ function AacWordButton({
           {btn.masked ? '👁️‍🗨️' : '👁️'}
         </button>
       ) : null}
-      {prefs.showLabels || prefs.audioLabels ? (
+      {onToggleTextOnly ? (
+        <button
+          type="button"
+          className="aac-text-only-toggle"
+          aria-label={
+            textOnly
+              ? `Show symbol for ${btn.label}`
+              : `Hide symbol for ${btn.label}`
+          }
+          title="Symbol on/off"
+          data-testid={`aac-text-only-${btn.id}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleTextOnly()
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {textOnly ? 'Aa' : '🔣'}
+        </button>
+      ) : null}
+      {prefs.showLabels || prefs.audioLabels || textOnly || !showSymbol ? (
         <span className="aac-comm-label">{displayLabel || btn.label}</span>
       ) : null}
-      <span
-        className={`aac-comm-visual ${isPhoto ? 'is-photo-frame' : ''} ${
-          visual.kind === 'sign' ? 'is-sign-frame' : ''
-        }`}
-      >
-        {visual.src ? (
-          <img
-            src={visual.src}
-            alt=""
-            className={`aac-comm-img ${visual.kind === 'sign' ? 'is-sign' : ''} ${
-              visual.kind === 'mulberry' ? 'is-mulberry' : ''
-            } ${isPhoto ? 'is-photo' : ''}`}
-            draggable={false}
-          />
-        ) : (
-          <span className="aac-comm-emoji" aria-hidden="true">
-            {visual.emoji}
-          </span>
-        )}
-      </span>
-      {visual.kind === 'sign' ? (
+      {showSymbol && !textOnly ? (
+        <span
+          className={`aac-comm-visual ${isPhoto ? 'is-photo-frame' : ''} ${
+            visual.kind === 'sign' ? 'is-sign-frame' : ''
+          }`}
+        >
+          {visual.src ? (
+            <img
+              src={visual.src}
+              alt=""
+              className={`aac-comm-img ${visual.kind === 'sign' ? 'is-sign' : ''} ${
+                visual.kind === 'mulberry' ? 'is-mulberry' : ''
+              } ${isPhoto ? 'is-photo' : ''}`}
+              draggable={false}
+            />
+          ) : (
+            <span className="aac-comm-emoji" aria-hidden="true">
+              {visual.emoji}
+            </span>
+          )}
+        </span>
+      ) : null}
+      {showSymbol && !textOnly && visual.kind === 'sign' ? (
         <span className="aac-sign-badge" aria-hidden="true">
           ✋
         </span>
