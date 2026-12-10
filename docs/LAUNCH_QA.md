@@ -43,7 +43,7 @@ Run on a real **iPhone** and **Android** device before TestFlight / Play Interna
 - [ ] Fitzgerald colors: yellow pronoun, green verbs, orange nouns/descriptors, pink folders (All Word Lists, Personal, Actions), white social/misc
 - [ ] QuickFires + Topics (Learn / Phrases / Body check / Big grid / About me) reachable; folder taps auto-return to Core Words
 - [ ] Sentence strip: tap words → icons line up → Speak / Clear; motor-planning slots stay fixed
-- [ ] Calm Light + Sensory Dark themes both readable with Mulberry symbols
+- [ ] Calm Light + Sensory Dark + Playful Bright + Minimalist Dark themes readable; Photos mode falls back to text without user photos; Edit Mode gated; contextual prompts after 3 speaks dismiss once
 - [ ] Hold Edit 3s → PIN → photos / signs / voice / stage change
 - [ ] About Me + Guided Access guide work
 - [ ] Adult Communication Lock: padlock hides Home/Edit/About; tap → math check unlocks; wrong answer → new problem

@@ -42,10 +42,11 @@ Kids always land on Talk. There is no hub that markets learning modules.
 - Progressive masking with **Grow** (child) and **Simplify** (fatigue / ALS / dementia) directions — motor-planning lock always on; slots never move. Voice banking requires explicit local consent; clips ride in encrypted backup. Access panel: switch scanning, high-contrast / large targets, honest head-tracking / eye-gaze limits (OS Switch Control / Switch Access only — no webcam tracker).
 - **Mood / environment quick-switch** (user-reachable): Everyday · School/Work · Tired/Sensory/Pain · Medical/Emergency. Shared-device friendly; masks + fringe context change; core 4×4 never rearranges; Medical opens a high-contrast emergency card.
 - First viewport = one calm board: Speak | strip | Clear + **self-advocacy strip** + left nav (Back / Core Words / QuickFires / Topics) + core 4×4 + Regulate FAB (works while locked)
-- **Collapsed by default** (⋯ primary: Model / Partner / Snap & Add / Quick-Edit / Admin; More tools… for the rest)
+- **Collapsed by default** (⋯ everyday: Grown-ups / context / Regulate / **Edit Mode…**). Snap & Add, themes, masks, Partner, Tuning & Access live in the gated Edit Mode drawer — Talk stays distraction-free.
 - Topics (AAC only): Phrases, First/Then, Body check, Feelings, Calm, Big grid, About me, Excuse me — **no Learn games folder**
 - Motor-planning slots, mask/stage, Model mode, word forms, parental gate, board lock
-- Display: Calm Light / Softer palette / High contrast / Sensory Dark; Mulberry symbols offline
+- Display themes: **Playful Bright**, Calm Light, Softer palette, High contrast, Sensory Dark, **Minimalist Dark** (stack with high-contrast / large-target toggles). Symbol display per user: cartoon (Mulberry CC BY-SA offline), real photos (user photos only — no stock pack; missing → text), or text-only. Presets default sensibly (Kid → playful/cartoon; Adult Literate → minimalist/text; Adult Symbol → photos) and stay changeable in Edit Mode.
+- **Contextual prompts** (not onboarding): after **3 spoken sentences** (`prefs.spokenSentenceCount`), each tip surfaces once and never again after dismissal — (a) Guided Access / screen pin kit on first padlock tap, (b) “Add Mom/Dad photo” in People, (c) Tuning & Access (scanning, dwell, volume boost, anti-spam cooldown).
 
 Screenshots: `media/aac-main-fit-screen.png`, `media/aac-main-decluttered.png`, `media/aac-device-core.png`, `media/aac-main-screen-calm-light.png`
 

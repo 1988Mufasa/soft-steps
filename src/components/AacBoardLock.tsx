@@ -7,18 +7,24 @@ type Props = {
   prefs: Pick<AacPrefs, 'unlockChallengeDifficulty'>
   onLock: () => void
   onUnlock: () => void
+  /**
+   * Optional intercept when locking (unlocked → lock).
+   * Return true if the parent handled the tap (e.g. showed Guided Access guide).
+   */
+  onLockAttempt?: () => boolean
 }
 
 /**
  * Adult Communication Lock.
- * - Unlocked: tap → lock immediately.
+ * - Unlocked: tap → lock immediately (unless onLockAttempt handles it).
  * - Locked: tap → simple math challenge (add/subtract). Correct unlocks; wrong clears + new problem.
  */
-export function AacBoardLock({ locked, prefs, onLock, onUnlock }: Props) {
+export function AacBoardLock({ locked, prefs, onLock, onUnlock, onLockAttempt }: Props) {
   const [showGate, setShowGate] = useState(false)
 
   const onPadlockClick = () => {
     if (!locked) {
+      if (onLockAttempt?.()) return
       onLock()
       return
     }

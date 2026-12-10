@@ -122,8 +122,25 @@ export type AacCategory = {
   minStage?: AacStage
 }
 
-/** Board lighting for light sensitivity — calm Soft Steps look with optional high-contrast / softer modes */
-export type AacSensoryTheme = 'calm-light' | 'sensory-dark' | 'high-contrast' | 'soft-palette'
+/**
+ * Board lighting / visual themes.
+ * Playful Bright + Minimalist Dark are first-class; high-contrast / large-text
+ * a11y prefs still stack on top of any theme.
+ */
+export type AacSensoryTheme =
+  | 'calm-light'
+  | 'sensory-dark'
+  | 'high-contrast'
+  | 'soft-palette'
+  | 'playful-bright'
+  | 'minimalist-dark'
+
+/**
+ * Per-user symbol display preference on Talk tiles.
+ * Photos use the user's own photoDataUrl when present; otherwise text-only fallback
+ * (no stock photo pack — Mulberry remains the cartoon/offline symbol set, CC BY-SA).
+ */
+export type AacSymbolDisplay = 'cartoon' | 'photos' | 'text'
 
 /** Single-word builders vs GLP gestalt scripts — dual path without cluttering first viewport */
 export type AacTalkPathMode = 'builders' | 'gestalt' | 'both'
@@ -137,6 +154,11 @@ export type AacVoiceRegion = 'auto' | 'en-US' | 'en-GB' | 'en-AU' | 'es'
 export type AacPrefs = {
   gridLayout: AacGridLayout
   displayMode: AacDisplayMode
+  /**
+   * User-facing symbol style (cartoon Mulberry/emoji, own photos, or text-only).
+   * Drives tile visuals without rearranging core slots.
+   */
+  symbolDisplay: AacSymbolDisplay
   showLabels: boolean
   speakOnTap: boolean
   messageBar: boolean
@@ -357,6 +379,18 @@ export type AacPrefs = {
    * Keys are button ids; true = was masked.
    */
   moodMaskSnapshot: Record<string, boolean> | null
+  /**
+   * Lifetime Speak presses with content on this library (local only).
+   * Gates contextual prompts after the first few sentences.
+   */
+  spokenSentenceCount: number
+  /** Dismissible one-shot contextual prompts (not onboarding). */
+  contextualPrompts: {
+    guidedAccessDismissed: boolean
+    personalizationDismissed: boolean
+    tuningAccessDismissed: boolean
+    guidedAccessShown: boolean
+  }
   /** Bumped when the default Talk page layout changes (one-time prefs migration). */
   layoutVersion: number
 }
@@ -578,9 +612,24 @@ export const AAC_SENSORY_THEMES: {
   blurb: string
 }[] = [
   {
+    id: 'playful-bright',
+    label: 'Playful Bright',
+    blurb: 'Sunny, colorful board for early communicators — pairs with Fitzgerald colors.',
+  },
+  {
     id: 'calm-light',
     label: 'Calm Light',
     blurb: 'Soft warm off-white board with crisp Fitzgerald Key tiles.',
+  },
+  {
+    id: 'soft-palette',
+    label: 'Softer palette',
+    blurb: 'Quieter, desaturated tiles — still calm Soft Steps, less visual punch.',
+  },
+  {
+    id: 'high-contrast',
+    label: 'High contrast',
+    blurb: 'Bright Fitzgerald fills with black borders for clearer edges (a11y).',
   },
   {
     id: 'sensory-dark',
@@ -588,23 +637,42 @@ export const AAC_SENSORY_THEMES: {
     blurb: 'Deep charcoal board, slate tiles, bright text — easier on light-sensitive eyes.',
   },
   {
-    id: 'high-contrast',
-    label: 'High contrast',
-    blurb: 'Bright Fitzgerald fills with black borders for clearer edges.',
+    id: 'minimalist-dark',
+    label: 'Minimalist Dark',
+    blurb: 'Mature dark board with quiet chrome — good for Adult Literate / text-forward use.',
+  },
+]
+
+export const AAC_SYMBOL_DISPLAYS: {
+  id: AacSymbolDisplay
+  label: string
+  blurb: string
+}[] = [
+  {
+    id: 'cartoon',
+    label: 'Cartoon symbols',
+    blurb: 'Mulberry Symbols (CC BY-SA) offline, then emoji. No stock photo pack shipped.',
   },
   {
-    id: 'soft-palette',
-    label: 'Softer palette',
-    blurb: 'Quieter, desaturated tiles — still calm Soft Steps, less visual punch.',
+    id: 'photos',
+    label: 'Real photos',
+    blurb: 'Uses your own photos on tiles when present; otherwise shows text only (no stock fallback).',
+  },
+  {
+    id: 'text',
+    label: 'Text only',
+    blurb: 'Labels without symbol art — literacy / Adult Literate friendly.',
   },
 ]
 
 /** Cycle order for one-tap grown-up theme switch on Talk */
 export const AAC_SENSORY_THEME_CYCLE: AacSensoryTheme[] = [
+  'playful-bright',
   'calm-light',
   'soft-palette',
   'high-contrast',
   'sensory-dark',
+  'minimalist-dark',
 ]
 
 export function nextSensoryTheme(current: AacSensoryTheme): AacSensoryTheme {
@@ -677,6 +745,7 @@ export const DEFAULT_ABOUT_ME =
 export const DEFAULT_AAC_PREFS: AacPrefs = {
   gridLayout: '4x4',
   displayMode: 'auto',
+  symbolDisplay: 'cartoon',
   showLabels: true,
   speakOnTap: true,
   messageBar: true,
@@ -766,7 +835,14 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   activeQuickPhraseBankId: 'social',
   activeMoodBoardId: null,
   moodMaskSnapshot: null,
-  layoutVersion: 6,
+  spokenSentenceCount: 0,
+  contextualPrompts: {
+    guidedAccessDismissed: false,
+    personalizationDismissed: false,
+    tuningAccessDismissed: false,
+    guidedAccessShown: false,
+  },
+  layoutVersion: 7,
 }
 
 export const REPEAT_COOLDOWN_OPTIONS: { ms: AacPrefs['repeatCooldownMs']; label: string }[] = [
@@ -1150,8 +1226,20 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (typeof merged.firstThenBarEnabled !== 'boolean') merged.firstThenBarEnabled = false
   if (typeof merged.classroomVolumeBoost !== 'boolean') merged.classroomVolumeBoost = false
   if (typeof merged.strongTapHighlight !== 'boolean') merged.strongTapHighlight = true
-  if (!['calm-light', 'sensory-dark', 'high-contrast', 'soft-palette'].includes(merged.sensoryTheme)) {
+  if (
+    ![
+      'calm-light',
+      'sensory-dark',
+      'high-contrast',
+      'soft-palette',
+      'playful-bright',
+      'minimalist-dark',
+    ].includes(merged.sensoryTheme)
+  ) {
     merged.sensoryTheme = 'calm-light'
+  }
+  if (!['cartoon', 'photos', 'text'].includes(merged.symbolDisplay as string)) {
+    merged.symbolDisplay = 'cartoon'
   }
   if (typeof merged.advocacyStripEnabled !== 'boolean') merged.advocacyStripEnabled = true
   if (!['builders', 'gestalt', 'both'].includes(merged.talkPathMode as string)) {
@@ -1309,7 +1397,27 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
       if (merged.activeMoodBoardId === undefined) merged.activeMoodBoardId = null
       if (merged.moodMaskSnapshot === undefined) merged.moodMaskSnapshot = null
     }
+    // v7: playful/minimalist themes + symbol display + contextual prompts.
+    if (from < 7) {
+      if (!saved?.symbolDisplay) merged.symbolDisplay = 'cartoon'
+      if (typeof saved?.spokenSentenceCount !== 'number') merged.spokenSentenceCount = 0
+      if (!saved?.contextualPrompts) {
+        merged.contextualPrompts = { ...DEFAULT_AAC_PREFS.contextualPrompts }
+      }
+    }
     merged.layoutVersion = DEFAULT_AAC_PREFS.layoutVersion
+  }
+  if (typeof merged.spokenSentenceCount !== 'number' || Number.isNaN(merged.spokenSentenceCount)) {
+    merged.spokenSentenceCount = 0
+  } else {
+    merged.spokenSentenceCount = Math.max(0, Math.floor(merged.spokenSentenceCount))
+  }
+  const cp = merged.contextualPrompts
+  merged.contextualPrompts = {
+    guidedAccessDismissed: Boolean(cp?.guidedAccessDismissed),
+    personalizationDismissed: Boolean(cp?.personalizationDismissed),
+    tuningAccessDismissed: Boolean(cp?.tuningAccessDismissed),
+    guidedAccessShown: Boolean(cp?.guidedAccessShown),
   }
   return merged
 }
@@ -1564,7 +1672,26 @@ function mulberrySrcFor(button: AacButton): string | undefined {
 export function resolveAacVisual(
   button: AacButton,
   mode: AacDisplayMode,
-): { kind: 'photo' | 'sign' | 'emoji' | 'mulberry'; src?: string; emoji: string } {
+  symbolDisplay: AacSymbolDisplay = 'cartoon',
+): { kind: 'photo' | 'sign' | 'emoji' | 'mulberry' | 'text'; src?: string; emoji: string } {
+  // User symbol preference wins over legacy displayMode for Talk tiles.
+  if (symbolDisplay === 'text') {
+    return { kind: 'text', emoji: '' }
+  }
+  if (symbolDisplay === 'photos') {
+    if (button.photoDataUrl) return { kind: 'photo', src: button.photoDataUrl, emoji: button.emoji }
+    // Graceful fallback: text only — Soft Steps does not ship stock photos.
+    return { kind: 'text', emoji: '' }
+  }
+  // cartoon — Mulberry (CC BY-SA) then emoji; photos still win in auto legacy mode below
+  if (symbolDisplay === 'cartoon') {
+    if (mode === 'photo' && button.photoDataUrl) {
+      return { kind: 'photo', src: button.photoDataUrl, emoji: button.emoji }
+    }
+    const mulberry = mulberrySrcFor(button)
+    if (mulberry) return { kind: 'mulberry', src: mulberry, emoji: button.emoji }
+    return { kind: 'emoji', emoji: button.emoji }
+  }
   if (mode === 'photo' && button.photoDataUrl) return { kind: 'photo', src: button.photoDataUrl, emoji: button.emoji }
   if (mode === 'sign' && button.signPhotoDataUrl)
     return { kind: 'sign', src: button.signPhotoDataUrl, emoji: button.emoji }
