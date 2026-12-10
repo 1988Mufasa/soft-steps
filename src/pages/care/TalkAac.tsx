@@ -98,12 +98,12 @@ import {
 } from '../../data/aacExtras'
 import {
   AAC_BOARD_CONTEXTS,
+  AAC_MASTER_COLS,
+  AAC_MASTER_ROWS,
   buttonsForCategory,
   coreButtonsInViewport,
   fitzgeraldTileStyle,
   fringeCategories,
-  gridColumns,
-  gridRows,
   mergeAacLibrary,
   resolveAacVisual,
   type AacBoardContextId,
@@ -206,6 +206,10 @@ import {
   type StoragePressure,
 } from '../../utils/aacBoardAutosave'
 import { probeSpeechSynthesis } from '../../audio/calmAudio'
+import {
+  canActDuringCooldown,
+  effectiveSameTileCooldownMs,
+} from '../../utils/aacTapCooldown'
 import { precacheMulberryFirstRun } from '../../utils/mulberryPrecache'
 import { setKeepAwake } from '../../mobile'
 import { AacSetup } from './AacSetup'
@@ -248,9 +252,20 @@ export function TalkAac() {
   const [tuningOpen, setTuningOpen] = useState(false)
   const [tuningAsPrompt, setTuningAsPrompt] = useState(false)
   const [guidedAccessOpen, setGuidedAccessOpen] = useState(false)
+  /** True only after Edit Mode (already math-gated) opens the kit — lock-attempt tips stay read-only. */
+  const [guidedAccessCanEdit, setGuidedAccessCanEdit] = useState(false)
   const [quickEditGate, setQuickEditGate] = useState(false)
   const [gateTarget, setGateTarget] = useState<
-    'quick' | 'admin' | 'snap' | 'edit' | 'tuning' | 'context' | 'voice' | 'draft'
+    | 'quick'
+    | 'admin'
+    | 'snap'
+    | 'edit'
+    | 'tuning'
+    | 'context'
+    | 'voice'
+    | 'draft'
+    | 'find'
+    | 'vsd'
   >('quick')
   const [vsdOpen, setVsdOpen] = useState(false)
   const [fatigueActive, setFatigueActive] = useState(false)
@@ -293,7 +308,7 @@ export function TalkAac() {
     spoke: number
   } | null>(null)
   const paintMaskIfDragging = (btnId: string) => {
-    if (!prefs.maskPaintMode || !maskPaintRef.current) return
+    if (!prefs.maskPaintMode || !maskPaintRef.current || prefs.activeMoodBoardId) return
     const btn = library.buttons.find((b) => b.id === btnId)
     if (!btn || btn.masked) return
     updateSettings({
@@ -622,6 +637,10 @@ export function TalkAac() {
   }
 
   const applyMask = (id: AacMaskPresetId) => {
+    if (prefs.activeMoodBoardId) {
+      showCareToast('Switch to Everyday before changing masks')
+      return
+    }
     updateSettings({
       aacLibrary: {
         ...library,
@@ -864,11 +883,17 @@ export function TalkAac() {
         prefs.moodMaskSnapshot,
         prefs.moodBoardPrefsSnapshot,
       )
-      updateSettings({ aacLibrary: restored })
+      updateSettings({
+        aacLibrary: {
+          ...restored,
+          prefs: { ...restored.prefs, maskPaintMode: false },
+        },
+      })
       return
     }
     // Leave any active mood first so a new mood does not stack masks.
     // Missing snapshot (corrupt/legacy) → clearMoodBoard unmasks; better than stacking.
+    // Exit mask paint so Everyday snapshot cannot drift while a mood owns masks.
     const base = prefs.activeMoodBoardId
       ? clearMoodBoard(library, prefs.moodMaskSnapshot, prefs.moodBoardPrefsSnapshot)
       : library
@@ -881,6 +906,7 @@ export function TalkAac() {
         ...applied,
         prefs: {
           ...applied.prefs,
+          maskPaintMode: false,
           // Keep the original Everyday snapshot across mood→mood switches.
           moodMaskSnapshot: prefs.moodMaskSnapshot ?? maskSnapshot,
           moodBoardPrefsSnapshot: prefs.moodBoardPrefsSnapshot ?? prefsSnapshot,
@@ -890,6 +916,7 @@ export function TalkAac() {
   }
 
   const speakEmergency = (phrase: AacEmergencyPhrase) => {
+    // Emergency card always speaks immediately — never gated by same-tile tap cooldown.
     speakCalm(phrase.speak, settings.sensory.soundOn, ttsOpts({ full: true }))
     noteSpokenSentence()
     bumpSpokenSentenceCount()
@@ -941,6 +968,10 @@ export function TalkAac() {
 
   const activate = (btn: AacButton, speakOverride?: string, fromFolder = false): boolean => {
     if (prefs.maskPaintMode) {
+      if (prefs.activeMoodBoardId) {
+        showCareToast('Switch to Everyday before Mask Mode')
+        return false
+      }
       updateSettings({
         aacLibrary: {
           ...library,
@@ -953,21 +984,22 @@ export function TalkAac() {
     }
     if (btn.masked) return false
 
-    // Anti-stimming repeat cooldown — same tile only; other tiles stay instant.
-    // Stim dampening escalates cooldown while locked / exploratory tapping.
-    const dampenMs =
-      prefs.stimDampening === 'strong'
-        ? 2000
-        : prefs.stimDampening === 'gentle' && locked
-          ? 1000
-          : 0
-    const cooldownMs = Math.max(prefs.repeatCooldownMs, dampenMs)
+    // Anti-stimming same-tile cooldown — tiles/keys only.
+    // Speak (sentence strip) and the emergency card bypass this lockout entirely.
+    const cooldownMs = effectiveSameTileCooldownMs({
+      repeatCooldownMs: prefs.repeatCooldownMs,
+      stimDampening: prefs.stimDampening,
+      boardLocked: locked,
+    })
     const now = Date.now()
     if (
-      cooldownMs > 0 &&
-      lastTap.current &&
-      lastTap.current.id === btn.id &&
-      now - lastTap.current.at < cooldownMs
+      !canActDuringCooldown({
+        kind: 'tile',
+        lastTap: lastTap.current,
+        buttonId: btn.id,
+        nowMs: now,
+        cooldownMs,
+      })
     ) {
       // Anti-stim lockout — not a motor miss (Fatigue Assist uses short/abandoned taps).
       return false
@@ -1232,6 +1264,7 @@ export function TalkAac() {
 
   const speakMessage = () => {
     if (!message.length || prefs.modelMode) return
+    // Sentence Speak always fires immediately — anti-spam cooldown only limits tile re-taps.
     const text = message
       .map((b) => resolveAacLabel(b, boardLang).speak)
       .join(' ')
@@ -1291,8 +1324,9 @@ export function TalkAac() {
     return out
   }, [msgHistory.entries, library.buttons, aacProgress.masteredWords])
 
-  const cols = gridColumns(prefs.gridLayout)
-  const rows = gridRows(prefs.gridLayout)
+  // Talk always uses the fixed Fitzgerald 4×4 — never hide core cells via legacy layouts.
+  const cols = AAC_MASTER_COLS
+  const rows = AAC_MASTER_ROWS
 
 
   const openForms = (btn: AacButton) => {
@@ -1334,6 +1368,23 @@ export function TalkAac() {
       setGateTarget('draft')
       setQuickEditGate(true)
     }
+  }
+
+  const requestFindSymbol = () => {
+    if (isParentSessionValid()) setSymbolSearchOpen(true)
+    else {
+      setGateTarget('find')
+      setQuickEditGate(true)
+    }
+  }
+
+  const requestVsdEdit = () => {
+    if (isParentSessionValid()) {
+      setVsdOpen(true)
+      return
+    }
+    setGateTarget('vsd')
+    setQuickEditGate(true)
   }
 
   if (needsSetup && isParentSessionValid() && !locked) {
@@ -1529,6 +1580,7 @@ export function TalkAac() {
                 )
               ) {
                 patchContextualPrompts({ guidedAccessShown: true })
+                setGuidedAccessCanEdit(false)
                 setGuidedAccessOpen(true)
                 return true
               }
@@ -2153,7 +2205,7 @@ export function TalkAac() {
         <div className={`aac-content is-${folderId ? 'folder' : page}`}>
           {page === 'core' ? (
             <div
-              className={`aac-core-grid aac-core-grid-main layout-${prefs.gridLayout}${
+              className={`aac-core-grid aac-core-grid-main layout-4x4${
                 effectivePrefs.largeButtons ? ' is-large' : ''
               }`}
               style={{ '--aac-cols': cols, '--aac-rows': rows } as CSSProperties}
@@ -2507,7 +2559,7 @@ export function TalkAac() {
                 tone="folder"
                 badge
                 theme={prefs.sensoryTheme}
-                onClick={() => setSymbolSearchOpen(true)}
+                onClick={requestFindSymbol}
               />
               {prefs.peerPacksEnabled
                 ? PEER_SOCIAL_PACKS.map((pack) => (
@@ -2672,7 +2724,13 @@ export function TalkAac() {
           <Suspense fallback={<p className="fine-print">Loading…</p>}>
             <AacQuickEditPanel
               prefs={prefs}
-              onChange={patchPrefs}
+              onChange={(patch) => {
+                if (patch.maskPaintMode && prefs.activeMoodBoardId) {
+                  showCareToast('Switch to Everyday before Mask Mode')
+                  return
+                }
+                patchPrefs(patch)
+              }}
               onApplyMaskPreset={applyMask}
               onOpenSnapAdd={() => {
                 setQuickEditOpen(false)
@@ -2781,7 +2839,11 @@ export function TalkAac() {
                         ? 'Voice banking'
                         : gateTarget === 'draft'
                           ? 'Restore board draft'
-                          : 'Grown-up Quick-Edit'
+                          : gateTarget === 'find'
+                            ? 'Find symbol'
+                            : gateTarget === 'vsd'
+                              ? 'Visual scene edits'
+                              : 'Grown-up Quick-Edit'
           }
           blurb={
             gateTarget === 'admin'
@@ -2798,7 +2860,11 @@ export function TalkAac() {
                         ? 'Unlock voice banking so you can record or clear on-device clips.'
                         : gateTarget === 'draft'
                           ? 'Confirm before restoring the autosaved board draft.'
-                          : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
+                          : gateTarget === 'find'
+                            ? 'Unlock offline symbol search so you can add fringe words. Core 4×4 stays put.'
+                            : gateTarget === 'vsd'
+                              ? 'Unlock upload and hotspot editing for visual scenes. Speaking sample scenes stays open without this.'
+                              : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
           }
           onCancel={() => setQuickEditGate(false)}
           onVerified={() => {
@@ -2817,7 +2883,9 @@ export function TalkAac() {
               updateSettings({ aacLibrary: mergeAacLibrary(draftOffer.library) })
               clearBoardDraft()
               setDraftOffer(null)
-            } else setQuickEditOpen(true)
+            } else if (gateTarget === 'find') setSymbolSearchOpen(true)
+            else if (gateTarget === 'vsd') setVsdOpen(true)
+            else setQuickEditOpen(true)
           }}
         />
       ) : null}
@@ -2830,12 +2898,18 @@ export function TalkAac() {
               customScenes={library.vsdScenes || []}
               buttons={library.buttons}
               boardLang={boardLang}
+              allowEdit={isParentSessionValid()}
+              onRequestEdit={requestVsdEdit}
               onClose={() => setVsdOpen(false)}
               onSpeakHotspot={(text) => speakBoard(text, { full: true })}
               onActivateSuggestion={(btn) => {
                 activate(btn)
               }}
-              onSaveCustom={(scene) =>
+              onSaveCustom={(scene) => {
+                if (!isParentSessionValid()) {
+                  requestVsdEdit()
+                  return
+                }
                 updateSettings({
                   aacLibrary: {
                     ...library,
@@ -2845,7 +2919,7 @@ export function TalkAac() {
                     ],
                   },
                 })
-              }
+              }}
             />
           </Suspense>
         </div>
@@ -2956,6 +3030,7 @@ export function TalkAac() {
             }}
             onOpenGuidedAccess={() => {
               setEditModeOpen(false)
+              setGuidedAccessCanEdit(true)
               setGuidedAccessOpen(true)
             }}
             onOpenEditor={() => {
@@ -2979,6 +3054,10 @@ export function TalkAac() {
               setEditModeOpen(false)
             }}
             onToggleMaskMode={() => {
+              if (!prefs.maskPaintMode && prefs.activeMoodBoardId) {
+                showCareToast('Switch to Everyday before Mask Mode')
+                return
+              }
               patchPrefs({ maskPaintMode: !prefs.maskPaintMode })
               setEditModeOpen(false)
             }}
@@ -3010,14 +3089,17 @@ export function TalkAac() {
         <GuidedAccessGuide
           onClose={() => {
             setGuidedAccessOpen(false)
+            setGuidedAccessCanEdit(false)
             patchContextualPrompts({ guidedAccessDismissed: true })
           }}
+          allowPreferenceEdits={guidedAccessCanEdit}
           softKioskEnabled={prefs.softKioskEnabled}
           onSoftKioskChange={(on) => patchPrefs({ softKioskEnabled: on })}
           lockToTalkOnLaunch={prefs.lockToTalkOnLaunch}
           onLockToTalkChange={(on) => patchPrefs({ lockToTalkOnLaunch: on })}
           onEnableLockNow={() => {
             setGuidedAccessOpen(false)
+            setGuidedAccessCanEdit(false)
             patchContextualPrompts({ guidedAccessDismissed: true })
             setBoardLocked(true)
           }}
@@ -3167,6 +3249,11 @@ export function TalkAac() {
         <Suspense fallback={<p className="fine-print">Loading symbols…</p>}>
           <AacSymbolSearchPanel
             onAddFringe={(symbol: MulberrySymbolMeta) => {
+              if (!isParentSessionValid()) {
+                setSymbolSearchOpen(false)
+                requestFindSymbol()
+                return
+              }
               const id = `mulberry-${symbol.file.replace(/\.svg$/i, '').replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}`
               if (library.buttons.some((b) => b.id === id || b.mulberryFile === symbol.file)) {
                 const existing = library.buttons.find(

@@ -7,23 +7,23 @@ type Props = {
 }
 
 /**
- * Motor / access + age-growth settings.
- * Eye-gaze / head-tracking hardware is not available — documented honestly.
+ * Display & icons — visual / symbol / place prefs only.
+ * Motor scanning, dwell, volume boost, and anti-spam cooldown live in Tuning & Access.
  * Core 4×4 slots never rearrange from anything in this panel.
  */
 export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
   return (
-    <div className="aac-access-panel" role="dialog" aria-label="Access settings">
+    <div className="aac-access-panel" role="dialog" aria-label="Display and icons">
       <header className="aac-speech-map-head">
-        <h2>Access</h2>
+        <h2>Display &amp; icons</h2>
         <button type="button" className="btn btn-ghost" onClick={onClose}>
           Close
         </button>
       </header>
       <p className="fine-print">
-        Soft Steps supports standard touch plus system-level accessibility hooks that work in a
-        browser / Capacitor shell. Core motor-planning slots never auto-rearrange when you add
-        words, mask tiles, or update the app.
+        Visual and symbol preferences for Talk. Switch scanning, dwell, volume boost, and same-tile
+        cooldown are in <strong>Tuning &amp; Access</strong> (Edit Mode). Core motor-planning slots
+        never auto-rearrange when you add words, mask tiles, or update the app.
       </p>
 
       <h3 className="aac-access-subhead">Display (high contrast / large text)</h3>
@@ -34,7 +34,11 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
           onChange={(e) =>
             onChange({
               highContrast: e.target.checked,
-              sensoryTheme: e.target.checked ? 'high-contrast' : prefs.sensoryTheme === 'high-contrast' ? 'calm-light' : prefs.sensoryTheme,
+              sensoryTheme: e.target.checked
+                ? 'high-contrast'
+                : prefs.sensoryTheme === 'high-contrast'
+                  ? 'calm-light'
+                  : prefs.sensoryTheme,
             })
           }
         />
@@ -62,108 +66,6 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
         Also use the device’s system Large Text / Bold Text / Increase Contrast where available —
         Soft Steps does not override OS font scaling.
       </p>
-
-      <label className="field-label">
-        Touch activation
-        <select
-          value={prefs.touchTrigger}
-          onChange={(e) =>
-            onChange({ touchTrigger: e.target.value as AacPrefs['touchTrigger'] })
-          }
-        >
-          <option value="press">Press (activate on touch down)</option>
-          <option value="release">Touch-exit (activate on finger lift)</option>
-        </select>
-      </label>
-
-      <label className="field-label">
-        Dwell time (hover/hold to activate)
-        <select
-          value={prefs.dwellMs}
-          onChange={(e) => onChange({ dwellMs: Number(e.target.value) as AacPrefs['dwellMs'] })}
-        >
-          <option value={0}>Off</option>
-          <option value={500}>0.5 s</option>
-          <option value={800}>0.8 s</option>
-          <option value={1200}>1.2 s</option>
-        </select>
-      </label>
-
-      <label className="field-label">
-        Edge / palm dead zone (keyguard-like)
-        <select
-          value={prefs.edgeDeadZonePx}
-          onChange={(e) =>
-            onChange({ edgeDeadZonePx: Number(e.target.value) as AacPrefs['edgeDeadZonePx'] })
-          }
-        >
-          <option value={0}>Off</option>
-          <option value={12}>12 px</option>
-          <option value={24}>24 px</option>
-          <option value={40}>40 px</option>
-        </select>
-      </label>
-      <p className="fine-print">
-        Adds padding around the board so palm rests near the bezel are less likely to fire tiles.
-      </p>
-
-      <label className="field-label">
-        Tremor-friendly repeat delay (same tile)
-        <select
-          value={prefs.repeatCooldownMs}
-          onChange={(e) =>
-            onChange({ repeatCooldownMs: Number(e.target.value) as AacPrefs['repeatCooldownMs'] })
-          }
-        >
-          <option value={0}>Off</option>
-          <option value={1000}>1 s</option>
-          <option value={1500}>1.5 s</option>
-          <option value={2000}>2 s</option>
-          <option value={3000}>3 s</option>
-        </select>
-      </label>
-
-      <h3 className="aac-access-subhead">Single-switch / auto-scan</h3>
-      <p className="fine-print">
-        Turn on Switch scanning, then leave auto-highlight running. One switch (or Space / Enter /
-        on-screen Select) activates the highlighted tile. Optional row→column mode: first Select
-        locks a row, second Select picks the word. Press <kbd>P</kbd> to pause, Esc to reset row
-        scan. Layout never changes. Scanning targets the symbol grid — switch to Symbols or Mix
-        before scanning; the QWERTY keyboard surface is touch/typed, not switch-scanned.
-      </p>
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.scanningEnabled}
-          onChange={(e) => onChange({ scanningEnabled: e.target.checked })}
-        />
-        Switch scanning (auto-scan)
-      </label>
-      <label className="field-label">
-        Scan pattern
-        <select
-          value={prefs.scanningMode}
-          onChange={(e) =>
-            onChange({ scanningMode: e.target.value as AacPrefs['scanningMode'] })
-          }
-        >
-          <option value="linear">Linear (one tile at a time)</option>
-          <option value="rowcol">Row → column (faster on 4×4)</option>
-        </select>
-      </label>
-      <label className="field-label">
-        Scan speed
-        <select
-          value={prefs.scanningSpeedMs}
-          onChange={(e) =>
-            onChange({ scanningSpeedMs: Number(e.target.value) as AacPrefs['scanningSpeedMs'] })
-          }
-        >
-          <option value={800}>Fast (0.8 s)</option>
-          <option value={1200}>Medium (1.2 s)</option>
-          <option value={1800}>Slow (1.8 s)</option>
-        </select>
-      </label>
 
       <h3 className="aac-access-subhead">Icons</h3>
       <label className="field-label">

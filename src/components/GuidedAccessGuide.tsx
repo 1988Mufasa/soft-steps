@@ -2,6 +2,8 @@ import { useState } from 'react'
 
 type Props = {
   onClose: () => void
+  /** When false (default), tips only — no lock-to-Talk / soft-kiosk toggles. */
+  allowPreferenceEdits?: boolean
   /** Optional: enable lock-to-Talk launch from this kit */
   lockToTalkOnLaunch?: boolean
   onLockToTalkChange?: (on: boolean) => void
@@ -15,6 +17,7 @@ type Tab = 'ios' | 'android' | 'soft'
 /** Grown-up kit: Home Screen install + Guided Access / screen pin + soft in-app kiosk. */
 export function GuidedAccessGuide({
   onClose,
+  allowPreferenceEdits = false,
   lockToTalkOnLaunch,
   onLockToTalkChange,
   softKioskEnabled,
@@ -22,6 +25,9 @@ export function GuidedAccessGuide({
   onEnableLockNow,
 }: Props) {
   const [tab, setTab] = useState<Tab>('ios')
+  const showEdits =
+    allowPreferenceEdits &&
+    Boolean(onLockToTalkChange || onSoftKioskChange || onEnableLockNow)
 
   return (
     <div className="adult-gate-backdrop" role="presentation" onClick={onClose}>
@@ -186,8 +192,8 @@ export function GuidedAccessGuide({
                 </div>
               </li>
             </ol>
-            {onLockToTalkChange ? (
-              <label className="check-line">
+            {showEdits && onLockToTalkChange ? (
+              <label className="check-line" data-testid="ga-lock-to-talk">
                 <input
                   type="checkbox"
                   checked={Boolean(lockToTalkOnLaunch)}
@@ -196,8 +202,8 @@ export function GuidedAccessGuide({
                 Lock to Talk whenever Soft Steps launches
               </label>
             ) : null}
-            {onSoftKioskChange ? (
-              <label className="check-line">
+            {showEdits && onSoftKioskChange ? (
+              <label className="check-line" data-testid="ga-soft-kiosk">
                 <input
                   type="checkbox"
                   checked={Boolean(softKioskEnabled)}
@@ -206,10 +212,21 @@ export function GuidedAccessGuide({
                 Soft kiosk — trap Back / Escape while locked
               </label>
             ) : null}
-            {onEnableLockNow ? (
-              <button type="button" className="btn btn-primary" onClick={onEnableLockNow}>
+            {showEdits && onEnableLockNow ? (
+              <button
+                type="button"
+                className="btn btn-primary"
+                data-testid="ga-lock-now"
+                onClick={onEnableLockNow}
+              >
                 Lock Talk now
               </button>
+            ) : null}
+            {!showEdits ? (
+              <p className="fine-print" data-testid="ga-tips-only">
+                Open Edit Mode (grown-up math check) or Parent tools to change lock-to-Talk and soft
+                kiosk. These tips stay available anytime.
+              </p>
             ) : null}
           </div>
         ) : null}

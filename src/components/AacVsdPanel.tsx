@@ -17,6 +17,9 @@ type Props = {
   onSpeakHotspot: (text: string) => void
   onSaveCustom: (scene: AacVsdScene) => void
   onClose: () => void
+  /** Upload / hotspot edit — caller gates with grown-up math session. */
+  allowEdit?: boolean
+  onRequestEdit?: () => void
 }
 
 /**
@@ -31,6 +34,8 @@ export function AacVsdPanel({
   onSpeakHotspot,
   onSaveCustom,
   onClose,
+  allowEdit = false,
+  onRequestEdit,
 }: Props) {
   const scenes = useMemo(() => [...SAMPLE_VSD_SCENES, ...customScenes], [customScenes])
   const [sceneId, setSceneId] = useState(scenes[0]?.id ?? '')
@@ -50,12 +55,13 @@ export function AacVsdPanel({
   }, [active, buttons])
 
   const persistScene = (next: AacVsdScene) => {
+    if (!allowEdit) return
     onSaveCustom(next)
     setSceneId(next.id)
   }
 
   const onUpload = (file: File | null) => {
-    if (!file) return
+    if (!allowEdit || !file) return
     const reader = new FileReader()
     reader.onload = () => {
       if (typeof reader.result !== 'string') return
@@ -77,7 +83,7 @@ export function AacVsdPanel({
   }
 
   const placeHotspot = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!editMode || !scene || !isCustomPhoto) return
+    if (!allowEdit || !editMode || !scene || !isCustomPhoto) return
     const rect = e.currentTarget.getBoundingClientRect()
     const x = Math.min(85, Math.max(2, ((e.clientX - rect.left) / rect.width) * 100 - 8))
     const y = Math.min(85, Math.max(2, ((e.clientY - rect.top) / rect.height) * 100 - 8))
@@ -103,7 +109,7 @@ export function AacVsdPanel({
   }
 
   const removeActive = () => {
-    if (!scene || !active || !isCustomPhoto) return
+    if (!allowEdit || !scene || !active || !isCustomPhoto) return
     const next = {
       ...scene,
       hotspots: scene.hotspots.filter((h) => h.id !== active.id),
@@ -113,7 +119,7 @@ export function AacVsdPanel({
   }
 
   const updateActiveMeta = () => {
-    if (!scene || !active || !isCustomPhoto) return
+    if (!allowEdit || !scene || !active || !isCustomPhoto) return
     const suggestIds = draftSuggest
       .split(/[,+\s]+/)
       .map((s) => s.trim())
@@ -159,22 +165,33 @@ export function AacVsdPanel({
             {s.emoji} {s.title}
           </button>
         ))}
-        <label className="chip aac-file-btn">
-          📷 Upload
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            onChange={(e) => onUpload(e.target.files?.[0] ?? null)}
-          />
-        </label>
+        {allowEdit ? (
+          <label className="chip aac-file-btn" data-testid="vsd-upload">
+            📷 Upload
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              hidden
+              onChange={(e) => onUpload(e.target.files?.[0] ?? null)}
+            />
+          </label>
+        ) : onRequestEdit ? (
+          <button
+            type="button"
+            className="chip"
+            data-testid="vsd-request-edit"
+            onClick={onRequestEdit}
+          >
+            Grown-up unlock to upload
+          </button>
+        ) : null}
       </div>
 
       {scene ? (
         <>
           <p className="fine-print">{scene.blurb}</p>
-          {isCustomPhoto ? (
+          {allowEdit && isCustomPhoto ? (
             <div className="aac-vsd-edit-bar">
               <button
                 type="button"

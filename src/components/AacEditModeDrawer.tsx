@@ -8,7 +8,6 @@ import {
   AAC_SENSORY_THEMES,
   AAC_SYMBOL_DISPLAYS,
   type AacPrefs,
-  type AacSensoryTheme,
   type AacSymbolDisplay,
 } from '../data/aacPresets'
 
@@ -83,8 +82,8 @@ export function AacEditModeDrawer({
         ))}
       </div>
       <p className="fine-print">
-        High contrast and large-text / large-target toggles in Tuning & Access still stack on any
-        theme.
+        High contrast and large-text / large-target toggles live in Display &amp; icons and still
+        stack on any theme.
       </p>
 
       <h3 className="aac-access-subhead">Symbol display</h3>
@@ -153,42 +152,16 @@ export function AacEditModeDrawer({
           Tuning &amp; Access
         </button>
         <button type="button" className="btn btn-secondary" onClick={onOpenAccessPanel}>
-          Full Access panel
+          Display &amp; icons
         </button>
         <button type="button" className="btn btn-secondary" onClick={onOpenGuidedAccess}>
           Guided Access / screen lock kit
         </button>
       </div>
-
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.classroomVolumeBoost}
-          onChange={(e) => onChange({ classroomVolumeBoost: e.target.checked })}
-        />
-        Classroom volume boost
-      </label>
-      <label className="check-line">
-        <input
-          type="checkbox"
-          checked={prefs.largeButtons}
-          onChange={(e) => onChange({ largeButtons: e.target.checked })}
-        />
-        Larger hit targets
-      </label>
-      <label className="field-label">
-        Theme id (a11y stack)
-        <select
-          value={prefs.sensoryTheme}
-          onChange={(e) => onChange({ sensoryTheme: e.target.value as AacSensoryTheme })}
-        >
-          {AAC_SENSORY_THEMES.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <p className="fine-print">
+        Tuning owns scanning, dwell, volume boost, and same-tile cooldown. Display &amp; icons owns
+        contrast, hit targets, symbol set, and GPS. Each setting lives in one place.
+      </p>
     </div>
   )
 }
