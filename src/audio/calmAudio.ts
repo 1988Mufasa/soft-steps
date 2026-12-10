@@ -165,16 +165,36 @@ export function speakText(text: string, soundOn: boolean, overrides?: SpeakOverr
         /* ignore — visual board still works without TTS */
       }
     }
-    // Some engines need a tiny delay after cancel to apply the new voice
-    window.setTimeout(() => {
+    // Speak ASAP after cancel — microtask is enough for most engines; avoid a 40ms floor
+    // that made Talk board tap-to-speech feel sluggish.
+    const kick = () => {
       try {
-        // Re-warm voices if the first call raced ahead of Android's voice list.
         if (!window.speechSynthesis.getVoices().length) void ensureVoicesLoaded()
         window.speechSynthesis.speak(u)
       } catch {
         /* ignore */
       }
-    }, 40)
+    }
+    if (typeof queueMicrotask === 'function') queueMicrotask(kick)
+    else window.setTimeout(kick, 0)
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Warm TTS / AudioContext on Talk mount or first gesture — cuts first-tap lag. */
+export function warmSpeechEngine() {
+  if (!isSpeechSynthesisAvailable()) return
+  try {
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume()
+  } catch {
+    /* ignore */
+  }
+  void ensureVoicesLoaded()
+  try {
+    // Touch the AudioContext so the first banked clip play isn't gated on resume.
+    const audio = getCtx()
+    if (audio.state === 'suspended') void audio.resume()
   } catch {
     /* ignore */
   }

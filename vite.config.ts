@@ -80,10 +80,10 @@ export default defineConfig({
               // Precache app shell + fonts. Mulberry SVGs (~3.4k) are runtime-cached on use
               // so the service worker install stays lean; Capacitor ships the full set offline.
               globPatterns: [
-                '**/*.{js,css,html,ico,png,woff2,woff,webmanifest}',
+                '**/*.{js,css,html,ico,png,svg,woff2,woff,webmanifest}',
                 'symbols/*.{json,txt,csv}',
               ],
-              globIgnores: ['**/symbols/mulberry/**'],
+              globIgnores: ['**/symbols/mulberry/**', '**/store/**'],
               navigateFallback: '/index.html',
               navigateFallbackDenylist: [/^\/api\//],
               runtimeCaching: [
@@ -113,12 +113,30 @@ export default defineConfig({
                   },
                 },
                 {
+                  // Banked voice clips are usually data: URLs in localStorage; cache any
+                  // file-served audio for Snap & Add / restore payloads that use blob URLs later.
+                  urlPattern: /\.(?:webm|mp3|ogg|wav|m4a)(?:$|\?)/i,
+                  handler: 'CacheFirst',
+                  options: {
+                    cacheName: 'voice-assets',
+                    expiration: { maxEntries: 128, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                  },
+                },
+                {
+                  urlPattern: /\.(?:woff2?|ttf|otf)(?:$|\?)/i,
+                  handler: 'CacheFirst',
+                  options: {
+                    cacheName: 'app-fonts',
+                    expiration: { maxEntries: 16, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                  },
+                },
+                {
                   urlPattern: ({ request }) => request.mode === 'navigate',
                   handler: 'NetworkFirst',
                   options: {
                     cacheName: 'pages-cache',
                     networkTimeoutSeconds: 3,
-                    expiration: { maxEntries: 32, maxAgeSeconds: 60 * 60 * 24 * 14 },
+                    expiration: { maxEntries: 48, maxAgeSeconds: 60 * 60 * 24 * 30 },
                   },
                 },
               ],
@@ -138,6 +156,12 @@ export default defineConfig({
             { name: 'jspdf', test: /node_modules\/jspdf/ },
             { name: 'qrcode', test: /node_modules\/qrcode/ },
             { name: 'html2canvas', test: /node_modules\/html2canvas/ },
+            { name: 'parent-dashboard', test: /src\/pages\/ParentDashboard/ },
+            { name: 'aac-editor', test: /src\/pages\/care\/AacEditor/ },
+            { name: 'aac-admin', test: /src\/components\/AacAdminPortal/ },
+            { name: 'snap-add', test: /src\/components\/AacSnapAddWizard/ },
+            { name: 'voice-bank', test: /src\/components\/AacVoiceBankModal/ },
+            { name: 'symbol-search', test: /src\/components\/AacSymbolSearchPanel/ },
           ],
         },
       },

@@ -17,38 +17,69 @@ import {
 import {
   speakPhonics,
   speakText as speakCalm,
+  warmSpeechEngine,
   type PhonicsProgress,
 } from '../../audio/calmAudio'
 import { pickVoiceForBand, pickVoiceForRegion, prosodyForVoiceBand } from '../../audio/voices'
 import { AacAdvocacyStrip } from '../../components/AacAdvocacyStrip'
 import { AacBigGridOverlay } from '../../components/AacBigGridOverlay'
-import { AacProgressView } from '../../components/AacProgressView'
 import { AacBoardLock } from '../../components/AacBoardLock'
 import { AacBodyCheck } from '../../components/AacBodyCheck'
 import { AacDeviceStatus } from '../../components/AacDeviceStatus'
 import { AacFirstThenBar } from '../../components/AacFirstThenBar'
-import { AacAccessPanel } from '../../components/AacAccessPanel'
 import { AacContextBar } from '../../components/AacContextBar'
 import { AacGestaltBar } from '../../components/AacGestaltBar'
 import { AacPhrasesBar } from '../../components/AacPhrasesBar'
-import { AacQrSharePanel } from '../../components/AacQrSharePanel'
-import { AacQuickEditPanel } from '../../components/AacQuickEditPanel'
-import { AacSnapAddWizard } from '../../components/AacSnapAddWizard'
+import { AacFloorHoldBar } from '../../components/AacFloorHoldBar'
+import { AacRegulationBoard } from '../../components/AacRegulationBoard'
+import { AacScanController } from '../../components/AacScanController'
+import { AacScriptsPanel } from '../../components/AacScriptsPanel'
+import { AacFindStrip } from '../../components/AacFindStrip'
+import { AacWordFormsPopover } from '../../components/AacWordFormsPopover'
+import { ParentalGateModal } from '../../components/ParentalGateModal'
 
 const AacAdminPortal = lazy(() =>
   import('../../components/AacAdminPortal').then((m) => ({ default: m.AacAdminPortal })),
 )
-import { AacFloorHoldBar } from '../../components/AacFloorHoldBar'
-import { AacVsdPanel } from '../../components/AacVsdPanel'
-import { AacRegulationBoard } from '../../components/AacRegulationBoard'
-import { AacScanController } from '../../components/AacScanController'
-import { AacScriptsPanel } from '../../components/AacScriptsPanel'
-import { AacSpeechMapPanel } from '../../components/AacSpeechMapPanel'
-import { AacFindStrip } from '../../components/AacFindStrip'
-import { AacMessageHistoryPanel } from '../../components/AacMessageHistoryPanel'
-import { AacVoiceBankModal } from '../../components/AacVoiceBankModal'
-import { AacWordFormsPopover } from '../../components/AacWordFormsPopover'
-import { ParentalGateModal } from '../../components/ParentalGateModal'
+const AacAccessPanel = lazy(() =>
+  import('../../components/AacAccessPanel').then((m) => ({ default: m.AacAccessPanel })),
+)
+const AacMessageHistoryPanel = lazy(() =>
+  import('../../components/AacMessageHistoryPanel').then((m) => ({
+    default: m.AacMessageHistoryPanel,
+  })),
+)
+const AacPartnerModelReplay = lazy(() =>
+  import('../../components/AacPartnerModelReplay').then((m) => ({
+    default: m.AacPartnerModelReplay,
+  })),
+)
+const AacProgressView = lazy(() =>
+  import('../../components/AacProgressView').then((m) => ({ default: m.AacProgressView })),
+)
+const AacQrSharePanel = lazy(() =>
+  import('../../components/AacQrSharePanel').then((m) => ({ default: m.AacQrSharePanel })),
+)
+const AacQuickEditPanel = lazy(() =>
+  import('../../components/AacQuickEditPanel').then((m) => ({ default: m.AacQuickEditPanel })),
+)
+const AacSnapAddWizard = lazy(() =>
+  import('../../components/AacSnapAddWizard').then((m) => ({ default: m.AacSnapAddWizard })),
+)
+const AacSpeechMapPanel = lazy(() =>
+  import('../../components/AacSpeechMapPanel').then((m) => ({ default: m.AacSpeechMapPanel })),
+)
+const AacSymbolSearchPanel = lazy(() =>
+  import('../../components/AacSymbolSearchPanel').then((m) => ({
+    default: m.AacSymbolSearchPanel,
+  })),
+)
+const AacVoiceBankModal = lazy(() =>
+  import('../../components/AacVoiceBankModal').then((m) => ({ default: m.AacVoiceBankModal })),
+)
+const AacVsdPanel = lazy(() =>
+  import('../../components/AacVsdPanel').then((m) => ({ default: m.AacVsdPanel })),
+)
 import { readCiScreenshotTarget } from '../../ciScreenshot'
 import {
   phraseFromButtons,
@@ -130,8 +161,6 @@ import {
   type AacSpeechMapEntry,
 } from '../../data/aacTherapist'
 import type { MulberrySymbolMeta } from '../../data/mulberrySymbols'
-import { AacPartnerModelReplay } from '../../components/AacPartnerModelReplay'
-import { AacSymbolSearchPanel } from '../../components/AacSymbolSearchPanel'
 import { useAacTouch } from '../../hooks/useAacTouch'
 import { useApp } from '../../store/AppContext'
 import { isParentSessionValid, openParentSession } from '../../security/parentSession'
@@ -262,11 +291,13 @@ export function TalkAac() {
 
   const boardLang: AacBoardLang = prefs.boardLang === 'es' ? 'es' : 'en'
   const ttsLang = boardLang === 'es' ? 'es-ES' : 'en-US'
-  const ageVoice = () => {
+  const ageVoiceUri = useMemo(() => {
     const region = prefs.voiceRegion ?? 'auto'
     if (region !== 'auto') return pickVoiceForRegion(region, prefs.voiceAgeBand)?.voiceURI
     return pickVoiceForBand(prefs.voiceAgeBand, boardLang)?.voiceURI
-  }
+  }, [prefs.voiceRegion, prefs.voiceAgeBand, boardLang])
+
+  const ageVoice = () => ageVoiceUri
 
   const kidVoice = useMemo(
     () =>
@@ -356,6 +387,7 @@ export function TalkAac() {
     }
     void precacheMulberryFirstRun()
     void setKeepAwake(true)
+    warmSpeechEngine()
     void probeSpeechSynthesis().then((probe) => {
       if (!probe.available) {
         console.info('[soft-steps] TTS unavailable — banked clips still work.', probe.note)
@@ -365,6 +397,9 @@ export function TalkAac() {
       setStoragePressure(p)
       if (p.warning && !storageWarnAcked()) setShowStorageWarn(true)
     })
+    const warmOnGesture = () => warmSpeechEngine()
+    window.addEventListener('pointerdown', warmOnGesture, { once: true, passive: true })
+    return () => window.removeEventListener('pointerdown', warmOnGesture)
     // one-shot on mount / profile change
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.activeProfileId])
@@ -818,6 +853,30 @@ export function TalkAac() {
 
     const localized = resolveAacLabel(btn, boardLang)
     const spoken = (speakOverride || localized.speak || localized.label).trim()
+    // Speak first — tap-to-speech latency matters more than glow / progress bookkeeping.
+    const banked = library.voiceBank[btn.id]
+    const voiceBtn: AacButton =
+      banked && !btn.audioDataUrl ? { ...btn, audioDataUrl: banked } : btn
+    if (prefs.speakOnTap || prefs.audioLabels || prefs.modelMode) {
+      const dampenOn =
+        prefs.stimDampening !== 'off' &&
+        (prefs.babbleMode || locked || prefs.stimDampening === 'strong')
+      const babble = (speakPrefs.babbleMode || dampenOn) && !prefs.modelMode
+      // Phonics / explicit form override → TTS. Banked clips always win over OS TTS when present.
+      const usePhonics = speakPrefs.phonicsEnabled && !babble && !speakOverride
+      const hasBanked = Boolean(voiceBtn.audioDataUrl)
+      const forceTts = Boolean(speakOverride) || usePhonics || (boardLang === 'es' && !hasBanked)
+      if (forceTts) {
+        speakBoard(spoken, { babble, phonics: usePhonics })
+      } else {
+        speakAacButton(voiceBtn, settings.sensory.soundOn, speakPrefs, {
+          babble,
+          text: spoken,
+          lang: ttsLang,
+          voiceURI: ageVoiceUri,
+        })
+      }
+    }
     flashGlow(btn.id, spoken)
     logUsage(
       prefs.regulationMode ? 'regulation' : 'single',
@@ -842,29 +901,6 @@ export function TalkAac() {
       const path = visiblePartnerPath
       if (btn.id === path[Math.min(partnerStep, path.length - 1)]) {
         setPartnerStep((s) => Math.min(s + 1, path.length))
-      }
-    }
-    const banked = library.voiceBank[btn.id]
-    const voiceBtn: AacButton =
-      banked && !btn.audioDataUrl ? { ...btn, audioDataUrl: banked } : btn
-    if (prefs.speakOnTap || prefs.audioLabels || prefs.modelMode) {
-      const dampenOn =
-        prefs.stimDampening !== 'off' &&
-        (prefs.babbleMode || locked || prefs.stimDampening === 'strong')
-      const babble = (speakPrefs.babbleMode || dampenOn) && !prefs.modelMode
-      // Phonics / explicit form override → TTS. Banked clips always win over OS TTS when present.
-      const usePhonics = speakPrefs.phonicsEnabled && !babble && !speakOverride
-      const hasBanked = Boolean(voiceBtn.audioDataUrl)
-      const forceTts = Boolean(speakOverride) || usePhonics || (boardLang === 'es' && !hasBanked)
-      if (forceTts) {
-        speakBoard(spoken, { babble, phonics: usePhonics })
-      } else {
-        speakAacButton(voiceBtn, settings.sensory.soundOn, speakPrefs, {
-          babble,
-          text: spoken,
-          lang: ttsLang,
-          voiceURI: ageVoice(),
-        })
       }
     }
     if (prefs.modelMode) {
@@ -2812,29 +2848,31 @@ export function TalkAac() {
 
       {quickEditOpen ? (
         <div className="aac-overlay-scrim">
-          <AacQuickEditPanel
-            prefs={prefs}
-            onChange={patchPrefs}
-            onApplyMaskPreset={applyMask}
-            onOpenSnapAdd={() => {
-              setQuickEditOpen(false)
-              setSnapAddPhotoFirst(false)
-              setSnapAddOpen(true)
-            }}
-            onOpenAdmin={() => {
-              setQuickEditOpen(false)
-              setAdminOpen(true)
-            }}
-            onStartCoaching={(id) => {
-              startCoaching(id)
-              setQuickEditOpen(false)
-            }}
-            onTogglePartnerMode={() => {
-              setQuickEditOpen(false)
-              setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
-            }}
-            onClose={() => setQuickEditOpen(false)}
-          />
+          <Suspense fallback={<p className="fine-print">Loading…</p>}>
+            <AacQuickEditPanel
+              prefs={prefs}
+              onChange={patchPrefs}
+              onApplyMaskPreset={applyMask}
+              onOpenSnapAdd={() => {
+                setQuickEditOpen(false)
+                setSnapAddPhotoFirst(false)
+                setSnapAddOpen(true)
+              }}
+              onOpenAdmin={() => {
+                setQuickEditOpen(false)
+                setAdminOpen(true)
+              }}
+              onStartCoaching={(id) => {
+                startCoaching(id)
+                setQuickEditOpen(false)
+              }}
+              onTogglePartnerMode={() => {
+                setQuickEditOpen(false)
+                setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
+              }}
+              onClose={() => setQuickEditOpen(false)}
+            />
+          </Suspense>
         </div>
       ) : null}
 
@@ -2879,26 +2917,28 @@ export function TalkAac() {
 
       {snapAddOpen ? (
         <div className="aac-overlay-scrim">
-          <AacSnapAddWizard
-            prefs={prefs}
-            soundOn={settings.sensory.soundOn}
-            startOnPhoto={snapAddPhotoFirst}
-            onClose={() => {
-              setSnapAddOpen(false)
-              setSnapAddPhotoFirst(false)
-            }}
-            onSave={(btn) => {
-              updateSettings({
-                aacLibrary: {
-                  ...library,
-                  buttons: [...library.buttons, { ...btn, source: 'custom', order: btn.order ?? 900 }],
-                },
-              })
-              setSnapAddOpen(false)
-              setSnapAddPhotoFirst(false)
-              showCareToast(`Added “${btn.label}” · More Core (Find to locate)`)
-            }}
-          />
+          <Suspense fallback={<p className="fine-print">Loading Snap &amp; Add…</p>}>
+            <AacSnapAddWizard
+              prefs={prefs}
+              soundOn={settings.sensory.soundOn}
+              startOnPhoto={snapAddPhotoFirst}
+              onClose={() => {
+                setSnapAddOpen(false)
+                setSnapAddPhotoFirst(false)
+              }}
+              onSave={(btn) => {
+                updateSettings({
+                  aacLibrary: {
+                    ...library,
+                    buttons: [...library.buttons, { ...btn, source: 'custom', order: btn.order ?? 900 }],
+                  },
+                })
+                setSnapAddOpen(false)
+                setSnapAddPhotoFirst(false)
+                showCareToast(`Added “${btn.label}” · More Core (Find to locate)`)
+              }}
+            />
+          </Suspense>
         </div>
       ) : null}
 
@@ -2955,146 +2995,158 @@ export function TalkAac() {
 
       {vsdOpen ? (
         <div className="aac-overlay-scrim">
-          <AacVsdPanel
-            customScenes={library.vsdScenes || []}
-            buttons={library.buttons}
-            boardLang={boardLang}
-            onClose={() => setVsdOpen(false)}
-            onSpeakHotspot={(text) => speakBoard(text, { full: true })}
-            onActivateSuggestion={(btn) => {
-              activate(btn)
-            }}
-            onSaveCustom={(scene) =>
-              updateSettings({
-                aacLibrary: {
-                  ...library,
-                  vsdScenes: [
-                    ...(library.vsdScenes || []).filter((x) => x.id !== scene.id),
-                    scene,
-                  ],
-                },
-              })
-            }
-          />
+          <Suspense fallback={<p className="fine-print">Loading…</p>}>
+            <AacVsdPanel
+              customScenes={library.vsdScenes || []}
+              buttons={library.buttons}
+              boardLang={boardLang}
+              onClose={() => setVsdOpen(false)}
+              onSpeakHotspot={(text) => speakBoard(text, { full: true })}
+              onActivateSuggestion={(btn) => {
+                activate(btn)
+              }}
+              onSaveCustom={(scene) =>
+                updateSettings({
+                  aacLibrary: {
+                    ...library,
+                    vsdScenes: [
+                      ...(library.vsdScenes || []).filter((x) => x.id !== scene.id),
+                      scene,
+                    ],
+                  },
+                })
+              }
+            />
+          </Suspense>
         </div>
       ) : null}
 
       {qrShareOpen ? (
         <div className="aac-overlay-scrim">
-          <AacQrSharePanel
-            library={library}
-            categories={library.categories}
-            buttonsFor={(id) => buttonsForCategory(library, id)}
-            includeAudio={prefs.includeAudioInQr}
-            onClose={() => setQrShareOpen(false)}
-            onImport={(transfer) => {
-              const id = transfer.folder.id.startsWith('custom')
-                ? transfer.folder.id
-                : `custom-${transfer.folder.id}`
-              const cat = {
-                id,
-                title: transfer.folder.title,
-                emoji: transfer.folder.emoji || '📁',
-                order: library.categories.length + 1,
-                source: 'custom' as const,
-              }
-              const buttons = transfer.buttons.map((b, i) => ({
-                id: b.id.startsWith(id) ? b.id : `${id}-${b.id}`,
-                label: b.label,
-                speak: b.speak,
-                emoji: b.emoji || '💬',
-                partOfSpeech: (b.partOfSpeech as AacButton['partOfSpeech']) || 'misc',
-                mulberryFile: b.mulberryFile,
-                audioDataUrl: b.audioDataUrl,
-                categoryId: id,
-                order: i,
-                source: 'custom' as const,
-                // Never disturb core slots
-                row: undefined,
-                col: undefined,
-              }))
-              updateSettings({
-                aacLibrary: {
-                  ...library,
-                  categories: [...library.categories.filter((c) => c.id !== id), cat],
-                  buttons: [
-                    ...library.buttons.filter((b) => b.categoryId !== id),
-                    ...buttons,
-                  ],
-                },
-              })
-              setQrShareOpen(false)
-              goTo(`folder:${id}`)
-            }}
-          />
+          <Suspense fallback={<p className="fine-print">Loading…</p>}>
+            <AacQrSharePanel
+              library={library}
+              categories={library.categories}
+              buttonsFor={(id) => buttonsForCategory(library, id)}
+              includeAudio={prefs.includeAudioInQr}
+              onClose={() => setQrShareOpen(false)}
+              onImport={(transfer) => {
+                const id = transfer.folder.id.startsWith('custom')
+                  ? transfer.folder.id
+                  : `custom-${transfer.folder.id}`
+                const cat = {
+                  id,
+                  title: transfer.folder.title,
+                  emoji: transfer.folder.emoji || '📁',
+                  order: library.categories.length + 1,
+                  source: 'custom' as const,
+                }
+                const buttons = transfer.buttons.map((b, i) => ({
+                  id: b.id.startsWith(id) ? b.id : `${id}-${b.id}`,
+                  label: b.label,
+                  speak: b.speak,
+                  emoji: b.emoji || '💬',
+                  partOfSpeech: (b.partOfSpeech as AacButton['partOfSpeech']) || 'misc',
+                  mulberryFile: b.mulberryFile,
+                  audioDataUrl: b.audioDataUrl,
+                  categoryId: id,
+                  order: i,
+                  source: 'custom' as const,
+                  // Never disturb core slots
+                  row: undefined,
+                  col: undefined,
+                }))
+                updateSettings({
+                  aacLibrary: {
+                    ...library,
+                    categories: [...library.categories.filter((c) => c.id !== id), cat],
+                    buttons: [
+                      ...library.buttons.filter((b) => b.categoryId !== id),
+                      ...buttons,
+                    ],
+                  },
+                })
+                setQrShareOpen(false)
+                goTo(`folder:${id}`)
+              }}
+            />
+          </Suspense>
         </div>
       ) : null}
 
       {speechMapOpen ? (
         <div className="aac-overlay-scrim">
-          <AacSpeechMapPanel
-            map={library.speechMap.length ? library.speechMap : []}
-            boardLang={boardLang}
-            onChange={(speechMap) => updateSettings({ aacLibrary: { ...library, speechMap } })}
-            onMatched={onSpeechMatched}
-            onClose={() => setSpeechMapOpen(false)}
-          />
+          <Suspense fallback={<p className="fine-print">Loading…</p>}>
+            <AacSpeechMapPanel
+              map={library.speechMap.length ? library.speechMap : []}
+              boardLang={boardLang}
+              onChange={(speechMap) => updateSettings({ aacLibrary: { ...library, speechMap } })}
+              onMatched={onSpeechMatched}
+              onClose={() => setSpeechMapOpen(false)}
+            />
+          </Suspense>
         </div>
       ) : null}
 
       {accessOpen ? (
         <div className="aac-overlay-scrim">
-          <AacAccessPanel
-            prefs={prefs}
-            onChange={(patch) => patchPrefs(patch)}
-            onClose={() => setAccessOpen(false)}
-          />
+          <Suspense fallback={<p className="fine-print">Loading…</p>}>
+            <AacAccessPanel
+              prefs={prefs}
+              onChange={(patch) => patchPrefs(patch)}
+              onClose={() => setAccessOpen(false)}
+            />
+          </Suspense>
         </div>
       ) : null}
 
       {historyOpen ? (
         <div className="aac-overlay-scrim">
-          <AacMessageHistoryPanel
-            history={msgHistory}
-            onPause={(paused) => {
-              setMsgHistory((prev) => {
-                const next = setMessageHistoryPaused(prev, paused)
-                saveMessageHistory(next)
-                return next
-              })
-            }}
-            onClear={() => {
-              setMsgHistory((prev) => {
-                const next = clearMessageHistory(prev)
-                saveMessageHistory(next)
-                return next
-              })
-            }}
-            onRespeak={(text) => speakBoard(text, { full: true })}
-            onClose={() => setHistoryOpen(false)}
-          />
+          <Suspense fallback={<p className="fine-print">Loading…</p>}>
+            <AacMessageHistoryPanel
+              history={msgHistory}
+              onPause={(paused) => {
+                setMsgHistory((prev) => {
+                  const next = setMessageHistoryPaused(prev, paused)
+                  saveMessageHistory(next)
+                  return next
+                })
+              }}
+              onClear={() => {
+                setMsgHistory((prev) => {
+                  const next = clearMessageHistory(prev)
+                  saveMessageHistory(next)
+                  return next
+                })
+              }}
+              onRespeak={(text) => speakBoard(text, { full: true })}
+              onClose={() => setHistoryOpen(false)}
+            />
+          </Suspense>
         </div>
       ) : null}
 
       {voiceBankOpen ? (
-        <AacVoiceBankModal
-          buttons={library.buttons}
-          voiceBank={library.voiceBank}
-          onSave={(buttonId, dataUrl) =>
-            updateSettings({
-              aacLibrary: {
-                ...library,
-                voiceBank: { ...library.voiceBank, [buttonId]: dataUrl },
-              },
-            })
-          }
-          onClear={(buttonId) => {
-            const next = { ...library.voiceBank }
-            delete next[buttonId]
-            updateSettings({ aacLibrary: { ...library, voiceBank: next } })
-          }}
-          onClose={() => setVoiceBankOpen(false)}
-        />
+        <Suspense fallback={<p className="fine-print">Loading voice bank…</p>}>
+          <AacVoiceBankModal
+            buttons={library.buttons}
+            voiceBank={library.voiceBank}
+            onSave={(buttonId, dataUrl) =>
+              updateSettings({
+                aacLibrary: {
+                  ...library,
+                  voiceBank: { ...library.voiceBank, [buttonId]: dataUrl },
+                },
+              })
+            }
+            onClear={(buttonId) => {
+              const next = { ...library.voiceBank }
+              delete next[buttonId]
+              updateSettings({ aacLibrary: { ...library, voiceBank: next } })
+            }}
+            onClose={() => setVoiceBankOpen(false)}
+          />
+        </Suspense>
       ) : null}
 
       {gpsGate ? (
@@ -3153,64 +3205,70 @@ export function TalkAac() {
       ) : null}
 
       {progressOpen ? (
-        <AacProgressView
-          progress={aacProgress}
-          childName={activeProfile?.name}
-          onClose={() => setProgressOpen(false)}
-        />
+        <Suspense fallback={<p className="fine-print">Loading…</p>}>
+          <AacProgressView
+            progress={aacProgress}
+            childName={activeProfile?.name}
+            onClose={() => setProgressOpen(false)}
+          />
+        </Suspense>
       ) : null}
 
       {partnerReplayOpen ? (
-        <AacPartnerModelReplay
-          entries={partnerLog.entries}
-          onReplay={(entry: AacPartnerModelEntry) => {
-            const play = (i: number) => {
-              if (i >= entry.labels.length) return
-              const label = entry.labels[i]
-              const id = entry.buttonIds[i]
-              if (id) {
-                const btn = library.buttons.find((b) => b.id === id)
-                if (btn) flashGlow(btn.id, label)
+        <Suspense fallback={<p className="fine-print">Loading…</p>}>
+          <AacPartnerModelReplay
+            entries={partnerLog.entries}
+            onReplay={(entry: AacPartnerModelEntry) => {
+              const play = (i: number) => {
+                if (i >= entry.labels.length) return
+                const label = entry.labels[i]
+                const id = entry.buttonIds[i]
+                if (id) {
+                  const btn = library.buttons.find((b) => b.id === id)
+                  if (btn) flashGlow(btn.id, label)
+                }
+                speakCalm(label, settings.sensory.soundOn, ttsOpts({ full: true }))
+                window.setTimeout(() => play(i + 1), Math.min(1400, 380 + label.length * 40))
               }
-              speakCalm(label, settings.sensory.soundOn, ttsOpts({ full: true }))
-              window.setTimeout(() => play(i + 1), Math.min(1400, 380 + label.length * 40))
-            }
-            play(0)
-          }}
-          onClear={() => setPartnerLog(clearPartnerModelLog(settings.activeProfileId))}
-          onClose={() => setPartnerReplayOpen(false)}
-        />
+              play(0)
+            }}
+            onClear={() => setPartnerLog(clearPartnerModelLog(settings.activeProfileId))}
+            onClose={() => setPartnerReplayOpen(false)}
+          />
+        </Suspense>
       ) : null}
 
       {symbolSearchOpen ? (
-        <AacSymbolSearchPanel
-          onAddFringe={(symbol: MulberrySymbolMeta) => {
-            const id = `mulberry-${symbol.file.replace(/\.svg$/i, '').replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}`
-            if (library.buttons.some((b) => b.id === id || b.mulberryFile === symbol.file)) {
-              const existing = library.buttons.find(
-                (b) => b.id === id || b.mulberryFile === symbol.file,
-              )
-              if (existing) activate(existing)
-              return
-            }
-            const btn: AacButton = {
-              id,
-              label: symbol.label,
-              speak: symbol.label,
-              emoji: '🖼️',
-              categoryId: 'family',
-              partOfSpeech: 'noun',
-              order: Date.now() % 10_000,
-              source: 'custom',
-              mulberryFile: symbol.file,
-              boardContext: 'both',
-            }
-            updateSettings({
-              aacLibrary: { ...library, buttons: [...library.buttons, btn] },
-            })
-          }}
-          onClose={() => setSymbolSearchOpen(false)}
-        />
+        <Suspense fallback={<p className="fine-print">Loading symbols…</p>}>
+          <AacSymbolSearchPanel
+            onAddFringe={(symbol: MulberrySymbolMeta) => {
+              const id = `mulberry-${symbol.file.replace(/\.svg$/i, '').replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}`
+              if (library.buttons.some((b) => b.id === id || b.mulberryFile === symbol.file)) {
+                const existing = library.buttons.find(
+                  (b) => b.id === id || b.mulberryFile === symbol.file,
+                )
+                if (existing) activate(existing)
+                return
+              }
+              const btn: AacButton = {
+                id,
+                label: symbol.label,
+                speak: symbol.label,
+                emoji: '🖼️',
+                categoryId: 'family',
+                partOfSpeech: 'noun',
+                order: Date.now() % 10_000,
+                source: 'custom',
+                mulberryFile: symbol.file,
+                boardContext: 'both',
+              }
+              updateSettings({
+                aacLibrary: { ...library, buttons: [...library.buttons, btn] },
+              })
+            }}
+            onClose={() => setSymbolSearchOpen(false)}
+          />
+        </Suspense>
       ) : null}
 
       {draftOffer ? (
@@ -3378,6 +3436,7 @@ function NavButton({
       className={`aac-nav-btn ${active ? 'is-active' : ''}`}
       onClick={onClick}
       disabled={disabled}
+      aria-label={label}
       aria-current={active ? 'page' : undefined}
     >
       <span className="aac-tile-badge" aria-hidden="true">
@@ -3410,6 +3469,7 @@ function PageTile({
       type="button"
       className="aac-comm-card aac-tile-slp is-fitzgerald is-page-tile"
       role="listitem"
+      aria-label={label}
       onClick={onClick}
       style={{
         background: fitz.background,
@@ -3530,7 +3590,11 @@ function AacWordButton({
       data-aac-id={btn.id}
       data-aac-row={typeof btn.row === 'number' ? btn.row : undefined}
       data-aac-col={typeof btn.col === 'number' ? btn.col : undefined}
-      aria-label={displayLabel || btn.speak || btn.label}
+      aria-label={
+        btn.folderTile
+          ? `${displayLabel || btn.label} folder`
+          : displayLabel || btn.speak || btn.label
+      }
       onPointerDown={touch.onPointerDown}
       onPointerUp={touch.onPointerUp}
       onPointerCancel={touch.onPointerCancel}

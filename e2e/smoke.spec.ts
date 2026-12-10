@@ -106,4 +106,53 @@ test.describe('Soft Steps smoke', () => {
     await expect(page.getByTestId('aac-core-grid')).toBeVisible()
     await expect(page.locator('[data-aac-id="want"]')).toBeVisible()
   })
+
+  test('core tiles expose aria names and toolbar meets tap targets', async ({ page }) => {
+    await page.goto('/')
+    const want = page.locator('[data-aac-id="want"]')
+    await expect(want).toBeVisible()
+    await expect(want).toHaveAttribute('aria-label', /want/i)
+
+    const more = page.getByRole('button', { name: 'More options' })
+    await expect(more).toBeVisible()
+    const box = await more.boundingBox()
+    expect(box).toBeTruthy()
+    expect(box!.width).toBeGreaterThanOrEqual(44)
+    expect(box!.height).toBeGreaterThanOrEqual(44)
+
+    // Keyboard focus is visible on a core tile.
+    await want.focus()
+    await expect(want).toBeFocused()
+  })
+
+  test('grown-up routes and privacy stay reachable offline after SW install', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+    await page.waitForFunction(async () => {
+      if (!('serviceWorker' in navigator)) return false
+      return Boolean((await navigator.serviceWorker.ready)?.active)
+    })
+
+    // Warm SPA chunks while online so offline navigations hit the caches.
+    await page.goto('/privacy')
+    await expect(page.getByRole('heading', { level: 1 }).or(page.locator('h1, h2').first())).toBeVisible()
+    await page.goto('/')
+    await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+
+    await context.setOffline(true)
+    await page.goto('/privacy')
+    await expect(page.locator('body')).toContainText(/privacy|Soft Steps/i)
+    await page.goto('/')
+    await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+  })
+
+  test('viewport allows caregiver zoom (no user-scalable=no)', async ({ page }) => {
+    await page.goto('/')
+    const viewport = await page.locator('meta[name="viewport"]').getAttribute('content')
+    expect(viewport || '').not.toMatch(/user-scalable\s*=\s*no/i)
+    expect(viewport || '').not.toMatch(/maximum-scale\s*=\s*1(\.0)?/i)
+  })
 })
