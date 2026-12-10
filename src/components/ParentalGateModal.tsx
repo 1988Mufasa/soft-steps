@@ -87,7 +87,12 @@ export function ParentalGateModal({
   }
 
   return (
-    <div className="adult-gate-backdrop parental-gate-backdrop" role="presentation" onClick={onCancel}>
+    <div
+      className="adult-gate-backdrop parental-gate-backdrop"
+      role="presentation"
+      data-testid="parental-gate"
+      onClick={onCancel}
+    >
       <div
         className={`adult-gate-modal dash-card parental-gate-modal ${error ? 'is-error' : ''}`}
         role="dialog"
@@ -98,12 +103,18 @@ export function ParentalGateModal({
         <h2 id={titleId}>{title}</h2>
         <p className="fine-print">{blurb}</p>
 
-        <p className="parental-gate-prompt" aria-live="polite">
+        <p className="parental-gate-prompt" data-testid="parental-gate-prompt" aria-live="polite">
           {challenge.prompt}
         </p>
+        {challenge.kind === 'words' ? (
+          <p className="fine-print">
+            Type the digits together with no spaces (example: Twenty-Six, Nine → 269).
+          </p>
+        ) : null}
 
         <div
           className={`parental-gate-display ${error ? 'is-error' : ''}`}
+          data-testid="parental-gate-display"
           aria-live="polite"
           aria-label={entry ? `Entered ${entry}` : 'Answer empty'}
         >
@@ -121,6 +132,7 @@ export function ParentalGateModal({
               key={key}
               type="button"
               className={`parental-gate-key ${key === 'clear' || key === 'back' ? 'is-meta' : ''}`}
+              data-testid={`parental-gate-key-${key}`}
               onClick={() => press(key)}
               aria-label={
                 key === 'clear' ? 'Clear' : key === 'back' ? 'Backspace' : `Digit ${key}`

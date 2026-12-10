@@ -14,12 +14,12 @@ const HIGHLIGHTS: { icon: string; title: string; body: string }[] = [
   {
     icon: '🔒',
     title: '100% Offline & COPPA-Safe',
-    body: 'Zero internet required after install — AAC, games, routines, and videos stay on-device. No accounts, no ads, no AI, and zero cloud tracking.',
+    body: 'Zero internet required after install — Talk AAC, First–Then, and voice clips stay on-device. No accounts, no ads, no AI, and zero cloud tracking.',
   },
   {
     icon: '🧩',
-    title: 'Motor Planning Protection (Mask Mode)',
-    body: 'Hide or reveal buttons on 2×2, 3×4, or 4×6 grids without shifting word positions, paired with Fitzgerald Key color coding.',
+    title: 'Fixed 4×4 core (Mask Mode)',
+    body: 'Hide or reveal tiles without shifting the fixed Fitzgerald core slots — motor planning stays stable across age levels.',
   },
   {
     icon: '🏫',
@@ -29,7 +29,7 @@ const HIGHLIGHTS: { icon: string; title: string; body: string }[] = [
   {
     icon: '📱',
     title: 'Child-Safe Screen Lock',
-    body: 'Built-in Parental Gate plus step-by-step iPad Guided Access support to keep kids safely in their communication board.',
+    body: 'Simple math grown-up gate plus step-by-step iPad Guided Access support to keep kids safely in Talk.',
   },
 ]
 
@@ -83,9 +83,9 @@ export function TherapistEducatorGuideModal({ onClose }: Props) {
         <p className="eyebrow">For therapists &amp; educators</p>
         <h2 id="therapist-guide-title">Built for Clinics, Classrooms &amp; Home</h2>
         <p className="therapist-guide-lede">
-          Soft Steps combines customizable AAC communication, emotional check-ins, ASL, and
-          sensory-friendly learning games for ages 3–12 — designed so clinics, classrooms, and
-          families can stay aligned without rebuilding boards from scratch.
+          Soft Steps is an AAC-only Talk board for ages 3–13 — offline, no accounts — with Snap &amp;
+          Add, voice banking, First–Then, Partner Mode, and device handoff so clinics, classrooms,
+          and families stay aligned without rebuilding boards.
         </p>
 
         <ul className="therapist-guide-cards">

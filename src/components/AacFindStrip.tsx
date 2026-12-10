@@ -12,6 +12,8 @@ type Props = {
   recentWords: AacButton[]
   boardLang: AacBoardLang
   onPick: (btn: AacButton) => void
+  /** When Find has no visible hit but a masked / age-hidden word matches */
+  hiddenMatchHint?: string | null
 }
 
 /**
@@ -26,6 +28,7 @@ export function AacFindStrip({
   recentWords,
   boardLang,
   onPick,
+  hiddenMatchHint = null,
 }: Props) {
   const [showAllRecent, setShowAllRecent] = useState(false)
   const recentShown = useMemo(
@@ -80,7 +83,9 @@ export function AacFindStrip({
               )
             })
           ) : (
-            <span className="fine-print">No match — try another spelling.</span>
+            <span className="fine-print">
+              {hiddenMatchHint || 'No match — try another spelling.'}
+            </span>
           )}
         </div>
       ) : (

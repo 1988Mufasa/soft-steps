@@ -9,7 +9,7 @@ type Props = {
   onClose: () => void
 }
 
-type Tab = 'core' | 'fringe'
+type Tab = 'core' | 'extra'
 
 /** Guided voice banking — record a caregiver/sibling voice per key word (local clips only). */
 export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose }: Props) {
@@ -18,15 +18,15 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
     () => buttons.filter((b) => b.categoryId === 'core' && !b.folderTile && !b.masked),
     [buttons],
   )
-  const fringe = useMemo(
+  const extra = useMemo(
     () =>
       buttons
         .filter((b) => b.categoryId !== 'core' && !b.folderTile && !b.masked)
         .slice(0, 48),
     [buttons],
   )
-  const list = tab === 'core' ? core : fringe
-  const [activeId, setActiveId] = useState(core[0]?.id ?? fringe[0]?.id ?? '')
+  const list = tab === 'core' ? core : extra
+  const [activeId, setActiveId] = useState(core[0]?.id ?? extra[0]?.id ?? '')
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState('')
   const media = useRef<MediaRecorder | null>(null)
@@ -88,10 +88,10 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
         </button>
       </header>
       <p className="fine-print">
-        Grown-ups record short local clips. Talk Speak/tap prefers a banked clip over OS TTS when
-        present. Clips stay on this device — no cloud.
+        Record a short clip for each word (say it clearly, about 1 second). Talk prefers your clip
+        over the device voice. Clips stay on this device — no cloud.
       </p>
-      {error ? <p className="empty-note">{error}</p> : null}
+      {error ? <p className="form-error" role="alert">{error}</p> : null}
 
       <div className="toggle-row wrap" role="tablist" aria-label="Voice bank vocabulary">
         <button
@@ -109,14 +109,14 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
         <button
           type="button"
           role="tab"
-          className={`chip ${tab === 'fringe' ? 'is-active' : ''}`}
-          aria-selected={tab === 'fringe'}
+          className={`chip ${tab === 'extra' ? 'is-active' : ''}`}
+          aria-selected={tab === 'extra'}
           onClick={() => {
-            setTab('fringe')
-            if (fringe[0]) setActiveId(fringe[0].id)
+            setTab('extra')
+            if (extra[0]) setActiveId(extra[0].id)
           }}
         >
-          Fringe optional ({fringe.filter((b) => voiceBank[b.id]).length})
+          Extra words ({extra.filter((b) => voiceBank[b.id]).length})
         </button>
         {bankedCount ? (
           <button type="button" className="btn btn-ghost" onClick={clearAll}>

@@ -58,6 +58,7 @@ export function ParentDashboard() {
     progress,
     updateSettings,
     changePin,
+    checkPin,
     activeProfile,
     switchProfile,
     upsertProfile,
@@ -145,8 +146,8 @@ export function ParentDashboard() {
         <article className="dash-card security-card">
           <h2>Change the starter PIN</h2>
           <p>
-            Soft Steps still uses the first-time default <strong>1234</strong>. Choose a new 4–6
-            digit PIN before you can open settings or backups.
+            Soft Steps still uses the starter PIN from your setup guide. Choose a new 4–6 digit PIN
+            before you can open settings or backups.
           </p>
           <form onSubmit={(e) => void onSavePin(e)} className="pin-form">
             <label className="field-label">
@@ -217,6 +218,11 @@ export function ParentDashboard() {
       setSaved('Enter your grown-up PIN to encrypt the backup.')
       return
     }
+    const pinOk = await checkPin(backupPin)
+    if (!pinOk) {
+      setSaved('That PIN does not match this device. Use your Grown-ups PIN so you can restore later.')
+      return
+    }
     const payload = buildBackupPayload(settings, loadAllProgress())
     const encrypted = await encryptBackup(payload, backupPin)
     const stamp = new Date().toISOString().slice(0, 10)
@@ -226,7 +232,20 @@ export function ParentDashboard() {
       'application/json',
     )
     setBackupPin('')
-    setSaved('Encrypted backup downloaded. PIN secrets are not inside the file — keep the PIN safe.')
+    setSaved('Encrypted backup downloaded. Keep this device PIN — you need it to restore.')
+  }
+
+  const beginRestorePicker = async () => {
+    if (backupPin.length < 4) {
+      setSaved('Enter your grown-up PIN first, then tap Restore from file…')
+      return
+    }
+    const pinOk = await checkPin(backupPin)
+    if (!pinOk) {
+      setSaved('That PIN does not match this device. Fix the PIN, then try Restore again.')
+      return
+    }
+    restoreRef.current?.click()
   }
 
   const onRestoreFile = (file: File | null) => {
@@ -252,7 +271,7 @@ export function ParentDashboard() {
         if ('encrypted' in parsed && parsed.encrypted) {
           const plain = await decryptBackup(parsed as SoftStepsEncryptedBackup, pin)
           if (!plain) {
-            setSaved('Could not decrypt — wrong PIN or damaged file.')
+            setSaved('Could not decrypt — wrong PIN or damaged file. Re-enter the PIN and pick the file again.')
             return
           }
           settingsIn = plain.settings
@@ -318,9 +337,10 @@ export function ParentDashboard() {
 
   const addSibling = () => {
     const id = newProfileId()
+    const nextNumber = settings.profiles.length + 1
     const profile: KidProfile = {
       id,
-      name: `Sibling ${settings.profiles.length + 1}`,
+      name: `Child ${nextNumber}`,
       emoji: PROFILE_EMOJIS[settings.profiles.length % PROFILE_EMOJIS.length],
       ageBand: '5-6',
       home: { ...DEFAULT_HOME, favorites: [...DEFAULT_HOME.favorites] },
@@ -332,7 +352,9 @@ export function ParentDashboard() {
     }
     upsertProfile(profile)
     switchProfile(id)
-    setSaved(`Added ${profile.name}. Progress starts fresh for them.`)
+    setEditName(profile.name)
+    setEditEmoji(profile.emoji)
+    setSaved(`Added ${profile.name}. Rename them below, then tap Save name & emoji.`)
   }
 
   return (
@@ -399,7 +421,15 @@ export function ParentDashboard() {
 
         <article className="dash-card">
           <h2>Kid profiles</h2>
-          <p className="fine-print">Siblings get their own AAC board prefs, age band, and check-in history.</p>
+          <p className="fine-print">
+            Siblings get their own AAC board prefs, age band, and check-in history.
+            {activeProfile ? (
+              <>
+                {' '}
+                Editing: <strong>{activeProfile.emoji} {activeProfile.name}</strong>
+              </>
+            ) : null}
+          </p>
           <div className="toggle-row wrap">
             {settings.profiles.map((p) => (
               <button
@@ -481,7 +511,7 @@ export function ParentDashboard() {
               })()}
               <div className="confirm-row">
                 <button type="button" className="btn btn-secondary" onClick={saveActiveProfile}>
-                  Save profile
+                  Save name &amp; emoji
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={addSibling}>
                   + Add sibling
@@ -613,16 +643,17 @@ export function ParentDashboard() {
             into the file. Soft Steps stays offline after Home Screen / PWA install.
           </p>
           <label className="field-label">
-            PIN for encrypt / decrypt (full app backup)
+            Grown-ups PIN (encrypt / decrypt)
             <input
               className="pin-input"
+              type="password"
               inputMode="numeric"
               pattern="[0-9]*"
               maxLength={6}
               value={backupPin}
               onChange={(e) => setBackupPin(e.target.value.replace(/\D/g, ''))}
               autoComplete="off"
-              aria-label="Backup PIN"
+              aria-label="Grown-ups PIN for backup encrypt or decrypt"
             />
           </label>
           <div className="confirm-row">
@@ -636,7 +667,7 @@ export function ParentDashboard() {
             <button
               type="button"
               className="btn btn-ghost"
-              onClick={() => restoreRef.current?.click()}
+              onClick={() => void beginRestorePicker()}
             >
               Restore from file…
             </button>
@@ -645,7 +676,10 @@ export function ParentDashboard() {
               type="file"
               accept="application/json,.json"
               hidden
-              onChange={(e) => onRestoreFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                onRestoreFile(e.target.files?.[0] ?? null)
+                e.target.value = ''
+              }}
             />
           </div>
         </article>
