@@ -99,6 +99,7 @@ import {
 } from '../../data/aacProgress'
 import { getAacLevel } from '../../data/aacLevels'
 import { profileKindFromAge } from '../../data/aacProfileChrome'
+import { useAacDailyUseTracker } from '../../hooks/useAacDailyUseTracker'
 import {
   resolveAacLabel,
   type AacBoardLang,
@@ -202,6 +203,11 @@ export function TalkAac() {
     ),
   )
   const profileKind = profileKindFromAge(settings.ageBand)
+  const { noteSpokenSentence } = useAacDailyUseTracker({
+    profileId: settings.activeProfileId,
+    ageSetting: settings.ageBand,
+    enabled: true,
+  })
   const [routinePackId, setRoutinePackId] = useState<AacRoutinePackId | null>(null)
   const [symbolSearchOpen, setSymbolSearchOpen] = useState(false)
   const [partnerReplayOpen, setPartnerReplayOpen] = useState(false)
@@ -1088,6 +1094,8 @@ export function TalkAac() {
       return next
     })
     if (sessionRef.current) sessionRef.current.spoke += 1
+    // Caregiver usage log (gated Settings only) — counts only, never shows on Talk
+    noteSpokenSentence()
   }
 
   const recentWordButtons = useMemo(() => {

@@ -1,5 +1,12 @@
 import { loadCheckInHistory, type SavedCheckIn } from '../data/checkIn'
 import {
+  emptyDailyUseState,
+  loadDailyUseState,
+  mergeDailyUseForBackup,
+  saveDailyUseState,
+  type AacDailyUseState,
+} from '../data/aacDailyUse'
+import {
   base64ToBuffer,
   bufferToBase64,
   deriveBackupKey,
@@ -15,6 +22,8 @@ export type SoftStepsBackupPayload = {
   settings: ParentSettings
   progressByProfile: Record<string, ProgressState>
   checkIns: SavedCheckIn[]
+  /** Daily usage log (sessions / sentences / active ms) — counts only, no content */
+  dailyUse?: AacDailyUseState
 }
 
 /** Encrypted on-disk format — never stores plaintext PIN; payload omits pin secrets. */
@@ -69,6 +78,7 @@ export function buildBackupPayload(
     settings: sanitizeSettingsForBackup(settings),
     progressByProfile,
     checkIns: loadCheckInHistory(),
+    dailyUse: loadDailyUseState(),
   }
 }
 
@@ -112,10 +122,18 @@ export async function decryptBackup(
       settings: sanitizeSettingsForBackup(parsed.settings),
       progressByProfile: parsed.progressByProfile || {},
       checkIns: Array.isArray(parsed.checkIns) ? parsed.checkIns : [],
+      dailyUse: parsed.dailyUse ?? emptyDailyUseState(),
     }
   } catch {
     return null
   }
+}
+
+/** Merge restored daily-use counts into on-device storage (no content). */
+export function restoreDailyUseFromBackup(incoming: AacDailyUseState | undefined) {
+  const merged = mergeDailyUseForBackup(loadDailyUseState(), incoming)
+  saveDailyUseState(merged)
+  return merged
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {

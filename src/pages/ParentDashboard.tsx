@@ -11,6 +11,7 @@ import { useParentSessionGuard } from '../hooks/useParentSessionGuard'
 import { clearParentSession } from '../security/parentSession'
 import { useApp, unlockNewSession } from '../store/AppContext'
 import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
+import { AacUsageLogPanel } from '../components/AacUsageLogPanel'
 import {
   AAC_LEVELS,
   applyUserAgeSettingToLibrary,
@@ -50,6 +51,7 @@ import {
   downloadText,
   encryptBackup,
   parseBackupFile,
+  restoreDailyUseFromBackup,
   validateProgressMap,
   validateRestoredSettings,
   type SoftStepsEncryptedBackup,
@@ -285,6 +287,8 @@ export function ParentDashboard() {
         let settingsIn = null as SoftStepsLegacyBackup['settings'] | null
         let progressIn: Record<string, import('../types').ProgressState> = {}
         let checkInsIn = [] as ReturnType<typeof loadCheckInHistory>
+        let dailyUseIn: import('../data/aacDailyUse').AacDailyUseState | undefined
+
         if ('encrypted' in parsed && parsed.encrypted) {
           const plain = await decryptBackup(parsed as SoftStepsEncryptedBackup, pin)
           if (!plain) {
@@ -294,12 +298,14 @@ export function ParentDashboard() {
           settingsIn = plain.settings
           progressIn = plain.progressByProfile
           checkInsIn = plain.checkIns
+          dailyUseIn = plain.dailyUse
         } else {
           // Legacy v1 plaintext: still require current PIN to authorize import
           const legacy = parsed as SoftStepsLegacyBackup
           settingsIn = legacy.settings
           progressIn = legacy.progressByProfile ?? {}
           checkInsIn = legacy.checkIns ?? []
+          dailyUseIn = undefined
         }
 
         if (!settingsIn) {
@@ -311,6 +317,7 @@ export function ParentDashboard() {
         saveSettings(nextSettings)
         saveAllProgress(validateProgressMap(progressIn))
         replaceCheckInHistory(checkInsIn)
+        if (dailyUseIn) restoreDailyUseFromBackup(dailyUseIn)
         setBackupPin('')
         setSaved('Backup restored — reloading…')
         window.setTimeout(() => window.location.reload(), 600)
@@ -847,6 +854,8 @@ export function ParentDashboard() {
           </p>
         </article>
 
+        {/* Grown-up gate already required to reach this dashboard — never expose on Talk. */}
+        <AacUsageLogPanel gated />
 
         <article className="dash-card">
           <h2>AAC supports</h2>
