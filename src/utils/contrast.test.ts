@@ -42,4 +42,18 @@ describe('Fitzgerald tile contrast', () => {
     const style = fitzgeraldTileStyle('verb', 'soft-palette')
     expect(style.color).toBe('#161616')
   })
+
+  it('playful-bright and minimalist-dark keep dark label ink ≥ 4.5:1 on Fitzgerald fills', () => {
+    const ink = '#161616'
+    for (const part of Object.keys(FITZGERALD_COLORS) as (keyof typeof FITZGERALD_COLORS)[]) {
+      for (const theme of ['playful-bright', 'minimalist-dark'] as const) {
+        const style = fitzgeraldTileStyle(part, theme)
+        expect(style.color ?? ink).toBe(ink)
+        expect(
+          contrastRatio(style.color ?? ink, style.background),
+          `${theme} ${part}`,
+        ).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
 })

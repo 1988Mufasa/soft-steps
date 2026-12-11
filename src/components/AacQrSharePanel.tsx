@@ -5,6 +5,7 @@ import {
   assembleChunks,
   buildFolderTransferFitting,
   chunkTransferPayload,
+  mergeIncomingQrChunk,
   parseQrText,
   qrDataUrlForChunk,
   type SoftStepsFolderTransfer,
@@ -97,15 +98,13 @@ export function AacQrSharePanel({
       return
     }
     const chunk = parsed as SoftStepsQrChunk
-    const next = [...pendingChunks.filter((c) => c.id === chunk.id || c.id !== chunk.id), chunk]
-      .filter((c, _i, arr) => arr.findIndex((x) => x.id === c.id && x.i === c.i) === arr.indexOf(c))
-      .filter((c) => c.id === chunk.id)
+    const next = mergeIncomingQrChunk(pendingChunks, chunk)
     setPendingChunks(next)
     const done = assembleChunks(next)
     if (done) {
       onImport(done)
       setPendingChunks([])
-      setStatus(`Imported “${done.folder.title}” from ${done ? next[0]?.n : '?'} QR page(s).`)
+      setStatus(`Imported “${done.folder.title}” from ${next[0]?.n ?? '?'} QR page(s).`)
     } else {
       setStatus(`Got page ${(chunk.i ?? 0) + 1} of ${chunk.n}. Scan the rest.`)
     }

@@ -67,6 +67,18 @@ export function localDayKey(ts = Date.now()): string {
   return `${y}-${m}-${day}`
 }
 
+/**
+ * Shift a YYYY-MM-DD local calendar day by whole days.
+ * Prefer this over `now - N * 86400000` so DST transitions cannot skip or
+ * duplicate days in usage windows / retention pruning.
+ */
+export function addLocalDays(dayKey: string, deltaDays: number): string {
+  const parts = dayKey.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return dayKey
+  const dt = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays)
+  return localDayKey(dt.getTime())
+}
+
 function emptyDay(dayKey: string): AacDailyUseDay {
   return { dayKey, sessions: 0, sentences: 0, activeMs: 0 }
 }
@@ -87,7 +99,7 @@ export function emptyDailyUseState(): AacDailyUseState {
 }
 
 function pruneDays(days: AacDailyUseDay[], now = Date.now()): AacDailyUseDay[] {
-  const cutoff = localDayKey(now - DAILY_USE_RETENTION_DAYS * 24 * 60 * 60 * 1000)
+  const cutoff = addLocalDays(localDayKey(now), -DAILY_USE_RETENTION_DAYS)
   return days
     .filter((d) => d.dayKey >= cutoff)
     .sort((a, b) => a.dayKey.localeCompare(b.dayKey))
@@ -376,9 +388,10 @@ export function daysWindow(
 ): AacDailyUseDay[] {
   const n = Math.min(DAILY_USE_RETENTION_DAYS, Math.max(1, days))
   const map = new Map(profile.days.map((d) => [d.dayKey, d]))
+  const today = localDayKey(now)
   const out: AacDailyUseDay[] = []
   for (let i = n - 1; i >= 0; i -= 1) {
-    const key = localDayKey(now - i * 24 * 60 * 60 * 1000)
+    const key = addLocalDays(today, -i)
     const hit = map.get(key)
     out.push({
       dayKey: key,
