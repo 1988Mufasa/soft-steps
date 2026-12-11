@@ -194,6 +194,7 @@ export default defineConfig({
       include: [
         'src/utils/backup.ts',
         'src/utils/backupIo.ts',
+        'src/security/destructiveActions.ts',
         'src/utils/parentalGateChallenge.ts',
         'src/data/aacPresets.ts',
         'src/data/aacLevels.ts',

@@ -4,6 +4,9 @@ import { GuidedAccessGuide } from '../components/GuidedAccessGuide'
 import { TherapistEducatorGuideModal } from '../components/TherapistEducatorGuideModal'
 import { VoicePicker } from '../components/VoicePicker'
 import { useParentalGate } from '../hooks/useParentalGate'
+import { useDestructiveConfirm } from '../hooks/useDestructiveConfirm'
+import { createDefaultAacLibrary } from '../data/aacPresets'
+import { SOFT_GATE_HONEST_COPY } from '../security/destructiveActions'
 import { getGuidedAccessStatus, type GuidedAccessStatus } from '../native/guidedAccess'
 import { loadCheckInHistory } from '../data/checkIn'
 import { readCiScreenshotTarget } from '../ciScreenshot'
@@ -89,6 +92,7 @@ export function ParentDashboard() {
     title: 'Privacy',
     blurb: 'Grown-ups confirm before opening the privacy policy.',
   })
+  const { requestDestructive, destructiveModal } = useDestructiveConfirm()
 
   useEffect(() => {
     let cancelled = false
@@ -495,9 +499,17 @@ export function ParentDashboard() {
                   <button
                     type="button"
                     className="btn btn-ghost"
+                    data-testid="remove-profile"
                     onClick={() => {
-                      removeProfile(activeProfile.id)
-                      setSaved('Profile removed.')
+                      const result = requestDestructive(
+                        'remove-profile',
+                        () => {
+                          removeProfile(activeProfile.id)
+                          setSaved('Profile removed.')
+                        },
+                        { detail: `Profile: ${activeProfile.name}` },
+                      )
+                      if (!result.ok) setSaved(result.reason)
                     }}
                   >
                     Remove this profile
@@ -585,13 +597,21 @@ export function ParentDashboard() {
               downloadDevicePackage(settings.aacLibrary)
               setSaved('Downloaded AAC board + progress JSON (share offline).')
             }}
-            onImportPackage={() => aacPackageRef.current?.click()}
+            onImportPackage={() => {
+              const gate = requestDestructive(
+                'import-board',
+                () => aacPackageRef.current?.click(),
+                { confirmLabel: 'Pick package file…' },
+              )
+              if (!gate.ok) setSaved(gate.reason)
+            }}
           />
           <input
             ref={aacPackageRef}
             type="file"
             accept="application/json,.json"
             hidden
+            data-testid="aac-package-import-input"
             onChange={(e) => {
               const file = e.target.files?.[0]
               e.target.value = ''
@@ -603,12 +623,19 @@ export function ParentDashboard() {
                   setSaved('That file is not a Soft Steps AAC package.')
                   return
                 }
-                updateSettings({ aacLibrary: parsed.library })
-                setSaved(
-                  parsed.appliedProgress
-                    ? 'AAC board + progress restored.'
-                    : 'AAC board restored (no progress in file).',
+                const gate = requestDestructive(
+                  'import-board',
+                  () => {
+                    updateSettings({ aacLibrary: parsed.library })
+                    setSaved(
+                      parsed.appliedProgress
+                        ? 'AAC board + progress restored.'
+                        : 'AAC board restored (no progress in file).',
+                    )
+                  },
+                  { confirmLabel: 'Import now' },
                 )
+                if (!gate.ok) setSaved(gate.reason)
               }
               reader.readAsText(file)
             }}
@@ -1509,12 +1536,13 @@ export function ParentDashboard() {
           </button>
         </article>
 
-        <article className="dash-card security-card">
+        <article className="dash-card security-card" data-testid="security-destructive-card">
           <h2>Security & privacy</h2>
           <p>
             Soft Steps has no in-app purchases and never collects payments. AAC and profile data stays on
             this device unless you export a backup yourself.
           </p>
+          <p className="fine-print">{SOFT_GATE_HONEST_COPY}</p>
           <button
             type="button"
             className="btn btn-ghost"
@@ -1537,6 +1565,26 @@ export function ParentDashboard() {
           >
             Support / feedback
           </button>
+          <div className="confirm-row" style={{ marginTop: '0.75rem' }}>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              data-testid="reset-vocabulary"
+              onClick={() => {
+                const gate = requestDestructive(
+                  'reset-vocabulary',
+                  () => {
+                    updateSettings({ aacLibrary: createDefaultAacLibrary() })
+                    setSaved('AAC vocabulary reset to Soft Steps defaults (4×4 core unchanged).')
+                  },
+                  { confirmLabel: 'Reset vocabulary' },
+                )
+                if (!gate.ok) setSaved(gate.reason)
+              }}
+            >
+              Reset AAC vocabulary…
+            </button>
+          </div>
         </article>
       </div>
 
@@ -1580,6 +1628,7 @@ export function ParentDashboard() {
         />
       ) : null}
       {privacyGateModal}
+      {destructiveModal}
 
       {saved ? (
         <p className="save-toast" role="status">

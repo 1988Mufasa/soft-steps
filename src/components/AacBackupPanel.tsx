@@ -4,6 +4,7 @@
  */
 
 import { useRef, useState } from 'react'
+import { useDestructiveConfirm } from '../hooks/useDestructiveConfirm'
 import { emptyProgress, type ParentSettings, type ProgressState } from '../types'
 import {
   applyBackupPayload,
@@ -67,6 +68,7 @@ function lastBackupLabel(): string {
 
 export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
+  const { requestDestructive, destructiveModal } = useDestructiveConfirm()
   const [phase, setPhase] = useState<Phase>('idle')
   const [pin, setPin] = useState('')
   const [passphrase, setPassphrase] = useState('')
@@ -145,8 +147,15 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
       onStatus('That PIN does not match this device.')
       return
     }
-    setPhase('picking')
-    fileRef.current?.click()
+    const gate = requestDestructive(
+      'restore-backup',
+      () => {
+        setPhase('picking')
+        fileRef.current?.click()
+      },
+      { confirmLabel: 'Pick backup file…' },
+    )
+    if (!gate.ok) onStatus(gate.reason)
   }
 
   const onPickFile = (file: File | null) => {
@@ -206,7 +215,7 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
     reader.readAsText(file)
   }
 
-  const confirmAndRestore = async () => {
+  const runRestore = () => {
     if (!pendingPayload || !confirmRestore) {
       onStatus('Check the confirmation box to restore.')
       return
@@ -245,6 +254,17 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
       onStatus(err instanceof Error ? err.message : 'Restore failed.')
       setPhase('preview')
     }
+  }
+
+  const confirmAndRestore = async () => {
+    if (!pendingPayload || !confirmRestore) {
+      onStatus('Check the confirmation box to restore.')
+      return
+    }
+    const gate = requestDestructive('restore-backup', runRestore, {
+      confirmLabel: 'Restore now',
+    })
+    if (!gate.ok) onStatus(gate.reason)
   }
 
   return (
@@ -472,6 +492,7 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
           </div>
         </div>
       ) : null}
+      {destructiveModal}
     </div>
   )
 }
