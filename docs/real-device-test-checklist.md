@@ -1,0 +1,156 @@
+# Soft Steps — real-device test checklist
+
+Manual pass on **physical** iPad, iPhone, and Android after Cap sync / TestFlight / debug APK. Soft Steps is AAC-only: fixed **4×4** core slots, landscape-first, offline, no cloud accounts.
+
+**App id:** `com.softsteps.aac`
+
+Companion automated coverage lives in Playwright (`e2e/device-matrix.spec.ts` + `e2e/smoke.spec.ts`). Use this doc for what Chromium viewport emulation **cannot** prove.
+
+---
+
+## Emulation vs real hardware
+
+| Check | Playwright / Chromium emulation | Needs Daniel’s physical devices |
+|-------|----------------------------------|----------------------------------|
+| Fixed 4×4 ids / rows / cols | Yes — desktop + device matrix | Spot-check after install |
+| Non-overlapping core tiles | Yes (bounding boxes) | Finger miss / neighbor taps |
+| Touch targets ≥ 44 CSS px | Speak / More always; core tiles ≥44 when viewport height ≥560 CSS px (short phone landscape may shrink tiles to keep one-screen 4×4) | Real finger / stylus feel on physical short phones |
+| No horizontal page scroll | Yes | Notch / safe-area / system bars |
+| Speak button in viewport | Yes | Reach zone with child grip |
+| Themes: Playful Bright + Minimalist Dark | Yes (seeded prefs) | Contrast under real room light |
+| Symbol / text / keyboard-mix surfaces | Yes (Mix keeps 4×4 slots in DOM on short phones even if the grid is clipped under the keyboard) | OS keyboard / IME chrome; confirm Mix is usable on real short phones |
+| Offline Talk via service worker | Yes (`context.setOffline`) | **Airplane mode** + force-quit / cold start on Cap |
+| Guided Access / Screen Pinning | No | **Required** |
+| Switch access / external switch | No | **Required** |
+| Scanning highlight + select timing | Partial unit coverage only | **Required** on device |
+| OS TTS voices / pitch / child packs | No | **Required** |
+| iOS Silent / Ring switch & volume | No | **Required** |
+| Orientation lock (landscape only) | No (viewport forced) | **Required** — rotate + lock |
+| Status bar / home indicator insets | Partial | **Required** |
+| Wake lock / keep-awake | No | **Required** |
+| Hardware Back (Android) | No | **Required** |
+| Native splash → Talk | No | **Required** |
+
+Cloud / CI agents **do not** have your tablets or phones. Anything in the “physical” column stays on you (or a connected Mac worker with a plugged-in device).
+
+---
+
+## Devices to run
+
+- [ ] iPad (landscape) — primary classroom form factor  
+- [ ] iPad Mini (landscape)  
+- [ ] iPhone (landscape)  
+- [ ] Android tablet (Pixel Tablet or similar)  
+- [ ] Android phone (Pixel-class)  
+- [ ] Small Android phone (≤ ~360 CSS px short side)
+
+Record build / commit SHA in the sign-off table below.
+
+---
+
+## 1. Install, orientation, chrome (5 min)
+
+1. Install from TestFlight / Xcode / debug APK — open from the **home icon**, not a browser tab.
+2. Confirm splash → **Talk** board (not a learning hub).
+3. With **orientation lock off**, rotate through both landscapes — UI stays landscape-first; core slots **do not** rearrange.
+4. Enable **orientation lock** in landscape — board stays usable; no portrait chrome.
+5. Notch / Dynamic Island / camera cutout / home indicator: top bar, Speak strip, and orange nav stay tappable and unclipped.
+
+**Pass if:** one-screen Talk, no clipped Speak / nav, slots fixed.
+
+---
+
+## 2. Guided Access / Screen Pinning (5 min)
+
+### iOS — Guided Access
+
+1. Settings → Accessibility → Guided Access → On; set a passcode.
+2. In Soft Steps, triple-click → start Guided Access (or follow in-app tips).
+3. Confirm Home / multitasking / Control Center are blocked while locked to Talk.
+4. End Guided Access with the passcode — board state intact.
+
+### Android — Screen pinning / locked task
+
+1. Enable screen pinning (or equivalent kiosk) for Soft Steps.
+2. Confirm leaving the app requires PIN / unpin.
+3. Unpin and confirm Talk still works offline.
+
+**Pass if:** child cannot casually escape Talk; caregiver can exit with the device unlock path.
+
+---
+
+## 3. Voices & audio (8 min)
+
+1. Tap core tiles and **Speak** — OS TTS (or banked clip) is audible at arm’s length.
+2. Grown-ups → voice / rate / volume: change rate and volume; Speak still intelligible.
+3. **iPhone / iPad:** flip the hardware **Silent / Ring** switch both ways; confirm Soft Steps Speak still behaves as expected for classroom use (document actual OS behavior).
+4. Hardware **volume** up/down while Speak plays — level changes; no crash.
+5. Background Soft Steps 10s → return → Speak again.
+6. Interrupt: start Speak, immediately tap another tile — prior utterance cancels.
+
+**Pass if:** no blank hang; tiles still select if TTS is missing.
+
+---
+
+## 4. Scanning & switch access (10 min)
+
+1. Grown-ups / Access → enable **switch scanning** on the Symbols surface.
+2. Confirm highlight advances; Space / Select (or switch) activates the highlighted cell.
+3. Confirm scanning does **not** claim to cover the keyboard-only surface.
+4. If you have a Bluetooth / wired switch: map select and advance; complete one sentence → Speak.
+5. Disable scanning — board returns to direct touch without rearranging the 4×4.
+
+**Pass if:** scanning is usable for at least one full utterance; motor-planning slots unchanged.
+
+---
+
+## 5. Themes, symbol modes, dual-mode strip (6 min)
+
+1. Edit Mode (math gate) → **Playful Bright** and **Minimalist Dark** — grid ids/rows/cols unchanged; Speak still reachable.
+2. Symbol display: Cartoon → Text (and Photos if you have a Snap & Add image). Missing photos → text only.
+3. On Talk (no gate): **Symbols · Keyboard · Mix** — build a mixed sentence → Speak; return to Symbols with the same 4×4.
+
+**Pass if:** themes/modes never reshuffle core slots.
+
+---
+
+## 6. Offline / airplane mode (8 min)
+
+1. Open Talk once so assets warm (or use a Cap build that ships symbols).
+2. Enable **Airplane Mode** (Wi‑Fi + cell off).
+3. Force-quit Soft Steps → reopen from the home icon.
+4. Verify: Talk + Mulberry symbols, folders / QuickFires, TTS or banked clips, **no** sign-in or sync blocker.
+5. Speak three tiles offline.
+
+**Pass if:** full kid AAC path works with zero network.
+
+---
+
+## 7. Touch sizing & Speak reach (5 min)
+
+1. With a finger (not a mouse), tap all 16 core slots — reliable hits, minimal neighbor misfires.
+2. Speak + Clear reachable from a typical child grip in landscape.
+3. Top-bar More / lock targets feel ≥ ~44–48 pt.
+
+**Pass if:** a child-sized finger can drive Core Words without frustration.
+
+---
+
+## 8. Regression guards
+
+- [ ] Core 4×4 **never rearranges** after theme, mode, import, or Guided Access.
+- [ ] No child accounts / cloud login.
+- [ ] Talk is home (no learning-games hub).
+- [ ] Usage log only after Grown-ups gate.
+
+---
+
+## Sign-off
+
+| Device | OS | Build / commit | Tester | Date | Result |
+|--------|----|----------------|--------|------|--------|
+|        |    |                |        |      | Pass / Fail + notes |
+
+Failures: screenshot + section number. Prefer attaching board+progress JSON when layout/TTS issues look content-related.
+
+See also: `docs/DEVICE_TEST_CHECKLIST.md` (longer tablet script) and `docs/LAUNCH_QA.md`.

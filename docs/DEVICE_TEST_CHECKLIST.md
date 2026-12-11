@@ -2,6 +2,8 @@
 
 Use this on a physical **iPad / Android tablet** after a Cap sync + install (TestFlight, Xcode run, or debug APK). Soft Steps is an **AAC-only** device: fixed 4×4 core slots, offline, no cloud accounts.
 
+For a shorter sign-off that separates **Playwright emulation** from **hardware-only** checks (Guided Access, voices, switch access, airplane mode, silent switch, orientation lock), use [`docs/real-device-test-checklist.md`](./real-device-test-checklist.md).
+
 **Mac self-hosted worker note:** On-device runs are left to Daniel when the Mac worker is disconnected. Cloud VMs can sync/config-check iOS and may Gradle-build Android; they cannot talk to a tablet.
 
 **App id:** `com.softsteps.aac` · **Orientation:** landscape-only

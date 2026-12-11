@@ -12,9 +12,9 @@ concurrency:
 
 jobs:
   checks:
-    name: Typecheck · Lint · Build · Unit · Smoke
+    name: Typecheck · Lint · Build · Unit · Smoke · Device matrix
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -44,8 +44,11 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Smoke tests
+      - name: Smoke tests (desktop)
         run: npm run test:smoke
+
+      - name: Device matrix (Playwright viewports)
+        run: npm run test:device-matrix
 
       - name: Upload Playwright report
         if: failure()
