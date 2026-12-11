@@ -25,6 +25,7 @@ import {
   normalizeProfileTalkChrome,
 } from '../data/aacProfileTalkChrome'
 import { hashPin, verifyPin } from '../security/pinCrypto'
+import { markEditsSinceBackup } from '../utils/backup'
 import { pickRoutineForHour } from '../utils/routines'
 import {
   clearSessionStarted,
@@ -247,6 +248,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       next = withActiveProfileSynced(next)
       saveSettings(next)
+      if (patch.aacLibrary || patch.profiles || patch.customAacCards || patch.routines) {
+        markEditsSinceBackup()
+      }
       return next
     })
   }, [])

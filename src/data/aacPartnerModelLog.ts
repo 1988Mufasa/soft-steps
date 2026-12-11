@@ -91,3 +91,23 @@ export function clearPartnerModelLog(profileId: string): AacPartnerModelLogState
   saveMap(map)
   return empty()
 }
+
+/** Full map for encrypted device backup / restore. */
+export function loadAllPartnerModelLogs(): Record<string, AacPartnerModelLogState> {
+  return readMap()
+}
+
+export function saveAllPartnerModelLogs(map: Record<string, AacPartnerModelLogState>) {
+  const cleaned: Record<string, AacPartnerModelLogState> = {}
+  for (const [id, state] of Object.entries(map || {})) {
+    if (!state || typeof state !== 'object') continue
+    cleaned[id] = {
+      entries: Array.isArray(state.entries)
+        ? state.entries
+            .filter((e) => e && Array.isArray(e.labels) && e.labels.length)
+            .slice(0, PARTNER_MODEL_LOG_MAX)
+        : [],
+    }
+  }
+  saveMap(cleaned)
+}

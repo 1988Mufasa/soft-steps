@@ -166,6 +166,7 @@ export default defineConfig({
             { name: 'tuning-access', test: /src\/components\/AacTuningAccessDrawer/ },
             { name: 'guided-access', test: /src\/components\/GuidedAccessGuide/ },
             { name: 'parental-gate', test: /src\/components\/ParentalGateModal/ },
+            { name: 'backup-panel', test: /src\/components\/AacBackupPanel|src\/utils\/backupIo/ },
             { name: 'regulation', test: /src\/components\/AacRegulationBoard/ },
             { name: 'scripts-panel', test: /src\/components\/AacScriptsPanel/ },
           ],
@@ -192,6 +193,7 @@ export default defineConfig({
       reporter: ['text', 'json-summary'],
       include: [
         'src/utils/backup.ts',
+        'src/utils/backupIo.ts',
         'src/security/destructiveActions.ts',
         'src/utils/parentalGateChallenge.ts',
         'src/data/aacPresets.ts',
