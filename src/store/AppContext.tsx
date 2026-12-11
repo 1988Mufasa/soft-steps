@@ -24,6 +24,7 @@ import {
   captureTalkChromeFromPrefs,
   normalizeProfileTalkChrome,
 } from '../data/aacProfileTalkChrome'
+import { markGuidedSetupCustomized } from '../data/aacGuidedSetup'
 import { hashPin, verifyPin } from '../security/pinCrypto'
 import { markEditsSinceBackup } from '../utils/backup'
 import { pickRoutineForHour } from '../utils/routines'
@@ -248,6 +249,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       next = withActiveProfileSynced(next)
       saveSettings(next)
+      if (patch.aacLibrary || patch.customAacCards) {
+        markGuidedSetupCustomized(next.activeProfileId)
+      }
       if (patch.aacLibrary || patch.profiles || patch.customAacCards || patch.routines) {
         markEditsSinceBackup()
       }

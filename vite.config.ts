@@ -165,6 +165,7 @@ export default defineConfig({
             { name: 'edit-mode', test: /src\/components\/AacEditModeDrawer/ },
             { name: 'tuning-access', test: /src\/components\/AacTuningAccessDrawer/ },
             { name: 'guided-access', test: /src\/components\/GuidedAccessGuide/ },
+            { name: 'guided-setup', test: /src\/components\/GuidedSetupChecklist/ },
             { name: 'parental-gate', test: /src\/components\/ParentalGateModal/ },
             { name: 'backup-panel', test: /src\/components\/AacBackupPanel|src\/utils\/backupIo/ },
             { name: 'regulation', test: /src\/components\/AacRegulationBoard/ },

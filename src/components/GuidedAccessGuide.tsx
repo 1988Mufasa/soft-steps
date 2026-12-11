@@ -12,7 +12,7 @@ type Props = {
   onEnableLockNow?: () => void
 }
 
-type Tab = 'ios' | 'android' | 'soft'
+type Tab = 'ios' | 'screen-time' | 'android' | 'mdm' | 'soft'
 
 /** Grown-up kit: Home Screen install + Guided Access / screen pin + soft in-app kiosk. */
 export function GuidedAccessGuide({
@@ -50,8 +50,10 @@ export function GuidedAccessGuide({
         <div className="toggle-row wrap" role="tablist" aria-label="Platform tips">
           {(
             [
-              { id: 'ios' as const, label: 'iPad / iPhone' },
+              { id: 'ios' as const, label: 'Guided Access' },
+              { id: 'screen-time' as const, label: 'Screen Time' },
               { id: 'android' as const, label: 'Android' },
+              { id: 'mdm' as const, label: 'MDM / schools' },
               { id: 'soft' as const, label: 'In-app' },
             ] as const
           ).map((t) => (
@@ -104,6 +106,87 @@ export function GuidedAccessGuide({
               <div>
                 <strong>Triple-click Side (or Home) button</strong>
                 <p>Tap Start. Soft Steps stays locked on screen until you triple-click and enter the Guided Access passcode → End.</p>
+              </div>
+            </li>
+          </ol>
+        ) : null}
+
+        {tab === 'screen-time' ? (
+          <ol className="ga-steps" data-testid="ga-screen-time-steps">
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                1
+              </span>
+              <div>
+                <strong>Open Screen Time</strong>
+                <p>
+                  iPad Settings → Screen Time. Set a <strong>separate Screen Time passcode</strong>{' '}
+                  that only grown-ups know.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                2
+              </span>
+              <div>
+                <strong>Content &amp; Privacy Restrictions</strong>
+                <p>Turn On. Set Passcode Changes and Account Changes to Don’t Allow.</p>
+              </div>
+            </li>
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                3
+              </span>
+              <div>
+                <strong>Honest limits</strong>
+                <p>
+                  This can hide some erase / account options, but it does <strong>not</strong> prevent
+                  every reset (recovery tools, another adult with the Screen Time passcode). Menus
+                  vary by iPadOS version. Soft Steps cannot block a factory reset.
+                </p>
+              </div>
+            </li>
+          </ol>
+        ) : null}
+
+        {tab === 'mdm' ? (
+          <ol className="ga-steps" data-testid="ga-mdm-steps">
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                1
+              </span>
+              <div>
+                <strong>Apple schools / clinics</strong>
+                <p>
+                  Apple School Manager (or Business Manager) + Jamf / Intune (or similar). Use
+                  Supervised mode with Single App Mode or Autonomous Single App Mode for Soft Steps,
+                  and restrict erase via MDM.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                2
+              </span>
+              <div>
+                <strong>Android Enterprise</strong>
+                <p>
+                  Device Owner enrollment + lock task / kiosk mode. Restrict factory reset in
+                  enterprise policy. Soft Steps cannot become Device Owner by itself.
+                </p>
+              </div>
+            </li>
+            <li>
+              <span className="ga-step-num" aria-hidden="true">
+                3
+              </span>
+              <div>
+                <strong>Soft Steps role</strong>
+                <p>
+                  Soft Steps has no MDM and no cloud wipe. Keep an encrypted local backup before
+                  re-enrolls. Full write-up: docs/OS_PROTECTION.md in the Soft Steps repo.
+                </p>
               </div>
             </li>
           </ol>

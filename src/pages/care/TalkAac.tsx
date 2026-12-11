@@ -118,6 +118,11 @@ const AacWordFormsPopover = lazy(() =>
 const GuidedAccessGuide = lazy(() =>
   import('../../components/GuidedAccessGuide').then((m) => ({ default: m.GuidedAccessGuide })),
 )
+const GuidedSetupChecklist = lazy(() =>
+  import('../../components/GuidedSetupChecklist').then((m) => ({
+    default: m.GuidedSetupChecklist,
+  })),
+)
 const ParentalGateModal = lazy(() =>
   import('../../components/ParentalGateModal').then((m) => ({ default: m.ParentalGateModal })),
 )
@@ -1760,6 +1765,19 @@ export function TalkAac() {
           </div>
         ) : null}
       </div>
+
+      {!locked && isParentSessionValid() ? (
+        <Suspense fallback={null}>
+          <GuidedSetupChecklist
+            mode="backup-nudge"
+            profileId={settings.activeProfileId}
+            profileName={activeProfile?.name}
+            onOpenBackup={() => {
+              setShowParentGate(true)
+            }}
+          />
+        </Suspense>
+      ) : null}
 
       {prefs.scanningEnabled && showSymbolGrid ? (
         <AacScanController
