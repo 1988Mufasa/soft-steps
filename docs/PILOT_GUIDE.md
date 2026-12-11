@@ -9,7 +9,7 @@ Use this one-pager for a first real session with a speech-language pathologist (
 ## One-page setup (before the person arrives)
 
 1. **Install** — Open Soft Steps on the tablet/phone you will use. Prefer Home Screen / native app over a browser tab.
-2. **Grown-ups unlock** — On Talk, tap **⋯** → **Grown-ups (settings & PIN)**. Solve the short grown-up check, then enter the **starter PIN `1234`**.
+2. **Grown-ups unlock** — On Talk, tap **⋯** → **Grown-ups (settings & PIN)**. Solve the short grown-up check, then enter the **starter PIN `1234`**. Treat math/PIN as a kid deterrent only — still enable **iOS Guided Access** or **Android screen pinning** (padlock → Guided Access guide).
 3. **Set your PIN** — Soft Steps forces a new 4–6 digit PIN. Write it down offline; there is no account reset.
 4. **Profile** — In Controls → **Kid / User profiles**, set name + emoji. Rate/volume sliders save as you move them; tap **Save name & emoji** for the label.
 5. **Starting profile** — On first setup (or Grown-ups → age/level), pick a guided preset: **Kid / Early Communicator** (Playful Bright + cartoon symbols, high-contrast Fitzgerald grids), **Adult / Literate** (Minimalist Dark + text-only / keyboard-first + phrase banks; Symbols/Mix still available), or **Adult Symbol / Aphasia** (photos-preferred / adult icons + larger text). Theme and symbol display stay changeable in gated **Edit Mode**. Fine-tune age band or adult communication level anytime. Younger/earlier levels **hide** some tiles (slots stay put). Existing boards migrate unchanged.

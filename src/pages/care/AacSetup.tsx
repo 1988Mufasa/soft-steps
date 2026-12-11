@@ -308,6 +308,12 @@ export function AacSetup({ onDone, embedded }: Props) {
       <p className="fine-print">
         Soft Steps never rearranges the fixed 4×4 core when you change levels or presets.
       </p>
+      <p className="fine-print" data-testid="aac-setup-soft-gate-note" role="note">
+        Grown-ups math and PIN checks deter curious taps — they are not device security. After setup,
+        use the Guided Access guide (padlock → tips) to turn on <strong>iOS Guided Access</strong> or{' '}
+        <strong>Android screen pinning</strong> so kids stay on Talk. Soft Steps stays offline with no
+        cloud accounts.
+      </p>
     </article>
   )
 }
