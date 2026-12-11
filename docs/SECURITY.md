@@ -10,7 +10,7 @@ Curious kids on a shared device. Soft Steps does **not** host child accounts or 
 - PIN lockout persisted in `localStorage` with escalating delays
 - Grown-up session: random token in `sessionStorage`, 15 min absolute / 5 min idle (client-side only)
 - Routine builder / AAC editor unlock requires the same PIN
-- Backups: AES-GCM encrypted with PIN-derived key; PIN hashes stripped from payload
+- Backups: AES-GCM encrypted with a caregiver-chosen passphrase (PBKDF2, high iterations); PIN authorizes export/import but is not the file key; PIN hashes stripped from payload; `.softsteps-backup` via share sheet / Files (no Soft Steps cloud)
 - CSP + Permissions-Policy + frame busting
 - No Stripe / checkout / payment API
 

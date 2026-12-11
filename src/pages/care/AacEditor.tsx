@@ -6,6 +6,8 @@ import { AacSessionNotes } from '../../components/AacSessionNotes'
 import { AacVoiceBankModal } from '../../components/AacVoiceBankModal'
 import { LockedGate } from '../../components/ParentLock'
 import { VoicePicker } from '../../components/VoicePicker'
+import { useDestructiveConfirm } from '../../hooks/useDestructiveConfirm'
+import { SOFT_GATE_HONEST_COPY } from '../../security/destructiveActions'
 import {
   applyBoardTemplate,
   BOARD_TEMPLATES,
@@ -63,6 +65,7 @@ const POS_OPTIONS: { id: AacPartOfSpeech; label: string }[] = [
 export function AacEditor() {
   const navigate = useNavigate()
   const { settings, updateSettings } = useApp()
+  const { requestDestructive, destructiveModal } = useDestructiveConfirm()
   // Math/Quick-Edit parent session is not enough — editor always needs PIN.
   const [unlocked, setUnlocked] = useState(false)
   const library = settings.aacLibrary
@@ -316,8 +319,15 @@ export function AacEditor() {
           setMsg('That file is not a Soft Steps AAC board.')
           return
         }
-        saveLibrary(libraryFromAacBoardFile(board))
-        setMsg('Board imported — layout, masks, and media applied.')
+        const gate = requestDestructive(
+          'import-board',
+          () => {
+            saveLibrary(libraryFromAacBoardFile(board))
+            setMsg('Board imported — layout, masks, and media applied.')
+          },
+          { confirmLabel: 'Import board' },
+        )
+        if (!gate.ok) setMsg(gate.reason)
       } catch {
         setMsg('Could not read that board file.')
       }
@@ -331,8 +341,15 @@ export function AacEditor() {
       setMsg('Preset words can be hidden, not deleted.')
       return
     }
-    saveLibrary({ ...library, buttons: library.buttons.filter((b) => b.id !== id) })
-    setMsg('Removed custom word.')
+    const gate = requestDestructive(
+      'delete-button',
+      () => {
+        saveLibrary({ ...library, buttons: library.buttons.filter((b) => b.id !== id) })
+        setMsg('Removed custom word.')
+      },
+      { detail: `“${btn.label}”`, confirmLabel: 'Delete word' },
+    )
+    if (!gate.ok) setMsg(gate.reason)
   }
 
   const addCategory = () => {
@@ -1405,9 +1422,12 @@ export function AacEditor() {
         ) : null}
 
         <p className="fine-print">
-          Parental gate: Edit requires a 3-second hold on Talk, then this PIN unlock. Preset
-          categories: {PRESET_CATEGORIES.map((c) => c.title).join(', ')}.
+          Parental gate: open from Talk after the math check, then this PIN unlock. Destructive
+          deletes and imports ask for a second confirm. {SOFT_GATE_HONEST_COPY} Preset categories:{' '}
+          {PRESET_CATEGORIES.map((c) => c.title).join(', ')}.
         </p>
+
+        {destructiveModal}
 
         {photoCapture ? (
           <AacPhotoCapture

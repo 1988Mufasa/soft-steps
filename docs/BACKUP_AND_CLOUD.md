@@ -1,0 +1,27 @@
+# Soft Steps backups & optional cloud copies
+
+## What Soft Steps does
+
+Grown-ups can export one **encrypted** `.softsteps-backup` file that holds the AAC profile data on this device (boards, motor-planning masks, photos, voice clips, settings, usage prefs; optionally all profiles). Encryption uses **WebCrypto AES-GCM** with a **caregiver-chosen passphrase** (PBKDF2-SHA256, high iteration count). Soft Steps never logs or stores that passphrase. A lost passphrase cannot be recovered.
+
+Export uses the **OS share sheet / Files / AirDrop / USB** on Capacitor builds (`@capacitor/filesystem` + `@capacitor/share`), or a browser download on web/PWA. Import uses the OS document picker (`<input type="file">`). Restore always shows a preview, asks **replace vs merge**, and writes a **pre-restore safety snapshot** on-device first. Access is **PIN-gated** (Parent Dashboard / full caregiver session). The PIN authorizes the action; it is **not** the encryption key.
+
+## What Soft Steps deliberately does **not** build
+
+| Approach | Why not |
+|----------|---------|
+| Soft Steps–operated cloud sync / accounts | Violates AAC offline / COPPA-safe “no Soft Steps servers” invariant |
+| Embedded Google Drive or iCloud SDKs | Would require OAuth tokens held by the app and network calls from Soft Steps |
+| Background automatic upload | Would need credentials, servers, or vendor APIs Soft Steps refuses to ship |
+
+**User-controlled cloud copy (supported):** after the file is encrypted on-device, the caregiver saves it into **their own** iCloud Drive or Google Drive folder via the system share sheet or Files app. Soft Steps never opens those clouds itself and remains fully usable offline without any backup.
+
+## Reminders
+
+Opt-in “backup recommended” nudges can appear when edits happened since the last encrypted export, or when the last backup was about a week ago. Reminders are local only.
+
+## Related
+
+- In-app: Grown-ups → Backup & restore
+- Security posture: [SECURITY.md](./SECURITY.md)
+- Privacy: `store/privacy/privacy-policy.md`

@@ -1,4 +1,4 @@
-import { loadCheckInHistory, type SavedCheckIn } from '../data/checkIn'
+import { loadCheckInHistory, replaceCheckInHistory, type SavedCheckIn } from '../data/checkIn'
 import {
   emptyDailyUseState,
   loadDailyUseState,
@@ -6,6 +6,22 @@ import {
   saveDailyUseState,
   type AacDailyUseState,
 } from '../data/aacDailyUse'
+import {
+  loadAllAacProgress,
+  saveAllAacProgress,
+  type AacProgressState,
+} from '../data/aacProgress'
+import {
+  loadAllMessageHistory,
+  saveAllMessageHistory,
+  type AacMessageHistoryState,
+} from '../data/aacMessageHistory'
+import {
+  loadAllPartnerModelLogs,
+  saveAllPartnerModelLogs,
+  type AacPartnerModelLogState,
+} from '../data/aacPartnerModelLog'
+import { mergeAacLibrary } from '../data/aacPresets'
 import {
   base64ToBuffer,
   bufferToBase64,
@@ -16,26 +32,53 @@ import {
 import type { ParentSettings, ProgressState } from '../types'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
 
+/** Custom offline backup extension — open with Soft Steps Grown-ups → Backup. */
+export const BACKUP_FILE_EXTENSION = '.softsteps-backup'
+export const BACKUP_MIME = 'application/vnd.softsteps.backup+json'
+export const BACKUP_FORMAT_ID = 'softsteps-backup' as const
+
+/** Passphrase KDF iterations (v3+). Higher than PIN hashes — offline backup, not interactive unlock. */
+export const BACKUP_PASSPHRASE_ITERATIONS = 600_000
+
+/** Current on-wire encrypted envelope. */
+export const BACKUP_ENVELOPE_VERSION = 3 as const
+/** Current decrypted payload shape. */
+export const BACKUP_PAYLOAD_VERSION = 3 as const
+
+export type BackupScope = 'active-profile' | 'all-profiles'
+
 export type SoftStepsBackupPayload = {
-  version: 2
+  version: 2 | 3
   exportedAt: string
   settings: ParentSettings
   progressByProfile: Record<string, ProgressState>
   checkIns: SavedCheckIn[]
   /** Daily usage log (sessions / sentences / active ms) — counts only, no content */
   dailyUse?: AacDailyUseState
+  /** AAC mastery / streaks by profile (v3) */
+  aacProgressByProfile?: Record<string, AacProgressState>
+  /** Partner message history by profile (v3) */
+  messageHistoryByProfile?: Record<string, AacMessageHistoryState>
+  /** Partner modeling replay logs by profile (v3) */
+  partnerModelByProfile?: Record<string, AacPartnerModelLogState>
+  /** What the caregiver chose to include */
+  scope?: BackupScope
+  activeProfileId?: string
 }
 
-/** Encrypted on-disk format — never stores plaintext PIN; payload omits pin secrets. */
+/** Encrypted on-disk format — never stores plaintext passphrase or PIN. */
 export type SoftStepsEncryptedBackup = {
-  version: 2
+  version: 2 | 3
   encrypted: true
+  format?: typeof BACKUP_FORMAT_ID
   exportedAt: string
   kdf: 'PBKDF2-SHA256'
   iterations: number
   salt: string
   iv: string
   ciphertext: string
+  /** Human hint only — never used for crypto */
+  keyHint?: 'passphrase' | 'pin'
 }
 
 export type SoftStepsLegacyBackup = {
@@ -45,6 +88,30 @@ export type SoftStepsLegacyBackup = {
   progressByProfile: Record<string, ProgressState>
   checkIns: SavedCheckIn[]
 }
+
+export type BackupPreview = {
+  exportedAt: string
+  envelopeVersion: number
+  payloadVersion: number
+  scope: BackupScope
+  profileCount: number
+  profileNames: string[]
+  activeProfileId: string | null
+  buttonCount: number
+  customButtonCount: number
+  photoCount: number
+  voiceClipCount: number
+  checkInCount: number
+  hasDailyUse: boolean
+  approxBytes: number
+}
+
+export type RestoreMode = 'replace' | 'merge'
+
+const SAFETY_SNAPSHOT_KEY = 'soft-steps-pre-restore-snapshot'
+const LAST_BACKUP_AT_KEY = 'soft-steps-last-backup-at'
+const EDITS_SINCE_BACKUP_KEY = 'soft-steps-edits-since-backup'
+const BACKUP_NUDGE_OPTED_IN_KEY = 'soft-steps-backup-nudge-opt-in'
 
 export function downloadText(filename: string, text: string, mime = 'text/plain') {
   const blob = new Blob([text], { type: `${mime};charset=utf-8` })
@@ -68,63 +135,164 @@ export function sanitizeSettingsForBackup(settings: ParentSettings): ParentSetti
   }
 }
 
+function countMedia(settings: ParentSettings) {
+  let photos = 0
+  let voices = 0
+  let customButtons = 0
+  for (const btn of settings.aacLibrary?.buttons ?? []) {
+    if (btn.source === 'custom') customButtons += 1
+    if (btn.photoDataUrl) photos += 1
+    if (btn.audioDataUrl) voices += 1
+  }
+  for (const card of settings.customAacCards ?? []) {
+    if (card.photoDataUrl) photos += 1
+  }
+  for (const routine of settings.routines ?? []) {
+    for (const step of routine.steps ?? []) {
+      if (step.photoDataUrl) photos += 1
+      if (step.voiceDataUrl) voices += 1
+    }
+    if (routine.thenReward?.photoDataUrl) photos += 1
+  }
+  return { photos, voices, customButtons }
+}
+
+function filterSettingsToActiveProfile(
+  settings: ParentSettings,
+  profileId: string,
+): ParentSettings {
+  const profiles = (settings.profiles ?? []).filter((p) => p.id === profileId)
+  return {
+    ...settings,
+    profiles: profiles.length ? profiles : settings.profiles,
+    activeProfileId: profileId,
+  }
+}
+
 export function buildBackupPayload(
   settings: ParentSettings,
   progressByProfile: Record<string, ProgressState>,
+  opts: { scope?: BackupScope } = {},
 ): SoftStepsBackupPayload {
+  const scope = opts.scope ?? 'all-profiles'
+  const activeId = settings.activeProfileId
+  const scopedSettings =
+    scope === 'active-profile' ? filterSettingsToActiveProfile(settings, activeId) : settings
+
+  const progress =
+    scope === 'active-profile' && activeId
+      ? { [activeId]: progressByProfile[activeId] ?? emptyProgress() }
+      : progressByProfile
+
+  const aacProgress = loadAllAacProgress()
+  const messageHistory = loadAllMessageHistory()
+  const partnerModel = loadAllPartnerModelLogs()
+
+  const pickProfileMap = <T,>(map: Record<string, T>): Record<string, T> => {
+    if (scope !== 'active-profile' || !activeId) return map
+    return map[activeId] !== undefined ? { [activeId]: map[activeId]! } : {}
+  }
+
   return {
-    version: 2,
+    version: BACKUP_PAYLOAD_VERSION,
     exportedAt: new Date().toISOString(),
-    settings: sanitizeSettingsForBackup(settings),
-    progressByProfile,
+    settings: sanitizeSettingsForBackup(scopedSettings),
+    progressByProfile: progress,
     checkIns: loadCheckInHistory(),
     dailyUse: loadDailyUseState(),
+    aacProgressByProfile: pickProfileMap(aacProgress),
+    messageHistoryByProfile: pickProfileMap(messageHistory),
+    partnerModelByProfile: pickProfileMap(partnerModel),
+    scope,
+    activeProfileId: activeId,
+  }
+}
+
+export function previewBackupPayload(payload: SoftStepsBackupPayload): BackupPreview {
+  const media = countMedia(payload.settings)
+  const names = (payload.settings.profiles ?? []).map((p) => p.name || p.id)
+  const encoded = JSON.stringify(payload)
+  return {
+    exportedAt: payload.exportedAt,
+    envelopeVersion: BACKUP_ENVELOPE_VERSION,
+    payloadVersion: payload.version,
+    scope: payload.scope ?? 'all-profiles',
+    profileCount: payload.settings.profiles?.length ?? 0,
+    profileNames: names,
+    activeProfileId: payload.activeProfileId ?? payload.settings.activeProfileId ?? null,
+    buttonCount: payload.settings.aacLibrary?.buttons?.length ?? 0,
+    customButtonCount: media.customButtons,
+    photoCount: media.photos,
+    voiceClipCount: media.voices,
+    checkInCount: Array.isArray(payload.checkIns) ? payload.checkIns.length : 0,
+    hasDailyUse: Boolean(payload.dailyUse?.byProfile && Object.keys(payload.dailyUse.byProfile).length),
+    approxBytes: encoded.length,
   }
 }
 
 export async function encryptBackup(
   payload: SoftStepsBackupPayload,
-  pin: string,
+  passphrase: string,
+  opts: { iterations?: number; keyHint?: 'passphrase' | 'pin' } = {},
 ): Promise<SoftStepsEncryptedBackup> {
+  if (!passphrase || passphrase.length < 4) {
+    throw new Error('Passphrase must be at least 4 characters.')
+  }
   const salt = randomSaltHex(16)
-  const iterations = PIN_ITERATIONS_CURRENT
-  const key = await deriveBackupKey(pin, salt, iterations)
+  const iterations = opts.iterations ?? BACKUP_PASSPHRASE_ITERATIONS
+  const key = await deriveBackupKey(passphrase, salt, iterations)
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const encoded = new TextEncoder().encode(JSON.stringify(payload))
   const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded)
   return {
-    version: 2,
+    version: BACKUP_ENVELOPE_VERSION,
     encrypted: true,
+    format: BACKUP_FORMAT_ID,
     exportedAt: payload.exportedAt,
     kdf: 'PBKDF2-SHA256',
     iterations,
     salt,
     iv: bufferToBase64(iv.buffer),
     ciphertext: bufferToBase64(cipherBuf),
+    keyHint: opts.keyHint ?? 'passphrase',
+  }
+}
+
+function normalizeDecryptedPayload(parsed: SoftStepsBackupPayload): SoftStepsBackupPayload | null {
+  if (!parsed?.settings || typeof parsed.settings !== 'object') return null
+  return {
+    ...parsed,
+    version: parsed.version === 2 ? 2 : BACKUP_PAYLOAD_VERSION,
+    settings: sanitizeSettingsForBackup(parsed.settings),
+    progressByProfile: parsed.progressByProfile || {},
+    checkIns: Array.isArray(parsed.checkIns) ? parsed.checkIns : [],
+    dailyUse: parsed.dailyUse ?? emptyDailyUseState(),
+    aacProgressByProfile: parsed.aacProgressByProfile ?? {},
+    messageHistoryByProfile: parsed.messageHistoryByProfile ?? {},
+    partnerModelByProfile: parsed.partnerModelByProfile ?? {},
+    scope: parsed.scope === 'active-profile' ? 'active-profile' : 'all-profiles',
+    activeProfileId: parsed.activeProfileId ?? parsed.settings.activeProfileId,
   }
 }
 
 export async function decryptBackup(
   file: SoftStepsEncryptedBackup,
-  pin: string,
+  passphrase: string,
 ): Promise<SoftStepsBackupPayload | null> {
   try {
     if (!file?.encrypted || !file.salt || !file.iv || !file.ciphertext) return null
-    const key = await deriveBackupKey(pin, file.salt, file.iterations || PIN_ITERATIONS_CURRENT)
+    if (!passphrase) return null
+    const iterations =
+      file.iterations ||
+      (file.version >= 3 ? BACKUP_PASSPHRASE_ITERATIONS : PIN_ITERATIONS_CURRENT)
+    const key = await deriveBackupKey(passphrase, file.salt, iterations)
     const iv = new Uint8Array(base64ToBuffer(file.iv))
     const cipher = base64ToBuffer(file.ciphertext)
     const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher)
     const parsed = JSON.parse(new TextDecoder().decode(plainBuf)) as SoftStepsBackupPayload
-    if (!parsed?.settings || typeof parsed.settings !== 'object') return null
-    return {
-      ...parsed,
-      version: 2,
-      settings: sanitizeSettingsForBackup(parsed.settings),
-      progressByProfile: parsed.progressByProfile || {},
-      checkIns: Array.isArray(parsed.checkIns) ? parsed.checkIns : [],
-      dailyUse: parsed.dailyUse ?? emptyDailyUseState(),
-    }
+    return normalizeDecryptedPayload(parsed)
   } catch {
+    // Wrong passphrase, tampered ciphertext (AES-GCM integrity), or corrupt JSON.
     return null
   }
 }
@@ -189,6 +357,44 @@ export function validateRestoredSettings(
       ...(incoming.routinePrefs || {}),
       stickers: incoming.routinePrefs?.stickers ?? [],
     },
+    aacLibrary: incoming.aacLibrary
+      ? mergeAacLibrary(incoming.aacLibrary)
+      : mergeAacLibrary(current.aacLibrary),
+  }
+}
+
+/** Merge backup settings into current — union profiles, prefer backup AAC customizations. */
+export function mergeRestoredSettings(
+  incoming: ParentSettings,
+  current: ParentSettings,
+): ParentSettings {
+  const validated = validateRestoredSettings(incoming, current)
+  const byId = new Map(current.profiles.map((p) => [p.id, p]))
+  for (const p of validated.profiles) byId.set(p.id, p)
+  const profiles = [...byId.values()]
+  const customById = new Map(current.customAacCards.map((c) => [c.id, c]))
+  for (const c of validated.customAacCards) customById.set(c.id, c)
+  return {
+    ...current,
+    ...validated,
+    pin: '',
+    pinHash: current.pinHash,
+    pinSalt: current.pinSalt,
+    pinIterations: current.pinIterations,
+    pinIsDefault: current.pinIsDefault,
+    profiles,
+    customAacCards: [...customById.values()],
+    aacLibrary: mergeAacLibrary({
+      ...current.aacLibrary,
+      ...validated.aacLibrary,
+      buttons: [
+        ...current.aacLibrary.buttons.filter(
+          (b) => !validated.aacLibrary.buttons.some((x) => x.id === b.id),
+        ),
+        ...validated.aacLibrary.buttons,
+      ],
+      prefs: { ...current.aacLibrary.prefs, ...validated.aacLibrary.prefs },
+    }),
   }
 }
 
@@ -207,9 +413,205 @@ export function validateProgressMap(
 export function parseBackupFile(raw: string): SoftStepsEncryptedBackup | SoftStepsLegacyBackup | null {
   try {
     const data = JSON.parse(raw) as SoftStepsEncryptedBackup | SoftStepsLegacyBackup
-    if (!data || (data.version !== 1 && data.version !== 2)) return null
+    if (!data || (data.version !== 1 && data.version !== 2 && data.version !== 3)) return null
+    if ('encrypted' in data && data.encrypted) {
+      if (!data.salt || !data.iv || !data.ciphertext) return null
+      if (data.version >= 3 && data.format && data.format !== BACKUP_FORMAT_ID) return null
+    }
     return data
   } catch {
     return null
+  }
+}
+
+/** Detect tampering / truncation before decrypt (structural only; AES-GCM also authenticates). */
+export function assertEncryptedBackupIntegrity(
+  file: SoftStepsEncryptedBackup,
+): { ok: true } | { ok: false; reason: string } {
+  if (!file.encrypted) return { ok: false, reason: 'Not an encrypted Soft Steps backup.' }
+  if (file.version !== 2 && file.version !== 3) {
+    return { ok: false, reason: 'Unsupported backup version.' }
+  }
+  if (file.version >= 3 && file.format && file.format !== BACKUP_FORMAT_ID) {
+    return { ok: false, reason: 'Unrecognized backup format id.' }
+  }
+  if (file.kdf !== 'PBKDF2-SHA256') return { ok: false, reason: 'Unsupported key derivation.' }
+  if (!file.salt || !/^[0-9a-f]+$/i.test(file.salt) || file.salt.length < 16) {
+    return { ok: false, reason: 'Missing or invalid salt.' }
+  }
+  if (!file.iv || !file.ciphertext) return { ok: false, reason: 'Missing ciphertext or IV.' }
+  try {
+    base64ToBuffer(file.iv)
+    base64ToBuffer(file.ciphertext)
+  } catch {
+    return { ok: false, reason: 'Tampered or corrupt encoding.' }
+  }
+  if (typeof file.iterations !== 'number' || file.iterations < 10_000) {
+    return { ok: false, reason: 'Invalid KDF iterations.' }
+  }
+  return { ok: true }
+}
+
+export function backupFilename(stamp = new Date().toISOString().slice(0, 10)): string {
+  return `soft-steps-backup-${stamp}${BACKUP_FILE_EXTENSION}`
+}
+
+/** Capture current device state before a destructive restore. */
+export function writePreRestoreSafetySnapshot(payload: SoftStepsBackupPayload) {
+  try {
+    localStorage.setItem(
+      SAFETY_SNAPSHOT_KEY,
+      JSON.stringify({
+        savedAt: new Date().toISOString(),
+        payload,
+      }),
+    )
+  } catch {
+    /* quota — restore may still proceed; UI should warn */
+  }
+}
+
+export function readPreRestoreSafetySnapshot(): SoftStepsBackupPayload | null {
+  try {
+    const raw = localStorage.getItem(SAFETY_SNAPSHOT_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { payload?: SoftStepsBackupPayload }
+    return parsed?.payload ? normalizeDecryptedPayload(parsed.payload) : null
+  } catch {
+    return null
+  }
+}
+
+export function clearPreRestoreSafetySnapshot() {
+  try {
+    localStorage.removeItem(SAFETY_SNAPSHOT_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
+export function markBackupExported(at = new Date().toISOString()) {
+  try {
+    localStorage.setItem(LAST_BACKUP_AT_KEY, at)
+    localStorage.setItem(EDITS_SINCE_BACKUP_KEY, '0')
+  } catch {
+    /* ignore */
+  }
+}
+
+export function getLastBackupAt(): string | null {
+  try {
+    return localStorage.getItem(LAST_BACKUP_AT_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function daysSinceLastBackup(now = Date.now()): number | null {
+  const at = getLastBackupAt()
+  if (!at) return null
+  const t = Date.parse(at)
+  if (!Number.isFinite(t)) return null
+  return Math.floor((now - t) / (24 * 60 * 60_000))
+}
+
+export function markEditsSinceBackup() {
+  try {
+    localStorage.setItem(EDITS_SINCE_BACKUP_KEY, '1')
+  } catch {
+    /* ignore */
+  }
+}
+
+export function hasEditsSinceBackup(): boolean {
+  try {
+    return localStorage.getItem(EDITS_SINCE_BACKUP_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function setBackupNudgeOptIn(on: boolean) {
+  try {
+    localStorage.setItem(BACKUP_NUDGE_OPTED_IN_KEY, on ? '1' : '0')
+  } catch {
+    /* ignore */
+  }
+}
+
+export function isBackupNudgeOptedIn(): boolean {
+  try {
+    return localStorage.getItem(BACKUP_NUDGE_OPTED_IN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** Opt-in reminder: edits since backup, or last backup ≥ 7 days ago, or never. */
+export function shouldNudgeBackup(now = Date.now()): boolean {
+  if (!isBackupNudgeOptedIn()) return false
+  if (hasEditsSinceBackup()) return true
+  const days = daysSinceLastBackup(now)
+  if (days === null) return true
+  return days >= 7
+}
+
+export function applyBackupPayload(
+  payload: SoftStepsBackupPayload,
+  currentSettings: ParentSettings,
+  mode: RestoreMode,
+): ParentSettings {
+  const nextSettings =
+    mode === 'merge'
+      ? mergeRestoredSettings(payload.settings, currentSettings)
+      : validateRestoredSettings(payload.settings, currentSettings)
+
+  const progressIn = validateProgressMap(payload.progressByProfile)
+  if (mode === 'merge') {
+    const current = { ...progressIn }
+    // Caller still saves via saveAllProgress — merge maps here for return path helpers.
+    void current
+  }
+
+  if (mode === 'replace') {
+    saveAllAacProgress(payload.aacProgressByProfile ?? {})
+    saveAllMessageHistory(payload.messageHistoryByProfile ?? {})
+    saveAllPartnerModelLogs(payload.partnerModelByProfile ?? {})
+    replaceCheckInHistory(payload.checkIns)
+    if (payload.dailyUse) saveDailyUseState(payload.dailyUse)
+  } else {
+    saveAllAacProgress({ ...loadAllAacProgress(), ...(payload.aacProgressByProfile ?? {}) })
+    saveAllMessageHistory({
+      ...loadAllMessageHistory(),
+      ...(payload.messageHistoryByProfile ?? {}),
+    })
+    saveAllPartnerModelLogs({
+      ...loadAllPartnerModelLogs(),
+      ...(payload.partnerModelByProfile ?? {}),
+    })
+    // Check-ins: prepend incoming, keep newest.
+    const mergedCheckIns = [...(payload.checkIns ?? []), ...loadCheckInHistory()]
+    replaceCheckInHistory(mergedCheckIns)
+    if (payload.dailyUse) restoreDailyUseFromBackup(payload.dailyUse)
+  }
+
+  return nextSettings
+}
+
+export function migrateLegacyPayload(
+  legacy: SoftStepsLegacyBackup,
+): SoftStepsBackupPayload {
+  return {
+    version: BACKUP_PAYLOAD_VERSION,
+    exportedAt: legacy.exportedAt,
+    settings: sanitizeSettingsForBackup(legacy.settings),
+    progressByProfile: legacy.progressByProfile ?? {},
+    checkIns: legacy.checkIns ?? [],
+    dailyUse: emptyDailyUseState(),
+    aacProgressByProfile: {},
+    messageHistoryByProfile: {},
+    partnerModelByProfile: {},
+    scope: 'all-profiles',
+    activeProfileId: legacy.settings?.activeProfileId,
   }
 }

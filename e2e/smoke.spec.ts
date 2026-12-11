@@ -68,6 +68,53 @@ test.describe('Soft Steps smoke', () => {
     await expect(page).toHaveURL(/\/parent/)
   })
 
+  test('Edit Mode and destructive tools stay gated from Talk', async ({ page }) => {
+    await seedE2EChallenge(page, '7')
+    // Skip first-run setup so a math unlock opens Edit Mode instead of AacSetup.
+    await page.addInitScript(() => {
+      try {
+        const raw = localStorage.getItem('soft-steps-settings')
+        const settings = raw ? JSON.parse(raw) : {}
+        settings.aacLibrary = settings.aacLibrary ?? {}
+        settings.aacLibrary.prefs = {
+          ...(settings.aacLibrary.prefs ?? {}),
+          setupComplete: true,
+        }
+        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+      } catch {
+        /* ignore */
+      }
+    })
+    await page.goto('/')
+    await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+    await expect(page.getByTestId('aac-edit-mode')).toHaveCount(0)
+    await expect(page.getByTestId('aac-edit-mode-scrim')).toHaveCount(0)
+    await expect(page.getByTestId('destructive-confirm')).toHaveCount(0)
+    await expect(page.getByTestId('reset-vocabulary')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'More options' }).click()
+    await page.getByTestId('aac-open-edit-mode').click()
+    await expect(page.getByTestId('parental-gate')).toBeVisible()
+    await expect(page.getByTestId('aac-edit-mode-scrim')).toHaveCount(0)
+
+    // Wrong answer keeps Edit Mode closed.
+    await enterGateDigits(page, '9')
+    await expect(page.getByTestId('parental-gate')).toBeVisible()
+    await expect(page.getByTestId('aac-edit-mode-scrim')).toHaveCount(0)
+    await expect(page.getByTestId('parental-gate-display')).toHaveText('· · ·')
+
+    // Fresh gate after cancel + reopen so the seeded challenge is clean.
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByTestId('parental-gate')).toHaveCount(0)
+    await page.getByRole('button', { name: 'More options' }).click()
+    await page.getByTestId('aac-open-edit-mode').click()
+    await expect(page.getByTestId('parental-gate')).toBeVisible()
+    await enterGateDigits(page, '7')
+    await expect(page.getByTestId('parental-gate')).toHaveCount(0)
+    await expect(page.getByTestId('aac-edit-mode-scrim')).toBeVisible()
+    await expect(page.getByTestId('aac-edit-mode')).toBeVisible()
+  })
+
   test('legacy learning routes redirect to Talk', async ({ page }) => {
     for (const path of ['/abc', '/hub', '/colors', '/online', '/meltdown', '/talk']) {
       await page.goto(path)
