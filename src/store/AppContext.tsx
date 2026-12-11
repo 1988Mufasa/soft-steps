@@ -19,6 +19,11 @@ import { DEFAULT_PROFILE_ID } from '../types'
 import { setAudioSensory } from '../audio/sensoryAudio'
 import { setSpeechPrefs } from '../audio/voices'
 import { syncSharedLibraryToProfile } from '../data/aacProfileLibrarySync'
+import {
+  applyTalkChromeToPrefs,
+  captureTalkChromeFromPrefs,
+  normalizeProfileTalkChrome,
+} from '../data/aacProfileTalkChrome'
 import { hashPin, verifyPin } from '../security/pinCrypto'
 import { pickRoutineForHour } from '../utils/routines'
 import {
@@ -229,6 +234,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      // Theme + contextual prompts stay per-profile (mirror active library prefs).
+      if (patch.aacLibrary) {
+        const chrome = captureTalkChromeFromPrefs(next.aacLibrary.prefs)
+        next = {
+          ...next,
+          profiles: next.profiles.map((p) =>
+            p.id === next.activeProfileId ? { ...p, talkChrome: chrome } : p,
+          ),
+        }
+      }
+
       next = withActiveProfileSynced(next)
       saveSettings(next)
       return next
@@ -321,7 +337,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const switchProfile = useCallback((profileId: string) => {
     setSettings((prev) => {
       saveProgress(progress, prev.activeProfileId)
-      let next = withActiveProfileSynced({ ...prev, activeProfileId: profileId })
+      // Persist outgoing profile theme / contextual prompts before switching.
+      const outgoingChrome = captureTalkChromeFromPrefs(prev.aacLibrary.prefs)
+      const profilesWithOutgoing = prev.profiles.map((p) =>
+        p.id === prev.activeProfileId ? { ...p, talkChrome: outgoingChrome } : p,
+      )
+      let next = withActiveProfileSynced({
+        ...prev,
+        profiles: profilesWithOutgoing,
+        activeProfileId: profileId,
+      })
       const active =
         next.profiles.find((p) => p.id === next.activeProfileId) ?? next.profiles[0]
       if (active) {
@@ -330,9 +355,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
           active.ageBand,
           active.communicationLevel,
         )
+        const incomingChrome = normalizeProfileTalkChrome(
+          active.talkChrome,
+          outgoingChrome,
+        )
         next = {
           ...next,
-          aacLibrary: synced.library,
+          aacLibrary: {
+            ...synced.library,
+            prefs: applyTalkChromeToPrefs(synced.library.prefs, incomingChrome),
+          },
+          profiles: next.profiles.map((p) =>
+            p.id === active.id ? { ...p, talkChrome: incomingChrome } : p,
+          ),
           sensory: {
             ...next.sensory,
             ...synced.sensoryPatch,

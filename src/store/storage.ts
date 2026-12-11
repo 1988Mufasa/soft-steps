@@ -1,5 +1,10 @@
 import { hashPin } from '../security/pinCrypto'
 import { mergeAacLibrary } from '../data/aacPresets'
+import {
+  applyTalkChromeToPrefs,
+  migrateProfilesTalkChrome,
+  normalizeProfileTalkChrome,
+} from '../data/aacProfileTalkChrome'
 import { normalizeKidAacVoice } from '../data/aacProfileVoice'
 import {
   DEFAULT_CARE_STATS,
@@ -177,8 +182,9 @@ function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings):
     speechRate: parsed.aacLibrary?.prefs?.speechRate,
     speechVolume: parsed.aacLibrary?.prefs?.speechVolume,
   }
+  let profiles: KidProfile[]
   if (parsed.profiles?.length) {
-    return parsed.profiles.map((p) => {
+    profiles = parsed.profiles.map((p) => {
       const ageBand = normalizeAgeSetting(p.ageBand as string)
       const communicationLevel: AacCommLevel | undefined = isAdultAgeSetting(ageBand)
         ? normalizeCommLevel(p.communicationLevel)
@@ -193,24 +199,33 @@ function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings):
           favorites: p.home?.favorites ?? [...DEFAULT_HOME.favorites],
         },
         aacVoice: normalizeKidAacVoice(p.aacVoice, boardVoice),
+        talkChrome: p.talkChrome
+          ? normalizeProfileTalkChrome(p.talkChrome)
+          : undefined,
       }
     })
-  }
-  return [
-    {
-      id: DEFAULT_PROFILE_ID,
-      name: 'My kid',
-      emoji: '🧒',
-      ageBand: normalizeAgeSetting(parsed.ageBand ?? base.ageBand),
-      home: {
-        ...DEFAULT_HOME,
-        ...parsed.home,
-        favorites: parsed.home?.favorites ?? [...DEFAULT_HOME.favorites],
+  } else {
+    profiles = [
+      {
+        id: DEFAULT_PROFILE_ID,
+        name: 'My kid',
+        emoji: '🧒',
+        ageBand: normalizeAgeSetting(parsed.ageBand ?? base.ageBand),
+        home: {
+          ...DEFAULT_HOME,
+          ...parsed.home,
+          favorites: parsed.home?.favorites ?? [...DEFAULT_HOME.favorites],
+        },
+        interestTheme: parsed.interestTheme ?? base.interestTheme,
+        aacVoice: normalizeKidAacVoice(undefined, boardVoice),
       },
-      interestTheme: parsed.interestTheme ?? base.interestTheme,
-      aacVoice: normalizeKidAacVoice(undefined, boardVoice),
-    },
-  ]
+    ]
+  }
+  // One-time: copy global theme / contextual prompts onto profiles that lack talkChrome.
+  const libraryPrefs = parsed.aacLibrary
+    ? mergeAacLibrary(parsed.aacLibrary).prefs
+    : base.aacLibrary.prefs
+  return migrateProfilesTalkChrome(profiles, libraryPrefs)
 }
 
 export function loadSettings(): ParentSettings {
@@ -266,7 +281,15 @@ export function loadSettings(): ParentSettings {
         ? parsed.interestChecklist
         : base.interestChecklist,
       customAacCards: Array.isArray(parsed.customAacCards) ? parsed.customAacCards : [],
-      aacLibrary: migrateAacLibrary(parsed),
+      aacLibrary: (() => {
+        const library = migrateAacLibrary(parsed)
+        const chrome = active?.talkChrome
+        if (!chrome) return library
+        return {
+          ...library,
+          prefs: applyTalkChromeToPrefs(library.prefs, normalizeProfileTalkChrome(chrome)),
+        }
+      })(),
       customVideos: Array.isArray(parsed.customVideos) ? parsed.customVideos : [],
       careStats: { ...DEFAULT_CARE_STATS, ...parsed.careStats },
       home: active?.home ?? {

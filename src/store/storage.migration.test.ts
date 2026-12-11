@@ -88,6 +88,67 @@ describe('loadSettings migration from older saved data', () => {
     expect(settings.aacLibrary.prefs.spokenSentenceCount).toBe(0)
     expect(settings.aacLibrary.prefs.layoutVersion).toBe(7)
     expect(coreSlots(settings.aacLibrary.buttons)).toEqual(EXPECTED_CORE)
+    // Global theme / prompts seed each profile's talkChrome once.
+    expect(settings.profiles.every((p) => p.talkChrome?.sensoryTheme)).toBe(true)
+    expect(settings.profiles[0]?.talkChrome?.spokenSentenceCount).toBe(0)
+  })
+
+  it('migrates global theme + contextual prompts onto profiles lacking talkChrome', () => {
+    const legacy = {
+      pinIsDefault: false,
+      ageBand: '5-6',
+      activeProfileId: 'kid-1',
+      profiles: [
+        {
+          id: 'kid-1',
+          name: 'Sam',
+          emoji: '🧒',
+          ageBand: '5-6',
+          home: { todayPractice: 'abc', favorites: ['talk'] },
+          interestTheme: 'dinosaurs',
+        },
+        {
+          id: 'adult-1',
+          name: 'Alex',
+          emoji: '🧑',
+          ageBand: 'adult',
+          communicationLevel: 'established',
+          home: { todayPractice: 'abc', favorites: ['talk'] },
+          interestTheme: 'patterns',
+        },
+      ],
+      aacLibrary: {
+        version: 1,
+        prefs: {
+          setupComplete: true,
+          layoutVersion: 7,
+          sensoryTheme: 'minimalist-dark',
+          spokenSentenceCount: 6,
+          contextualPrompts: {
+            guidedAccessDismissed: true,
+            personalizationDismissed: false,
+            tuningAccessDismissed: true,
+            guidedAccessShown: true,
+          },
+        },
+        buttons: [],
+        categories: [],
+        voiceBank: {},
+        gestalts: [],
+      },
+    }
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(legacy))
+    const settings = loadSettings()
+    expect(settings.profiles).toHaveLength(2)
+    for (const p of settings.profiles) {
+      expect(p.talkChrome?.sensoryTheme).toBe('minimalist-dark')
+      expect(p.talkChrome?.spokenSentenceCount).toBe(6)
+      expect(p.talkChrome?.contextualPrompts.guidedAccessDismissed).toBe(true)
+      expect(p.talkChrome?.contextualPrompts.tuningAccessDismissed).toBe(true)
+    }
+    // Active profile chrome applied onto shared library prefs.
+    expect(settings.aacLibrary.prefs.sensoryTheme).toBe('minimalist-dark')
+    expect(settings.aacLibrary.prefs.spokenSentenceCount).toBe(6)
   })
 
   it('migrates legacy coarse AAC age ranges without flipping to adult', () => {

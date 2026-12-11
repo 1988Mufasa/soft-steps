@@ -4,6 +4,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { GuidedAccessGuide } from './GuidedAccessGuide'
 
 describe('GuidedAccessGuide preference edits', () => {
+  it('states that math/PIN is a deterrent and pairs with OS Guided Access / pin', () => {
+    render(<GuidedAccessGuide onClose={() => undefined} />)
+    const note = screen.getByTestId('ga-soft-gate-note')
+    expect(note).toHaveTextContent(/deterrent/i)
+    expect(note).toHaveTextContent(/not device security/i)
+    expect(note).toHaveTextContent(/Guided Access/i)
+    expect(note).toHaveTextContent(/screen pinning/i)
+  })
+
   it('hides lock toggles when allowPreferenceEdits is false (tips-only)', async () => {
     const user = userEvent.setup()
     render(
