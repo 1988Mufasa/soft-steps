@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { GuidedAccessGuide } from '../components/GuidedAccessGuide'
 import { TherapistEducatorGuideModal } from '../components/TherapistEducatorGuideModal'
 import { VoicePicker } from '../components/VoicePicker'
 import { useParentalGate } from '../hooks/useParentalGate'
 import { getGuidedAccessStatus, type GuidedAccessStatus } from '../native/guidedAccess'
-import { loadCheckInHistory, replaceCheckInHistory } from '../data/checkIn'
+import { loadCheckInHistory } from '../data/checkIn'
 import { readCiScreenshotTarget } from '../ciScreenshot'
 import {
   ParentSessionGate,
@@ -13,8 +13,11 @@ import {
 } from '../hooks/useParentSessionGuard'
 import { clearParentSession } from '../security/parentSession'
 import { useApp, unlockNewSession } from '../store/AppContext'
-import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
 import { AacUsageLogPanel } from '../components/AacUsageLogPanel'
+
+const AacBackupPanel = lazy(() =>
+  import('../components/AacBackupPanel').then((m) => ({ default: m.AacBackupPanel })),
+)
 import {
   AAC_LEVELS,
   applyUserAgeSettingToLibrary,
@@ -48,18 +51,7 @@ import {
   DEFAULT_HOME,
   ROUTINE_HOUR_PRESETS,
 } from '../types'
-import {
-  buildBackupPayload,
-  decryptBackup,
-  downloadText,
-  encryptBackup,
-  parseBackupFile,
-  restoreDailyUseFromBackup,
-  validateProgressMap,
-  validateRestoredSettings,
-  type SoftStepsEncryptedBackup,
-  type SoftStepsLegacyBackup,
-} from '../utils/backup'
+import { downloadText } from '../utils/backup'
 import { downloadDevicePackage, parseFlexibleAacImport } from '../utils/aacDevicePackage'
 import { AacDeviceHandoff } from '../components/AacDeviceHandoff'
 import { buildWeekInsightsText } from '../utils/insights'
@@ -120,8 +112,6 @@ export function ParentDashboard() {
   const [checkIns] = useState(() => loadCheckInHistory())
   const [editName, setEditName] = useState(activeProfile?.name ?? '')
   const [editEmoji, setEditEmoji] = useState(activeProfile?.emoji ?? '🧒')
-  const [backupPin, setBackupPin] = useState('')
-  const restoreRef = useRef<HTMLInputElement>(null)
   const aacPackageRef = useRef<HTMLInputElement>(null)
   const { remainingMs, allowed } = useParentSessionGuard()
 
@@ -244,99 +234,6 @@ export function ParentDashboard() {
       }
     }
     exportInsights()
-  }
-
-  const exportBackup = async () => {
-    if (backupPin.length < 4) {
-      setSaved('Enter your grown-up PIN to encrypt the backup.')
-      return
-    }
-    const pinOk = await checkPin(backupPin)
-    if (!pinOk) {
-      setSaved('That PIN does not match this device. Use your Grown-ups PIN so you can restore later.')
-      return
-    }
-    const payload = buildBackupPayload(settings, loadAllProgress())
-    const encrypted = await encryptBackup(payload, backupPin)
-    const stamp = new Date().toISOString().slice(0, 10)
-    downloadText(
-      `soft-steps-backup-${stamp}.json`,
-      JSON.stringify(encrypted, null, 2),
-      'application/json',
-    )
-    setBackupPin('')
-    setSaved('Encrypted backup downloaded. Keep this device PIN — you need it to restore.')
-  }
-
-  const beginRestorePicker = async () => {
-    if (backupPin.length < 4) {
-      setSaved('Enter your grown-up PIN first, then tap Restore from file…')
-      return
-    }
-    const pinOk = await checkPin(backupPin)
-    if (!pinOk) {
-      setSaved('That PIN does not match this device. Fix the PIN, then try Restore again.')
-      return
-    }
-    restoreRef.current?.click()
-  }
-
-  const onRestoreFile = (file: File | null) => {
-    if (!file) return
-    if (backupPin.length < 4) {
-      setSaved('Enter your grown-up PIN first to decrypt / authorize restore.')
-      return
-    }
-    const pin = backupPin
-    const reader = new FileReader()
-    reader.onload = () => {
-      void (async () => {
-        const parsed = parseBackupFile(String(reader.result))
-        if (!parsed) {
-          setSaved('That file is not a Soft Steps backup.')
-          return
-        }
-
-        let settingsIn = null as SoftStepsLegacyBackup['settings'] | null
-        let progressIn: Record<string, import('../types').ProgressState> = {}
-        let checkInsIn = [] as ReturnType<typeof loadCheckInHistory>
-        let dailyUseIn: import('../data/aacDailyUse').AacDailyUseState | undefined
-
-        if ('encrypted' in parsed && parsed.encrypted) {
-          const plain = await decryptBackup(parsed as SoftStepsEncryptedBackup, pin)
-          if (!plain) {
-            setSaved('Could not decrypt — wrong PIN or damaged file. Re-enter the PIN and pick the file again.')
-            return
-          }
-          settingsIn = plain.settings
-          progressIn = plain.progressByProfile
-          checkInsIn = plain.checkIns
-          dailyUseIn = plain.dailyUse
-        } else {
-          // Legacy v1 plaintext: still require current PIN to authorize import
-          const legacy = parsed as SoftStepsLegacyBackup
-          settingsIn = legacy.settings
-          progressIn = legacy.progressByProfile ?? {}
-          checkInsIn = legacy.checkIns ?? []
-          dailyUseIn = undefined
-        }
-
-        if (!settingsIn) {
-          setSaved('Backup had no settings.')
-          return
-        }
-
-        const nextSettings = validateRestoredSettings(settingsIn, settings)
-        saveSettings(nextSettings)
-        saveAllProgress(validateProgressMap(progressIn))
-        replaceCheckInHistory(checkInsIn)
-        if (dailyUseIn) restoreDailyUseFromBackup(dailyUseIn)
-        setBackupPin('')
-        setSaved('Backup restored — reloading…')
-        window.setTimeout(() => window.location.reload(), 600)
-      })()
-    }
-    reader.readAsText(file)
   }
 
   const saveActiveProfile = () => {
@@ -716,50 +613,13 @@ export function ParentDashboard() {
               reader.readAsText(file)
             }}
           />
-          <p className="fine-print" style={{ marginTop: '0.75rem' }}>
-            Full app backups below are AES‑GCM encrypted with your PIN — PIN hashes are never written
-            into the file. Soft Steps stays offline after Home Screen / PWA install.
-          </p>
-          <label className="field-label">
-            Grown-ups PIN (encrypt / decrypt)
-            <input
-              className="pin-input"
-              type="password"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={6}
-              value={backupPin}
-              onChange={(e) => setBackupPin(e.target.value.replace(/\D/g, ''))}
-              autoComplete="off"
-              aria-label="Grown-ups PIN for backup encrypt or decrypt"
+          <Suspense fallback={<p className="fine-print">Loading encrypted backup tools…</p>}>
+            <AacBackupPanel
+              settings={settings}
+              checkPin={checkPin}
+              onStatus={setSaved}
             />
-          </label>
-          <div className="confirm-row">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => void exportBackup()}
-            >
-              Download encrypted backup
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => void beginRestorePicker()}
-            >
-              Restore from file…
-            </button>
-            <input
-              ref={restoreRef}
-              type="file"
-              accept="application/json,.json"
-              hidden
-              onChange={(e) => {
-                onRestoreFile(e.target.files?.[0] ?? null)
-                e.target.value = ''
-              }}
-            />
-          </div>
+          </Suspense>
         </article>
 
         <article className="dash-card">
