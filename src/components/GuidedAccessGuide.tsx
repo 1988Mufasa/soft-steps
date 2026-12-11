@@ -39,9 +39,12 @@ export function GuidedAccessGuide({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="ga-guide-title">Lock Soft Steps to Talk</h2>
-        <p className="fine-print">
-          Kids stay on the AAC board. Soft Steps cannot replace device Guided Access / screen pin
-          (no MDM), but these steps plus the in-app padlock cut accidental exits.
+        <p className="fine-print" data-testid="ga-soft-gate-note">
+          The in-app math check and Grown-ups PIN are a <strong>deterrent for curious kids</strong>,
+          not device security — anyone with DevTools or free access to the tablet can bypass them.
+          Pair Soft Steps with <strong>iOS Guided Access</strong> or <strong>Android screen
+          pinning</strong> so Home, multitasking, and browser exits stay blocked. Soft Steps has no
+          cloud accounts and cannot replace MDM.
         </p>
 
         <div className="toggle-row wrap" role="tablist" aria-label="Platform tips">
@@ -161,7 +164,8 @@ export function GuidedAccessGuide({
                   <strong>Lock-to-Talk launch</strong>
                   <p>
                     When enabled, Soft Steps opens already locked on Talk (grown-ups unlock with the
-                    math check). Pair with Guided Access / pin for real device lock.
+                    math check). That math check alone is not enough — turn on Guided Access / screen
+                    pin for a real device lock.
                   </p>
                 </div>
               </li>
