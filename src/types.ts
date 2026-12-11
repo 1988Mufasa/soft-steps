@@ -5,8 +5,10 @@ import {
   DEFAULT_KID_AAC_VOICE,
   type KidAacVoice,
 } from './data/aacProfileVoice'
+import type { ProfileTalkChrome } from './data/aacProfileTalkChrome'
 
 export type { KidAacVoice } from './data/aacProfileVoice'
+export type { ProfileTalkChrome } from './data/aacProfileTalkChrome'
 
 export type { AgeBand, AgeSetting } from './data/ageBands'
 export type { AacCommLevel } from './data/aacCommunicationLevels'
@@ -129,6 +131,11 @@ export type KidProfile = {
   interestTheme: InterestTheme
   /** Speak rate / volume — persists per profile (grown-up gated). */
   aacVoice?: KidAacVoice
+  /**
+   * Theme + contextual prompt state for this profile.
+   * Active values also live on aacLibrary.prefs while the profile is selected.
+   */
+  talkChrome?: ProfileTalkChrome
 }
 
 /** Hour window 0–23 for auto-switching active routine */
@@ -368,6 +375,16 @@ export const DEFAULT_PROFILES: KidProfile[] = [
     home: { ...DEFAULT_HOME, favorites: [...DEFAULT_HOME.favorites] },
     interestTheme: 'dinosaurs',
     aacVoice: { ...DEFAULT_KID_AAC_VOICE },
+    talkChrome: {
+      sensoryTheme: 'calm-light',
+      spokenSentenceCount: 0,
+      contextualPrompts: {
+        guidedAccessDismissed: false,
+        personalizationDismissed: false,
+        tuningAccessDismissed: false,
+        guidedAccessShown: false,
+      },
+    },
   },
 ]
 
