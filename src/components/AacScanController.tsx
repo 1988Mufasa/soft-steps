@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { AacButton } from '../data/aacPresets'
 
 export type AacScanMode = 'linear' | 'rowcol'
@@ -42,21 +42,14 @@ export function AacScanController({
   const [lockedRow, setLockedRow] = useState(0)
 
   const onSelectRef = useRef(onSelect)
-  onSelectRef.current = onSelect
   const setHighlightRef = useRef(setHighlightId)
-  setHighlightRef.current = setHighlightId
   const listRef = useRef(list)
-  listRef.current = list
   const idxRef = useRef(idx)
-  idxRef.current = idx
   const phaseRef = useRef(phase)
-  phaseRef.current = phase
   const lockedRowRef = useRef(lockedRow)
-  lockedRowRef.current = lockedRow
   const modeRef = useRef(mode)
-  modeRef.current = mode
   const colsRef = useRef(Math.max(1, columns))
-  colsRef.current = Math.max(1, columns)
+  const activeRowsRef = useRef<number[]>([])
 
   /** Absolute visual row indexes that still have at least one unmasked tile. */
   const activeRows = useMemo(() => {
@@ -72,16 +65,46 @@ export function AacScanController({
     return [...rows].sort((a, b) => a - b)
   }, [list, columns])
 
+  // Keep latest callbacks / scan state off the render path (lint: refs during render).
+  useEffect(() => {
+    onSelectRef.current = onSelect
+  }, [onSelect])
+  useEffect(() => {
+    setHighlightRef.current = setHighlightId
+  }, [setHighlightId])
+  useEffect(() => {
+    listRef.current = list
+  }, [list])
+  useEffect(() => {
+    idxRef.current = idx
+  }, [idx])
+  useEffect(() => {
+    phaseRef.current = phase
+  }, [phase])
+  useEffect(() => {
+    lockedRowRef.current = lockedRow
+  }, [lockedRow])
+  useEffect(() => {
+    modeRef.current = mode
+  }, [mode])
+  useEffect(() => {
+    colsRef.current = Math.max(1, columns)
+  }, [columns])
+  useEffect(() => {
+    activeRowsRef.current = activeRows
+  }, [activeRows])
+
   const rowCount = Math.max(1, activeRows.length)
 
-  const tilesInAbsoluteRow = (row: number, current = list) =>
-    current
+  const tilesInAbsoluteRow = useCallback((row: number, current = listRef.current) => {
+    return current
       .filter((b) => {
         if (typeof b.row === 'number') return b.row === row
         const i = current.indexOf(b)
         return Math.floor(i / Math.max(1, colsRef.current)) === row
       })
       .sort((a, b) => (a.col ?? 0) - (b.col ?? 0))
+  }, [])
 
   useEffect(() => {
     setIdx(0)
@@ -96,18 +119,18 @@ export function AacScanController({
     }
     if (mode === 'rowcol' && phase === 'row') {
       const row = activeRows[idx % activeRows.length] ?? 0
-      const first = tilesInAbsoluteRow(row)[0]
+      const first = tilesInAbsoluteRow(row, list)[0]
       setHighlightRef.current(first?.id ?? null)
       return
     }
     if (mode === 'rowcol' && phase === 'col') {
-      const rowTiles = tilesInAbsoluteRow(lockedRow)
+      const rowTiles = tilesInAbsoluteRow(lockedRow, list)
       const col = rowTiles.length ? idx % rowTiles.length : 0
       setHighlightRef.current(rowTiles[col]?.id ?? null)
       return
     }
     setHighlightRef.current(list[idx % list.length]?.id ?? null)
-  }, [enabled, idsKey, idx, list, mode, phase, lockedRow, columns, activeRows])
+  }, [enabled, idsKey, idx, list, mode, phase, lockedRow, columns, activeRows, tilesInAbsoluteRow])
 
   useEffect(() => {
     if (!enabled || !list.length || paused) return
@@ -115,7 +138,7 @@ export function AacScanController({
       const m = modeRef.current
       const current = listRef.current
       if (m === 'rowcol' && phaseRef.current === 'row') {
-        const rows = activeRows.length || 1
+        const rows = activeRowsRef.current.length || 1
         setIdx((i) => (i + 1) % rows)
         return
       }
@@ -133,12 +156,13 @@ export function AacScanController({
       setIdx((i) => (i + 1) % Math.max(current.length, 1))
     }, speedMs)
     return () => window.clearInterval(t)
-  }, [enabled, idsKey, speedMs, list.length, paused, mode, phase, activeRows])
+  }, [enabled, idsKey, speedMs, list.length, paused, mode, phase])
 
-  const activateCurrent = () => {
+  const activateCurrent = useCallback(() => {
     const current = listRef.current
+    const rows = activeRowsRef.current
     if (modeRef.current === 'rowcol' && phaseRef.current === 'row') {
-      const row = activeRows[idxRef.current % activeRows.length] ?? 0
+      const row = rows[idxRef.current % rows.length] ?? 0
       setLockedRow(row)
       lockedRowRef.current = row
       setPhase('col')
@@ -147,13 +171,7 @@ export function AacScanController({
       return
     }
     if (modeRef.current === 'rowcol' && phaseRef.current === 'col') {
-      const rowTiles = current
-        .filter((b) =>
-          typeof b.row === 'number'
-            ? b.row === lockedRowRef.current
-            : Math.floor(current.indexOf(b) / colsRef.current) === lockedRowRef.current,
-        )
-        .sort((a, b) => (a.col ?? 0) - (b.col ?? 0))
+      const rowTiles = tilesInAbsoluteRow(lockedRowRef.current, current)
       const col = rowTiles.length ? idxRef.current % rowTiles.length : 0
       const btn = rowTiles[col]
       if (btn) onSelectRef.current(btn)
@@ -164,7 +182,7 @@ export function AacScanController({
     }
     const btn = current[idxRef.current % current.length]
     if (btn) onSelectRef.current(btn)
-  }
+  }, [tilesInAbsoluteRow])
 
   useEffect(() => {
     if (!enabled) return
@@ -186,7 +204,7 @@ export function AacScanController({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [enabled, activeRows])
+  }, [enabled, activateCurrent])
 
   if (!enabled) return null
 
