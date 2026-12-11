@@ -226,6 +226,8 @@ import {
   isParentSessionValid,
   openTalkCaregiverSession,
 } from '../../security/parentSession'
+import { assertDestructiveAllowed } from '../../security/destructiveActions'
+import { useDestructiveConfirm } from '../../hooks/useDestructiveConfirm'
 import {
   ackStorageWarn,
   clearBoardDraft,
@@ -256,6 +258,7 @@ const AacSetup = lazy(() =>
 export function TalkAac() {
   const navigate = useNavigate()
   const { settings, updateSettings, activeProfile } = useApp()
+  const { requestDestructive, destructiveModal } = useDestructiveConfirm()
   const library = settings.aacLibrary
   const prefs = library.prefs
   const locked = prefs.boardLocked
@@ -885,11 +888,12 @@ export function TalkAac() {
   }
 
   const openEditMode = () => {
-    if (isParentSessionValid()) setEditModeOpen(true)
-    else {
-      setGateTarget('edit')
-      setQuickEditGate(true)
+    if (isParentSessionValid() && assertDestructiveAllowed('edit-mode').ok) {
+      setEditModeOpen(true)
+      return
     }
+    setGateTarget('edit')
+    setQuickEditGate(true)
   }
 
   const openTuning = (asPrompt = false) => {
@@ -3192,11 +3196,14 @@ export function TalkAac() {
                 })
               }}
               onClear={() => {
-                setMsgHistory((prev) => {
-                  const next = clearMessageHistory(prev)
-                  saveMessageHistory(next)
-                  return next
+                const gate = requestDestructive('clear-history', () => {
+                  setMsgHistory((prev) => {
+                    const next = clearMessageHistory(prev)
+                    saveMessageHistory(next)
+                    return next
+                  })
                 })
+                if (!gate.ok) showCareToast(gate.reason)
               }}
               onRespeak={(text) => speakBoard(text, { full: true })}
               onClose={() => setHistoryOpen(false)}
@@ -3274,6 +3281,8 @@ export function TalkAac() {
           />
         </Suspense>
       ) : null}
+
+      {destructiveModal}
 
       {ciMathGateOpen ? (
         <Suspense fallback={<p className="fine-print">Loading…</p>}>
