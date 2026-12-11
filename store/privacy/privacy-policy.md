@@ -38,7 +38,7 @@ Camera is used only when a grown-up adds a photo (stories, AAC tiles, routines).
 Soft Steps is offline-first after install. Soft Steps does not embed YouTube Kids or other external video hosts for core AAC use. Soft Steps does not sell personal data and does not show third-party ads.
 
 ## Backups
-Grown-ups may export an encrypted backup (AES‑GCM, PIN-derived key) and choose where to keep that file (Files, iCloud Drive, Google Drive, USB, etc.). Soft Steps does not automatically sync backups to Soft Steps-operated cloud storage.
+Grown-ups may export an encrypted backup (AES‑GCM, passphrase-derived key; PIN only authorizes the action) as a `.softsteps-backup` file and choose where to keep that file (Files, AirDrop, USB, or the caregiver’s own iCloud Drive / Google Drive via the OS share sheet). Soft Steps does not embed Drive/iCloud SDKs, does not hold OAuth tokens, and does not sync to Soft Steps-operated cloud storage.
 
 ## Grown-up unlock
 Parent settings require a PIN (salted PBKDF2). Unlock sessions expire. Soft Steps is not a medical device and does not diagnose or treat any condition.
