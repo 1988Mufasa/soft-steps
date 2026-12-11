@@ -158,6 +158,17 @@ export function parseQrText(raw: string): SoftStepsFolderTransfer | SoftStepsQrC
   return null
 }
 
+/**
+ * Accumulate multi-QR pages for one transfer id.
+ * Replaces a re-scanned page index; drops chunks from any other transfer.
+ */
+export function mergeIncomingQrChunk(
+  pending: SoftStepsQrChunk[],
+  chunk: SoftStepsQrChunk,
+): SoftStepsQrChunk[] {
+  return [...pending.filter((c) => c.id === chunk.id && c.i !== chunk.i), chunk]
+}
+
 export function assembleChunks(chunks: SoftStepsQrChunk[]): SoftStepsFolderTransfer | null {
   if (!chunks.length) return null
   const n = chunks[0].n

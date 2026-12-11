@@ -324,16 +324,22 @@ export function TalkAac() {
   const fatigueOn =
     prefs.fatigueAssistManual === true ||
     (prefs.fatigueAssistManual == null && prefs.fatigueAssistAuto && fatigueActive)
-  const effectivePrefs: AacPrefs = fatigueOn
-    ? {
-        ...prefs,
-        // Widen targets + soft edge pad — never rearrange slots; never enable dwell from off.
-        edgeDeadZonePx: Math.max(prefs.edgeDeadZonePx, 24) as AacPrefs['edgeDeadZonePx'],
-        dwellMs: (prefs.dwellMs > 0 ? Math.max(prefs.dwellMs, 500) : 0) as AacPrefs['dwellMs'],
-        touchDelayMs: (prefs.touchDelayMs === 0 ? 200 : prefs.touchDelayMs) as AacPrefs['touchDelayMs'],
-        largeButtons: true,
-      }
-    : prefs
+  const effectivePrefs: AacPrefs = useMemo(
+    () =>
+      fatigueOn
+        ? {
+            ...prefs,
+            // Widen targets + soft edge pad — never rearrange slots; never enable dwell from off.
+            edgeDeadZonePx: Math.max(prefs.edgeDeadZonePx, 24) as AacPrefs['edgeDeadZonePx'],
+            dwellMs: (prefs.dwellMs > 0 ? Math.max(prefs.dwellMs, 500) : 0) as AacPrefs['dwellMs'],
+            touchDelayMs: (prefs.touchDelayMs === 0
+              ? 200
+              : prefs.touchDelayMs) as AacPrefs['touchDelayMs'],
+            largeButtons: true,
+          }
+        : prefs,
+    [fatigueOn, prefs],
+  )
 
   const boardLang: AacBoardLang = prefs.boardLang === 'es' ? 'es' : 'en'
   const ttsLang = boardLang === 'es' ? 'es-ES' : 'en-US'

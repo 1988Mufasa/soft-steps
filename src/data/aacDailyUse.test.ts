@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  addLocalDays,
   checkpointActiveTime,
   clearAllDailyUse,
   clearProfileDailyUse,
@@ -113,8 +114,6 @@ describe('aacDailyUse', () => {
 
   it('splits active time across local midnight', () => {
     // Build timestamps for 23:50 yesterday → 00:10 today in local time
-    const afterMidnight = recentNoon(0)
-    afterMidnight // keep day key today
     const startOfToday = new Date()
     startOfToday.setHours(0, 0, 0, 0)
     const beforeMidnight = startOfToday.getTime() - 10 * 60_000
@@ -149,6 +148,19 @@ describe('aacDailyUse', () => {
     expect(win[6]?.sessions).toBe(1)
     expect(formatActiveDuration(72 * 60_000)).toBe('1h 12m')
     expect(formatActiveDuration(5 * 60_000)).toBe('5m')
+  })
+
+  it('uses calendar days (not 24h math) so DST cannot skip or duplicate window days', () => {
+    expect(addLocalDays('2026-03-08', 1)).toBe('2026-03-09')
+    expect(addLocalDays('2026-11-01', -1)).toBe('2026-10-31')
+    expect(addLocalDays('2026-01-01', -1)).toBe('2025-12-31')
+
+    // US spring-forward morning: subtracting N×24h from wall clock can skip a dayKey.
+    const springForwardMorning = new Date(2026, 2, 9, 0, 30, 0, 0).getTime()
+    const win = daysWindow(getProfileDailyUse(emptyDailyUseState(), 'p1'), 3, springForwardMorning)
+    const keys = win.map((d) => d.dayKey)
+    expect(keys).toEqual(['2026-03-07', '2026-03-08', '2026-03-09'])
+    expect(new Set(keys).size).toBe(3)
   })
 
   it('persists, clears per profile, and merges backup', () => {
