@@ -2053,6 +2053,7 @@ export function TalkAac() {
             onClick={speakMessage}
             disabled={!message.length || prefs.modelMode}
             aria-label="Speak the sentence"
+            data-testid="aac-speak-btn"
           >
             <Icon name="speech" />
             <span>Speak</span>
