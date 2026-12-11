@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { GuidedAccessGuide } from '../components/GuidedAccessGuide'
+import { GuidedSetupChecklist } from '../components/GuidedSetupChecklist'
 import { TherapistEducatorGuideModal } from '../components/TherapistEducatorGuideModal'
 import { VoicePicker } from '../components/VoicePicker'
 import { useParentalGate } from '../hooks/useParentalGate'
@@ -92,7 +93,9 @@ export function ParentDashboard() {
   const [saved, setSaved] = useState('')
   const [gaStatus, setGaStatus] = useState<GuidedAccessStatus | null>(null)
   const [showGaGuide, setShowGaGuide] = useState(false)
+  const [showGuidedSetup, setShowGuidedSetup] = useState(false)
   const [showTherapistGuide, setShowTherapistGuide] = useState(false)
+  const backupCardRef = useRef<HTMLElement | null>(null)
   const { requestGate: requestPrivacyGate, gateModal: privacyGateModal } = useParentalGate({
     title: 'Privacy',
     blurb: 'Grown-ups confirm before opening the privacy policy.',
@@ -470,10 +473,38 @@ export function ParentDashboard() {
         >
           For Therapists &amp; Educators
         </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          data-testid="open-guided-setup"
+          onClick={() => setShowGuidedSetup(true)}
+        >
+          Guided setup checklist
+        </button>
       </div>
 
       {showTherapistGuide ? (
         <TherapistEducatorGuideModal onClose={() => setShowTherapistGuide(false)} />
+      ) : null}
+
+      {showGuidedSetup ? (
+        <GuidedSetupChecklist
+          profileId={settings.activeProfileId}
+          profileName={activeProfile?.name}
+          onClose={() => setShowGuidedSetup(false)}
+          onOpenBackup={() => {
+            setShowGuidedSetup(false)
+            backupCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }}
+          onOpenGuidedAccess={() => {
+            setShowGuidedSetup(false)
+            setShowGaGuide(true)
+          }}
+          onOpenOsDocs={() => {
+            setShowGuidedSetup(false)
+            setShowGaGuide(true)
+          }}
+        />
       ) : null}
 
       <div className="dash-grid">
@@ -681,7 +712,7 @@ export function ParentDashboard() {
           )}
         </article>
 
-        <article className="dash-card">
+        <article className="dash-card" ref={backupCardRef} data-testid="backup-restore-card">
           <h2>Backup &amp; restore</h2>
           <AacDeviceHandoff
             onExportPackage={() => {

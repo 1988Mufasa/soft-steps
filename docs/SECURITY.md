@@ -3,7 +3,7 @@
 ## Threat model
 Curious kids on a shared device. Soft Steps does **not** host child accounts or learning data in the cloud, and has **no in-app purchases** / payment collection.
 
-**Honest limit:** the Talk math gate and Grown-ups PIN are a **deterrent**, not device security. They slow casual exits and settings edits. They do **not** protect against DevTools, sessionStorage forgery, or a kid who can leave the app. Always pair Soft Steps with **iOS Guided Access** or **Android screen pinning** (see the in-app Guided Access guide). Soft Steps has no MDM and no cloud accounts.
+**Honest limit:** the Talk math gate and Grown-ups PIN are a **deterrent**, not device security. They slow casual exits and settings edits. They do **not** protect against DevTools, sessionStorage forgery, or a kid who can leave the app. Always pair Soft Steps with **iOS Guided Access** or **Android screen pinning** (see the in-app Guided Access guide). Soft Steps has no MDM and no cloud accounts. Soft Steps **cannot** block a factory reset — see [OS_PROTECTION.md](./OS_PROTECTION.md) for Screen Time, MDM, and Android Enterprise limits.
 
 ## Frontend
 - Parent PIN: PBKDF2-SHA256 (210k iterations for new hashes), random salt, constant-time compare
