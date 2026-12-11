@@ -21,36 +21,42 @@ import {
   type PhonicsProgress,
 } from '../../audio/calmAudio'
 import { pickVoiceForBand, pickVoiceForRegion, prosodyForVoiceBand } from '../../audio/voices'
-import { AacAdvocacyStrip } from '../../components/AacAdvocacyStrip'
-import { AacBigGridOverlay } from '../../components/AacBigGridOverlay'
 import { AacBoardLock } from '../../components/AacBoardLock'
-import { AacBodyCheck } from '../../components/AacBodyCheck'
-import { AacDeviceStatus } from '../../components/AacDeviceStatus'
 import { AacFirstThenBar } from '../../components/AacFirstThenBar'
 import { AacContextBar } from '../../components/AacContextBar'
 import { AacGestaltBar } from '../../components/AacGestaltBar'
 import { AacPhrasesBar } from '../../components/AacPhrasesBar'
 import { AacFloorHoldBar } from '../../components/AacFloorHoldBar'
-import { AacEditModeDrawer } from '../../components/AacEditModeDrawer'
 import { AacEmergencyCard } from '../../components/AacEmergencyCard'
 import { AacKeyboard } from '../../components/AacKeyboard'
 import { AacMoodSwitch } from '../../components/AacMoodSwitch'
-import { AacPersonalizationCard } from '../../components/AacPersonalizationCard'
-import { AacRegulationBoard } from '../../components/AacRegulationBoard'
-import { AacTuningAccessDrawer } from '../../components/AacTuningAccessDrawer'
-import { GuidedAccessGuide } from '../../components/GuidedAccessGuide'
 import { AacScanController } from '../../components/AacScanController'
-import { AacScriptsPanel } from '../../components/AacScriptsPanel'
-import { AacFindStrip } from '../../components/AacFindStrip'
 import { AacTalkSurfaceSwitch } from '../../components/AacTalkSurfaceSwitch'
-import { AacWordFormsPopover } from '../../components/AacWordFormsPopover'
-import { ParentalGateModal } from '../../components/ParentalGateModal'
 
+/** First-paint Talk stays lean — grown-up / alternate surfaces load on demand. */
 const AacAdminPortal = lazy(() =>
   import('../../components/AacAdminPortal').then((m) => ({ default: m.AacAdminPortal })),
 )
 const AacAccessPanel = lazy(() =>
   import('../../components/AacAccessPanel').then((m) => ({ default: m.AacAccessPanel })),
+)
+const AacAdvocacyStrip = lazy(() =>
+  import('../../components/AacAdvocacyStrip').then((m) => ({ default: m.AacAdvocacyStrip })),
+)
+const AacBigGridOverlay = lazy(() =>
+  import('../../components/AacBigGridOverlay').then((m) => ({ default: m.AacBigGridOverlay })),
+)
+const AacBodyCheck = lazy(() =>
+  import('../../components/AacBodyCheck').then((m) => ({ default: m.AacBodyCheck })),
+)
+const AacDeviceStatus = lazy(() =>
+  import('../../components/AacDeviceStatus').then((m) => ({ default: m.AacDeviceStatus })),
+)
+const AacEditModeDrawer = lazy(() =>
+  import('../../components/AacEditModeDrawer').then((m) => ({ default: m.AacEditModeDrawer })),
+)
+const AacFindStrip = lazy(() =>
+  import('../../components/AacFindStrip').then((m) => ({ default: m.AacFindStrip })),
 )
 const AacMessageHistoryPanel = lazy(() =>
   import('../../components/AacMessageHistoryPanel').then((m) => ({
@@ -62,6 +68,11 @@ const AacPartnerModelReplay = lazy(() =>
     default: m.AacPartnerModelReplay,
   })),
 )
+const AacPersonalizationCard = lazy(() =>
+  import('../../components/AacPersonalizationCard').then((m) => ({
+    default: m.AacPersonalizationCard,
+  })),
+)
 const AacProgressView = lazy(() =>
   import('../../components/AacProgressView').then((m) => ({ default: m.AacProgressView })),
 )
@@ -70,6 +81,12 @@ const AacQrSharePanel = lazy(() =>
 )
 const AacQuickEditPanel = lazy(() =>
   import('../../components/AacQuickEditPanel').then((m) => ({ default: m.AacQuickEditPanel })),
+)
+const AacRegulationBoard = lazy(() =>
+  import('../../components/AacRegulationBoard').then((m) => ({ default: m.AacRegulationBoard })),
+)
+const AacScriptsPanel = lazy(() =>
+  import('../../components/AacScriptsPanel').then((m) => ({ default: m.AacScriptsPanel })),
 )
 const AacSnapAddWizard = lazy(() =>
   import('../../components/AacSnapAddWizard').then((m) => ({ default: m.AacSnapAddWizard })),
@@ -82,11 +99,27 @@ const AacSymbolSearchPanel = lazy(() =>
     default: m.AacSymbolSearchPanel,
   })),
 )
+const AacTuningAccessDrawer = lazy(() =>
+  import('../../components/AacTuningAccessDrawer').then((m) => ({
+    default: m.AacTuningAccessDrawer,
+  })),
+)
 const AacVoiceBankModal = lazy(() =>
   import('../../components/AacVoiceBankModal').then((m) => ({ default: m.AacVoiceBankModal })),
 )
 const AacVsdPanel = lazy(() =>
   import('../../components/AacVsdPanel').then((m) => ({ default: m.AacVsdPanel })),
+)
+const AacWordFormsPopover = lazy(() =>
+  import('../../components/AacWordFormsPopover').then((m) => ({
+    default: m.AacWordFormsPopover,
+  })),
+)
+const GuidedAccessGuide = lazy(() =>
+  import('../../components/GuidedAccessGuide').then((m) => ({ default: m.GuidedAccessGuide })),
+)
+const ParentalGateModal = lazy(() =>
+  import('../../components/ParentalGateModal').then((m) => ({ default: m.ParentalGateModal })),
 )
 import { readCiScreenshotTarget } from '../../ciScreenshot'
 import {
@@ -212,7 +245,9 @@ import {
 } from '../../utils/aacTapCooldown'
 import { precacheMulberryFirstRun } from '../../utils/mulberryPrecache'
 import { setKeepAwake } from '../../mobile'
-import { AacSetup } from './AacSetup'
+const AacSetup = lazy(() =>
+  import('./AacSetup').then((m) => ({ default: m.AacSetup })),
+)
 
 /**
  * Soft Steps primary interface — AAC communication board for autistic / non-verbal kids.
@@ -1405,7 +1440,9 @@ export function TalkAac() {
             <h1>Soft Steps</h1>
           </div>
         </header>
-        <AacSetup />
+        <Suspense fallback={<p className="fine-print">Loading setup…</p>}>
+          <AacSetup />
+        </Suspense>
       </section>
     )
   }
@@ -1421,16 +1458,18 @@ export function TalkAac() {
             Board lock stays on — Back to Talk keeps Soft Steps locked.
           </div>
         ) : null}
-        <AacRegulationBoard
-          onActivate={(sug) => {
-            activateSuggestion(sug)
-          }}
-          onExit={() => patchPrefs({ regulationMode: false })}
-          onOpenCalm={() => {
-            // AAC-only: Calm toolkit route is gone — stay in quiet Regulate.
-            patchPrefs({ regulationMode: true })
-          }}
-        />
+        <Suspense fallback={<p className="fine-print">Loading Regulate…</p>}>
+          <AacRegulationBoard
+            onActivate={(sug) => {
+              activateSuggestion(sug)
+            }}
+            onExit={() => patchPrefs({ regulationMode: false })}
+            onOpenCalm={() => {
+              // AAC-only: Calm toolkit route is gone — stay in quiet Regulate.
+              patchPrefs({ regulationMode: true })
+            }}
+          />
+        </Suspense>
       </section>
     )
   }
@@ -1457,7 +1496,9 @@ export function TalkAac() {
         className={`care-page aac-comm aac-body-open theme-${prefs.sensoryTheme}`}
         data-aac-theme={prefs.sensoryTheme}
       >
-        <AacBodyCheck onPick={pickBodyItem} onClose={() => setBodyOpen(false)} />
+        <Suspense fallback={<p className="fine-print">Loading…</p>}>
+          <AacBodyCheck onPick={pickBodyItem} onClose={() => setBodyOpen(false)} />
+        </Suspense>
       </section>
     )
   }
@@ -1537,7 +1578,11 @@ export function TalkAac() {
         </h1>
 
         <div className="aac-top-right">
-          {prefs.showDeviceStatus ? <AacDeviceStatus /> : null}
+          {prefs.showDeviceStatus ? (
+            <Suspense fallback={null}>
+              <AacDeviceStatus />
+            </Suspense>
+          ) : null}
           {prefs.attentionEnabled ? (
             <button
               type="button"
@@ -1726,19 +1771,21 @@ export function TalkAac() {
       ) : null}
 
       {page === 'core' && !prefs.regulationMode && findStripOpen ? (
-        <AacFindStrip
-          open={findStripOpen}
-          onToggle={() => setFindStripOpen(false)}
-          searchText={searchText}
-          onSearchText={setSearchText}
-          results={searchResults}
-          recentWords={recentWordButtons}
-          boardLang={boardLang}
-          hiddenMatchHint={findHiddenMatchHint}
-          onPick={(btn) => {
-            activate(btn)
-          }}
-        />
+        <Suspense fallback={<p className="fine-print">Loading Find…</p>}>
+          <AacFindStrip
+            open={findStripOpen}
+            onToggle={() => setFindStripOpen(false)}
+            searchText={searchText}
+            onSearchText={setSearchText}
+            results={searchResults}
+            recentWords={recentWordButtons}
+            boardLang={boardLang}
+            hiddenMatchHint={findHiddenMatchHint}
+            onPick={(btn) => {
+              activate(btn)
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {prefs.firstThenBarEnabled ? (
@@ -2136,11 +2183,13 @@ export function TalkAac() {
       ) : null}
 
       {prefs.advocacyStripEnabled && !prefs.regulationMode ? (
-        <AacAdvocacyStrip
-          theme={prefs.sensoryTheme}
-          onActivate={activateSuggestion}
-          onOpenRegulate={() => patchPrefs({ regulationMode: true })}
-        />
+        <Suspense fallback={null}>
+          <AacAdvocacyStrip
+            theme={prefs.sensoryTheme}
+            onActivate={activateSuggestion}
+            onOpenRegulate={() => patchPrefs({ regulationMode: true })}
+          />
+        </Suspense>
       ) : null}
 
       {showQuickTalk && quickTalk ? (
@@ -2583,34 +2632,38 @@ export function TalkAac() {
             </div>
           ) : page === 'scripts' ? (
             <div className="aac-page-scroll">
-              <AacScriptsPanel
-                customScripts={library.customScripts}
-                onSpeakLine={(line: AacScriptLine) => {
-                  speakCalm(line.speak, settings.sensory.soundOn, ttsOpts())
-                  if (!prefs.modelMode && prefs.messageBar) {
-                    const chip: AacButton = {
-                      id: `script-${line.id}`,
-                      label: line.label,
-                      speak: line.speak,
-                      emoji: line.emoji,
-                      categoryId: 'core',
-                      partOfSpeech: 'social',
-                      order: 0,
-                      source: 'custom',
+              <Suspense fallback={<p className="fine-print">Loading scripts…</p>}>
+                <AacScriptsPanel
+                  customScripts={library.customScripts}
+                  onSpeakLine={(line: AacScriptLine) => {
+                    speakCalm(line.speak, settings.sensory.soundOn, ttsOpts())
+                    if (!prefs.modelMode && prefs.messageBar) {
+                      const chip: AacButton = {
+                        id: `script-${line.id}`,
+                        label: line.label,
+                        speak: line.speak,
+                        emoji: line.emoji,
+                        categoryId: 'core',
+                        partOfSpeech: 'social',
+                        order: 0,
+                        source: 'custom',
+                      }
+                      setMessage((m) => [...m, chip].slice(-16))
                     }
-                    setMessage((m) => [...m, chip].slice(-16))
-                  }
-                }}
-                onClose={goBack}
-              />
+                  }}
+                  onClose={goBack}
+                />
+              </Suspense>
             </div>
           ) : page === 'big' ? (
             <div className="aac-page-scroll">
-              <AacBigGridOverlay
-                buttons={coreButtons.filter((b) => !b.folderTile)}
-                onPick={(btn) => activateTile(btn)}
-                onClose={goBack}
-              />
+              <Suspense fallback={<p className="fine-print">Loading big grid…</p>}>
+                <AacBigGridOverlay
+                  buttons={coreButtons.filter((b) => !b.folderTile)}
+                  onPick={(btn) => activateTile(btn)}
+                  onClose={goBack}
+                />
+              </Suspense>
             </div>
           ) : page === 'search' ? (
             <div className="aac-page-scroll">
@@ -2652,21 +2705,23 @@ export function TalkAac() {
                 prefs.spokenSentenceCount,
                 prefs.contextualPrompts,
               ) ? (
-                <AacPersonalizationCard
-                  onDismiss={() =>
-                    patchContextualPrompts({ personalizationDismissed: true })
-                  }
-                  onAddPhoto={() => {
-                    patchContextualPrompts({ personalizationDismissed: true })
-                    if (isParentSessionValid()) {
-                      setSnapAddPhotoFirst(true)
-                      setSnapAddOpen(true)
-                    } else {
-                      setGateTarget('snap')
-                      setQuickEditGate(true)
+                <Suspense fallback={null}>
+                  <AacPersonalizationCard
+                    onDismiss={() =>
+                      patchContextualPrompts({ personalizationDismissed: true })
                     }
-                  }}
-                />
+                    onAddPhoto={() => {
+                      patchContextualPrompts({ personalizationDismissed: true })
+                      if (isParentSessionValid()) {
+                        setSnapAddPhotoFirst(true)
+                        setSnapAddOpen(true)
+                      } else {
+                        setGateTarget('snap')
+                        setQuickEditGate(true)
+                      }
+                    }}
+                  />
+                </Suspense>
               ) : null}
               {folderButtons.map((btn) => (
                 <AacWordButton
@@ -2696,20 +2751,22 @@ export function TalkAac() {
       </div>
 
       {formsFor ? (
-        <AacWordFormsPopover
-          baseLabel={formsFor.label}
-          anchorLabel={formsFor.label}
-          forms={
-            formsFor.forms?.length
-              ? formsFor.forms
-              : wordFormsFor(formsFor.id, formsFor.label, boardLang)
-          }
-          onPick={(form) => {
-            setFormsFor(null)
-            activate(formsFor, form, Boolean(folderId))
-          }}
-          onClose={() => setFormsFor(null)}
-        />
+        <Suspense fallback={null}>
+          <AacWordFormsPopover
+            baseLabel={formsFor.label}
+            anchorLabel={formsFor.label}
+            forms={
+              formsFor.forms?.length
+                ? formsFor.forms
+                : wordFormsFor(formsFor.id, formsFor.label, boardLang)
+            }
+            onPick={(form) => {
+              setFormsFor(null)
+              activate(formsFor, form, Boolean(folderId))
+            }}
+            onClose={() => setFormsFor(null)}
+          />
+        </Suspense>
       ) : null}
 
 
@@ -2828,72 +2885,74 @@ export function TalkAac() {
       ) : null}
 
       {quickEditGate ? (
-        <ParentalGateModal
-          difficulty={prefs.unlockChallengeDifficulty}
-          title={
-            gateTarget === 'admin'
-              ? 'Grown-up Full Admin'
-              : gateTarget === 'snap'
-                ? 'Snap & Add word'
-                : gateTarget === 'edit'
-                  ? 'Edit Mode'
-                  : gateTarget === 'tuning'
-                    ? 'Tuning & Access'
-                    : gateTarget === 'context'
-                      ? 'Board context'
-                      : gateTarget === 'voice'
-                        ? 'Voice banking'
-                        : gateTarget === 'draft'
-                          ? 'Restore board draft'
-                          : gateTarget === 'find'
-                            ? 'Find symbol'
-                            : gateTarget === 'vsd'
-                              ? 'Visual scene edits'
-                              : 'Grown-up Quick-Edit'
-          }
-          blurb={
-            gateTarget === 'admin'
-              ? 'Unlock Full Admin for this session. The AAC editor and Grown-ups settings still need the parent PIN.'
-              : gateTarget === 'snap'
-                ? 'Unlock Snap & Add for this session so you can save a personal photo word.'
-                : gateTarget === 'edit'
-                  ? 'Unlock Edit Mode for themes, photos, masks, and advanced tools. Talk stays clean.'
-                  : gateTarget === 'tuning'
-                    ? 'Unlock Tuning & Access for scanning, dwell, volume, and anti-spam cooldowns.'
-                    : gateTarget === 'context'
-                      ? 'Confirm to switch Home / School board context. Core slots stay fixed.'
-                      : gateTarget === 'voice'
-                        ? 'Unlock voice banking so you can record or clear on-device clips.'
-                        : gateTarget === 'draft'
-                          ? 'Confirm before restoring the autosaved board draft.'
-                          : gateTarget === 'find'
-                            ? 'Unlock offline symbol search so you can add fringe words. Core 4×4 stays put.'
-                            : gateTarget === 'vsd'
-                              ? 'Unlock upload and hotspot editing for visual scenes. Speaking sample scenes stays open without this.'
-                              : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
-          }
-          onCancel={() => setQuickEditGate(false)}
-          onVerified={() => {
-            // Math unlocks Talk caregiver tools only — not /parent/dashboard.
-            openTalkCaregiverSession()
-            setQuickEditGate(false)
-            if (gateTarget === 'admin') setAdminOpen(true)
-            else if (gateTarget === 'snap') {
-              setSnapAddPhotoFirst(true)
-              setSnapAddOpen(true)
-            } else if (gateTarget === 'edit') setEditModeOpen(true)
-            else if (gateTarget === 'tuning') setTuningOpen(true)
-            else if (gateTarget === 'context') setContextGate(true)
-            else if (gateTarget === 'voice') setVoiceBankOpen(true)
-            else if (gateTarget === 'draft' && draftOffer) {
-              updateSettings({ aacLibrary: mergeAacLibrary(draftOffer.library) })
-              clearBoardDraft()
-              setDraftOffer(null)
-            } else if (gateTarget === 'find') setSymbolSearchOpen(true)
-            else if (gateTarget === 'vsd') setVsdOpen(true)
-            else setQuickEditOpen(true)
-          }}
-        />
+        <Suspense fallback={<p className="fine-print">Loading…</p>}>
+          <ParentalGateModal
+            difficulty={prefs.unlockChallengeDifficulty}
+            title={
+              gateTarget === 'admin'
+                ? 'Grown-up Full Admin'
+                : gateTarget === 'snap'
+                  ? 'Snap & Add word'
+                  : gateTarget === 'edit'
+                    ? 'Edit Mode'
+                    : gateTarget === 'tuning'
+                      ? 'Tuning & Access'
+                      : gateTarget === 'context'
+                        ? 'Board context'
+                        : gateTarget === 'voice'
+                          ? 'Voice banking'
+                          : gateTarget === 'draft'
+                            ? 'Restore board draft'
+                            : gateTarget === 'find'
+                              ? 'Find symbol'
+                              : gateTarget === 'vsd'
+                                ? 'Visual scene edits'
+                                : 'Grown-up Quick-Edit'
+            }
+            blurb={
+              gateTarget === 'admin'
+                ? 'Unlock Full Admin for this session. The AAC editor and Grown-ups settings still need the parent PIN.'
+                : gateTarget === 'snap'
+                  ? 'Unlock Snap & Add for this session so you can save a personal photo word.'
+                  : gateTarget === 'edit'
+                    ? 'Unlock Edit Mode for themes, photos, masks, and advanced tools. Talk stays clean.'
+                    : gateTarget === 'tuning'
+                      ? 'Unlock Tuning & Access for scanning, dwell, volume, and anti-spam cooldowns.'
+                      : gateTarget === 'context'
+                        ? 'Confirm to switch Home / School board context. Core slots stay fixed.'
+                        : gateTarget === 'voice'
+                          ? 'Unlock voice banking so you can record or clear on-device clips.'
+                          : gateTarget === 'draft'
+                            ? 'Confirm before restoring the autosaved board draft.'
+                            : gateTarget === 'find'
+                              ? 'Unlock offline symbol search so you can add fringe words. Core 4×4 stays put.'
+                              : gateTarget === 'vsd'
+                                ? 'Unlock upload and hotspot editing for visual scenes. Speaking sample scenes stays open without this.'
+                                : 'Unlock Quick-Edit for this session. The AAC editor still needs the parent PIN.'
+            }
+            onCancel={() => setQuickEditGate(false)}
+            onVerified={() => {
+              // Math unlocks Talk caregiver tools only — not /parent/dashboard.
+              openTalkCaregiverSession()
+              setQuickEditGate(false)
+              if (gateTarget === 'admin') setAdminOpen(true)
+              else if (gateTarget === 'snap') {
+                setSnapAddPhotoFirst(true)
+                setSnapAddOpen(true)
+              } else if (gateTarget === 'edit') setEditModeOpen(true)
+              else if (gateTarget === 'tuning') setTuningOpen(true)
+              else if (gateTarget === 'context') setContextGate(true)
+              else if (gateTarget === 'voice') setVoiceBankOpen(true)
+              else if (gateTarget === 'draft' && draftOffer) {
+                updateSettings({ aacLibrary: mergeAacLibrary(draftOffer.library) })
+                clearBoardDraft()
+                setDraftOffer(null)
+              } else if (gateTarget === 'find') setSymbolSearchOpen(true)
+              else if (gateTarget === 'vsd') setVsdOpen(true)
+              else setQuickEditOpen(true)
+            }}
+          />
+        </Suspense>
       ) : null}
 
 
@@ -3012,104 +3071,110 @@ export function TalkAac() {
 
       {editModeOpen ? (
         <div className="aac-overlay-scrim" data-testid="aac-edit-mode-scrim">
-          <AacEditModeDrawer
-            prefs={prefs}
-            onChange={patchPrefs}
-            onClose={() => setEditModeOpen(false)}
-            onOpenSnapAdd={() => {
-              setEditModeOpen(false)
-              setSnapAddPhotoFirst(true)
-              setSnapAddOpen(true)
-            }}
-            onOpenQuickEdit={() => {
-              setEditModeOpen(false)
-              setQuickEditOpen(true)
-            }}
-            onOpenAdmin={() => {
-              setEditModeOpen(false)
-              setAdminOpen(true)
-            }}
-            onOpenTuning={() => {
-              setEditModeOpen(false)
-              setTuningAsPrompt(false)
-              setTuningOpen(true)
-            }}
-            onOpenGuidedAccess={() => {
-              setEditModeOpen(false)
-              setGuidedAccessCanEdit(true)
-              setGuidedAccessOpen(true)
-            }}
-            onOpenEditor={() => {
-              setEditModeOpen(false)
-              navigate('/talk/edit')
-            }}
-            onOpenHistory={() => {
-              setEditModeOpen(false)
-              setHistoryOpen(true)
-            }}
-            onOpenAccessPanel={() => {
-              setEditModeOpen(false)
-              setAccessOpen(true)
-            }}
-            onTogglePartner={() => {
-              setEditModeOpen(false)
-              setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
-            }}
-            onToggleModel={() => {
-              patchPrefs({ modelMode: !prefs.modelMode })
-              setEditModeOpen(false)
-            }}
-            onToggleMaskMode={() => {
-              if (!prefs.maskPaintMode && prefs.activeMoodBoardId) {
-                showCareToast('Switch to Everyday before Mask Mode')
-                return
-              }
-              patchPrefs({ maskPaintMode: !prefs.maskPaintMode })
-              setEditModeOpen(false)
-            }}
-          />
+          <Suspense fallback={<p className="fine-print">Loading Edit Mode…</p>}>
+            <AacEditModeDrawer
+              prefs={prefs}
+              onChange={patchPrefs}
+              onClose={() => setEditModeOpen(false)}
+              onOpenSnapAdd={() => {
+                setEditModeOpen(false)
+                setSnapAddPhotoFirst(true)
+                setSnapAddOpen(true)
+              }}
+              onOpenQuickEdit={() => {
+                setEditModeOpen(false)
+                setQuickEditOpen(true)
+              }}
+              onOpenAdmin={() => {
+                setEditModeOpen(false)
+                setAdminOpen(true)
+              }}
+              onOpenTuning={() => {
+                setEditModeOpen(false)
+                setTuningAsPrompt(false)
+                setTuningOpen(true)
+              }}
+              onOpenGuidedAccess={() => {
+                setEditModeOpen(false)
+                setGuidedAccessCanEdit(true)
+                setGuidedAccessOpen(true)
+              }}
+              onOpenEditor={() => {
+                setEditModeOpen(false)
+                navigate('/talk/edit')
+              }}
+              onOpenHistory={() => {
+                setEditModeOpen(false)
+                setHistoryOpen(true)
+              }}
+              onOpenAccessPanel={() => {
+                setEditModeOpen(false)
+                setAccessOpen(true)
+              }}
+              onTogglePartner={() => {
+                setEditModeOpen(false)
+                setPartnerGate(prefs.partnerModelEnabled ? 'exit' : 'enter')
+              }}
+              onToggleModel={() => {
+                patchPrefs({ modelMode: !prefs.modelMode })
+                setEditModeOpen(false)
+              }}
+              onToggleMaskMode={() => {
+                if (!prefs.maskPaintMode && prefs.activeMoodBoardId) {
+                  showCareToast('Switch to Everyday before Mask Mode')
+                  return
+                }
+                patchPrefs({ maskPaintMode: !prefs.maskPaintMode })
+                setEditModeOpen(false)
+              }}
+            />
+          </Suspense>
         </div>
       ) : null}
 
       {tuningOpen ? (
         <div className="aac-overlay-scrim" data-testid="aac-tuning-scrim">
-          <AacTuningAccessDrawer
-            prefs={prefs}
-            onChange={patchPrefs}
-            asPrompt={tuningAsPrompt}
-            onDismissPrompt={() => {
-              patchContextualPrompts({ tuningAccessDismissed: true })
-              setTuningAsPrompt(false)
-              setTuningOpen(false)
-            }}
-            onClose={() => {
-              if (tuningAsPrompt) patchContextualPrompts({ tuningAccessDismissed: true })
-              setTuningAsPrompt(false)
-              setTuningOpen(false)
-            }}
-          />
+          <Suspense fallback={<p className="fine-print">Loading Tuning…</p>}>
+            <AacTuningAccessDrawer
+              prefs={prefs}
+              onChange={patchPrefs}
+              asPrompt={tuningAsPrompt}
+              onDismissPrompt={() => {
+                patchContextualPrompts({ tuningAccessDismissed: true })
+                setTuningAsPrompt(false)
+                setTuningOpen(false)
+              }}
+              onClose={() => {
+                if (tuningAsPrompt) patchContextualPrompts({ tuningAccessDismissed: true })
+                setTuningAsPrompt(false)
+                setTuningOpen(false)
+              }}
+            />
+          </Suspense>
         </div>
       ) : null}
 
       {guidedAccessOpen ? (
-        <GuidedAccessGuide
-          onClose={() => {
-            setGuidedAccessOpen(false)
-            setGuidedAccessCanEdit(false)
-            patchContextualPrompts({ guidedAccessDismissed: true })
-          }}
-          allowPreferenceEdits={guidedAccessCanEdit}
-          softKioskEnabled={prefs.softKioskEnabled}
-          onSoftKioskChange={(on) => patchPrefs({ softKioskEnabled: on })}
-          lockToTalkOnLaunch={prefs.lockToTalkOnLaunch}
-          onLockToTalkChange={(on) => patchPrefs({ lockToTalkOnLaunch: on })}
-          onEnableLockNow={() => {
-            setGuidedAccessOpen(false)
-            setGuidedAccessCanEdit(false)
-            patchContextualPrompts({ guidedAccessDismissed: true })
-            setBoardLocked(true)
-          }}
-        />
+        <Suspense fallback={<p className="fine-print">Loading guide…</p>}>
+          <GuidedAccessGuide
+            onClose={() => {
+              setGuidedAccessOpen(false)
+              setGuidedAccessCanEdit(false)
+              patchContextualPrompts({ guidedAccessDismissed: true })
+            }}
+            allowPreferenceEdits={guidedAccessCanEdit}
+            softKioskEnabled={prefs.softKioskEnabled}
+            onSoftKioskChange={(on) => patchPrefs({ softKioskEnabled: on })}
+            lockToTalkOnLaunch={prefs.lockToTalkOnLaunch}
+            onLockToTalkChange={(on) => patchPrefs({ lockToTalkOnLaunch: on })}
+            onEnableLockNow={() => {
+              setGuidedAccessOpen(false)
+              setGuidedAccessCanEdit(false)
+              patchContextualPrompts({ guidedAccessDismissed: true })
+              setBoardLocked(true)
+            }}
+          />
+        </Suspense>
       ) : null}
 
 
@@ -3163,58 +3228,66 @@ export function TalkAac() {
       ) : null}
 
       {gpsGate ? (
-        <ParentalGateModal
-          title="Enable GPS place detection"
-          blurb="Location stays on this device to match favorite places. Soft Steps never uploads GPS or creates an account."
-          onCancel={() => setGpsGate(false)}
-          onVerified={() => {
-            patchPrefs({ gpsContextEnabled: true })
-            setGpsGate(false)
-          }}
-        />
+        <Suspense fallback={<p className="fine-print">Loading…</p>}>
+          <ParentalGateModal
+            title="Enable GPS place detection"
+            blurb="Location stays on this device to match favorite places. Soft Steps never uploads GPS or creates an account."
+            onCancel={() => setGpsGate(false)}
+            onVerified={() => {
+              patchPrefs({ gpsContextEnabled: true })
+              setGpsGate(false)
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {partnerGate ? (
-        <ParentalGateModal
-          title={partnerGate === 'enter' ? 'Enter Partner Mode' : 'Exit Partner Mode'}
-          blurb="Partner Mode highlights a modeling path for adults. Grown-ups confirm to change it."
-          onCancel={() => setPartnerGate(null)}
-          onVerified={() => {
-            const entering = partnerGate === 'enter'
-            patchPrefs({
-              partnerModelEnabled: entering,
-              modelMode: entering ? true : prefs.modelMode,
-            })
-            setPartnerStep(0)
-            setPartnerGate(null)
-          }}
-        />
+        <Suspense fallback={<p className="fine-print">Loading…</p>}>
+          <ParentalGateModal
+            title={partnerGate === 'enter' ? 'Enter Partner Mode' : 'Exit Partner Mode'}
+            blurb="Partner Mode highlights a modeling path for adults. Grown-ups confirm to change it."
+            onCancel={() => setPartnerGate(null)}
+            onVerified={() => {
+              const entering = partnerGate === 'enter'
+              patchPrefs({
+                partnerModelEnabled: entering,
+                modelMode: entering ? true : prefs.modelMode,
+              })
+              setPartnerStep(0)
+              setPartnerGate(null)
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {showParentGate ? (
-        <ParentalGateModal
-          title="Parent Controls"
-          blurb="Grown-ups confirm before opening Parent Controls."
-          onCancel={() => setShowParentGate(false)}
-          onVerified={() => {
-            setShowParentGate(false)
-            navigate('/parent')
-          }}
-        />
+        <Suspense fallback={<p className="fine-print">Loading…</p>}>
+          <ParentalGateModal
+            title="Parent Controls"
+            blurb="Grown-ups confirm before opening Parent Controls."
+            onCancel={() => setShowParentGate(false)}
+            onVerified={() => {
+              setShowParentGate(false)
+              navigate('/parent')
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {ciMathGateOpen ? (
-        <ParentalGateModal
-          challengeMode="simple-math"
-          difficulty={prefs.unlockChallengeDifficulty}
-          title="Grown-up unlock"
-          blurb="Solve this quick math check to unlock Soft Steps grown-up tools."
-          onCancel={() => setCiMathGateOpen(false)}
-          onVerified={() => {
-            setCiMathGateOpen(false)
-            setBoardLocked(false)
-          }}
-        />
+        <Suspense fallback={<p className="fine-print">Loading…</p>}>
+          <ParentalGateModal
+            challengeMode="simple-math"
+            difficulty={prefs.unlockChallengeDifficulty}
+            title="Grown-up unlock"
+            blurb="Solve this quick math check to unlock Soft Steps grown-up tools."
+            onCancel={() => setCiMathGateOpen(false)}
+            onVerified={() => {
+              setCiMathGateOpen(false)
+              setBoardLocked(false)
+            }}
+          />
+        </Suspense>
       ) : null}
 
       {progressOpen ? (
