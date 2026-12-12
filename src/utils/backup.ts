@@ -29,6 +29,7 @@ import {
   PIN_ITERATIONS_CURRENT,
   randomSaltHex,
 } from '../security/pinCrypto'
+import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
 import type { ParentSettings, ProgressState } from '../types'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
 
@@ -39,6 +40,16 @@ export const BACKUP_FORMAT_ID = 'softsteps-backup' as const
 
 /** Passphrase KDF iterations (v3+). Higher than PIN hashes — offline backup, not interactive unlock. */
 export const BACKUP_PASSPHRASE_ITERATIONS = 600_000
+/** Reject pathological KDF iteration counts that would hang decrypt (DoS). */
+export const BACKUP_MAX_KDF_ITERATIONS = 2_000_000
+/** New exports require this many passphrase characters (UI + encryptBackup). */
+export const BACKUP_MIN_PASSPHRASE_LEN = 8
+/** Refuse huge imports before JSON.parse / decrypt (~40 MiB of UTF-16-ish text). */
+export const BACKUP_MAX_RAW_CHARS = 40 * 1024 * 1024
+/** AES-GCM standard IV length in bytes. */
+export const BACKUP_IV_BYTES = 12
+/** PBKDF2 salt length in bytes for new envelopes (hex length = 2×). */
+export const BACKUP_SALT_BYTES = 16
 
 /** Current on-wire encrypted envelope. */
 export const BACKUP_ENVELOPE_VERSION = 3 as const
@@ -193,13 +204,25 @@ export function buildBackupPayload(
     return map[activeId] !== undefined ? { [activeId]: map[activeId]! } : {}
   }
 
+  const fullDaily = loadDailyUseState()
+  const scopedDaily: AacDailyUseState =
+    scope === 'active-profile' && activeId
+      ? {
+          version: 1,
+          byProfile: fullDaily.byProfile[activeId]
+            ? { [activeId]: fullDaily.byProfile[activeId]! }
+            : {},
+        }
+      : fullDaily
+
   return {
     version: BACKUP_PAYLOAD_VERSION,
     exportedAt: new Date().toISOString(),
     settings: sanitizeSettingsForBackup(scopedSettings),
     progressByProfile: progress,
+    // Check-ins are device-global (not keyed by profile) — always include the local history.
     checkIns: loadCheckInHistory(),
-    dailyUse: loadDailyUseState(),
+    dailyUse: scopedDaily,
     aacProgressByProfile: pickProfileMap(aacProgress),
     messageHistoryByProfile: pickProfileMap(messageHistory),
     partnerModelByProfile: pickProfileMap(partnerModel),
@@ -235,13 +258,18 @@ export async function encryptBackup(
   passphrase: string,
   opts: { iterations?: number; keyHint?: 'passphrase' | 'pin' } = {},
 ): Promise<SoftStepsEncryptedBackup> {
-  if (!passphrase || passphrase.length < 4) {
-    throw new Error('Passphrase must be at least 4 characters.')
+  if (!passphrase || passphrase.length < BACKUP_MIN_PASSPHRASE_LEN) {
+    throw new Error(
+      `Passphrase must be at least ${BACKUP_MIN_PASSPHRASE_LEN} characters.`,
+    )
   }
-  const salt = randomSaltHex(16)
+  const salt = randomSaltHex(BACKUP_SALT_BYTES)
   const iterations = opts.iterations ?? BACKUP_PASSPHRASE_ITERATIONS
+  if (iterations < 10_000 || iterations > BACKUP_MAX_KDF_ITERATIONS) {
+    throw new Error('Invalid KDF iteration count.')
+  }
   const key = await deriveBackupKey(passphrase, salt, iterations)
-  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const iv = crypto.getRandomValues(new Uint8Array(BACKUP_IV_BYTES))
   const encoded = new TextEncoder().encode(JSON.stringify(payload))
   const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded)
   return {
@@ -412,6 +440,7 @@ export function validateProgressMap(
 
 export function parseBackupFile(raw: string): SoftStepsEncryptedBackup | SoftStepsLegacyBackup | null {
   try {
+    if (typeof raw !== 'string' || raw.length > BACKUP_MAX_RAW_CHARS) return null
     const data = JSON.parse(raw) as SoftStepsEncryptedBackup | SoftStepsLegacyBackup
     if (!data || (data.version !== 1 && data.version !== 2 && data.version !== 3)) return null
     if ('encrypted' in data && data.encrypted) {
@@ -436,17 +465,35 @@ export function assertEncryptedBackupIntegrity(
     return { ok: false, reason: 'Unrecognized backup format id.' }
   }
   if (file.kdf !== 'PBKDF2-SHA256') return { ok: false, reason: 'Unsupported key derivation.' }
-  if (!file.salt || !/^[0-9a-f]+$/i.test(file.salt) || file.salt.length < 16) {
+  // Require ≥16-byte salt (32 hex chars). Weaker salts are rejected before decrypt.
+  if (
+    !file.salt ||
+    !/^[0-9a-f]+$/i.test(file.salt) ||
+    file.salt.length % 2 !== 0 ||
+    file.salt.length < BACKUP_SALT_BYTES * 2
+  ) {
     return { ok: false, reason: 'Missing or invalid salt.' }
   }
   if (!file.iv || !file.ciphertext) return { ok: false, reason: 'Missing ciphertext or IV.' }
   try {
-    base64ToBuffer(file.iv)
-    base64ToBuffer(file.ciphertext)
+    const ivBytes = new Uint8Array(base64ToBuffer(file.iv))
+    if (ivBytes.byteLength !== BACKUP_IV_BYTES) {
+      return { ok: false, reason: 'Invalid AES-GCM IV length.' }
+    }
+    const cipherBytes = new Uint8Array(base64ToBuffer(file.ciphertext))
+    // Ciphertext must include AES-GCM auth tag (≥16 bytes) plus some payload.
+    if (cipherBytes.byteLength < 17) {
+      return { ok: false, reason: 'Tampered or truncated ciphertext.' }
+    }
   } catch {
     return { ok: false, reason: 'Tampered or corrupt encoding.' }
   }
-  if (typeof file.iterations !== 'number' || file.iterations < 10_000) {
+  if (
+    typeof file.iterations !== 'number' ||
+    !Number.isFinite(file.iterations) ||
+    file.iterations < 10_000 ||
+    file.iterations > BACKUP_MAX_KDF_ITERATIONS
+  ) {
     return { ok: false, reason: 'Invalid KDF iterations.' }
   }
   return { ok: true }
@@ -456,18 +503,18 @@ export function backupFilename(stamp = new Date().toISOString().slice(0, 10)): s
   return `soft-steps-backup-${stamp}${BACKUP_FILE_EXTENSION}`
 }
 
-/** Capture current device state before a destructive restore. */
-export function writePreRestoreSafetySnapshot(payload: SoftStepsBackupPayload) {
+/** Capture current device state before a destructive restore. Returns false on quota / write failure. */
+export function writePreRestoreSafetySnapshot(payload: SoftStepsBackupPayload): boolean {
   try {
-    localStorage.setItem(
-      SAFETY_SNAPSHOT_KEY,
-      JSON.stringify({
-        savedAt: new Date().toISOString(),
-        payload,
-      }),
-    )
+    const raw = JSON.stringify({
+      savedAt: new Date().toISOString(),
+      payload,
+    })
+    localStorage.setItem(SAFETY_SNAPSHOT_KEY, raw)
+    // Confirm the write stuck (some browsers fail quietly near quota).
+    return localStorage.getItem(SAFETY_SNAPSHOT_KEY) === raw
   } catch {
-    /* quota — restore may still proceed; UI should warn */
+    return false
   }
 }
 
@@ -566,13 +613,6 @@ export function applyBackupPayload(
       ? mergeRestoredSettings(payload.settings, currentSettings)
       : validateRestoredSettings(payload.settings, currentSettings)
 
-  const progressIn = validateProgressMap(payload.progressByProfile)
-  if (mode === 'merge') {
-    const current = { ...progressIn }
-    // Caller still saves via saveAllProgress — merge maps here for return path helpers.
-    void current
-  }
-
   if (mode === 'replace') {
     saveAllAacProgress(payload.aacProgressByProfile ?? {})
     saveAllMessageHistory(payload.messageHistoryByProfile ?? {})
@@ -596,6 +636,74 @@ export function applyBackupPayload(
   }
 
   return nextSettings
+}
+
+function writeProgressForRestore(
+  payload: SoftStepsBackupPayload,
+  mode: RestoreMode,
+) {
+  const progressMap = validateProgressMap(payload.progressByProfile)
+  if (mode === 'merge') {
+    const current = loadAllProgress()
+    const merged: Record<string, ProgressState> = { ...current }
+    for (const [id, prog] of Object.entries(progressMap)) {
+      merged[id] = { ...emptyProgress(), ...(current[id] ?? {}), ...prog }
+    }
+    saveAllProgress(merged)
+  } else {
+    saveAllProgress(progressMap)
+  }
+}
+
+export type BackupRestoreCommit =
+  | { ok: true; settings: ParentSettings }
+  | { ok: false; reason: string; rolledBack: boolean }
+
+/**
+ * Write a safety snapshot, apply restore (settings + progress + AAC side stores),
+ * and roll back from the snapshot if any step throws (e.g. quota mid-write).
+ */
+export function commitBackupRestore(
+  payload: SoftStepsBackupPayload,
+  currentSettings: ParentSettings,
+  mode: RestoreMode,
+): BackupRestoreCommit {
+  const safety = buildBackupPayload(currentSettings, loadAllProgress(), {
+    scope: 'all-profiles',
+  })
+  if (!writePreRestoreSafetySnapshot(safety)) {
+    return {
+      ok: false,
+      reason:
+        'Could not write a safety snapshot (storage may be full). Free space or clear old data, then try again.',
+      rolledBack: false,
+    }
+  }
+
+  try {
+    const nextSettings = applyBackupPayload(payload, currentSettings, mode)
+    writeProgressForRestore(payload, mode)
+    saveSettings(nextSettings)
+    return { ok: true, settings: nextSettings }
+  } catch (err) {
+    let rolledBack = false
+    try {
+      const snap = readPreRestoreSafetySnapshot()
+      if (snap) {
+        const restored = applyBackupPayload(snap, currentSettings, 'replace')
+        writeProgressForRestore(snap, 'replace')
+        saveSettings(restored)
+        rolledBack = true
+      }
+    } catch {
+      /* best-effort rollback */
+    }
+    return {
+      ok: false,
+      reason: err instanceof Error ? err.message : 'Restore failed.',
+      rolledBack,
+    }
+  }
 }
 
 export function migrateLegacyPayload(

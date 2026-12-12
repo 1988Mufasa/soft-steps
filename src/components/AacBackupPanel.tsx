@@ -5,12 +5,14 @@
 
 import { useRef, useState } from 'react'
 import { useDestructiveConfirm } from '../hooks/useDestructiveConfirm'
-import { emptyProgress, type ParentSettings, type ProgressState } from '../types'
+import type { ParentSettings } from '../types'
 import {
-  applyBackupPayload,
   assertEncryptedBackupIntegrity,
-  buildBackupPayload,
+  BACKUP_MAX_RAW_CHARS,
+  BACKUP_MIN_PASSPHRASE_LEN,
   backupFilename,
+  buildBackupPayload,
+  commitBackupRestore,
   daysSinceLastBackup,
   decryptBackup,
   encryptBackup,
@@ -22,8 +24,6 @@ import {
   previewBackupPayload,
   setBackupNudgeOptIn,
   shouldNudgeBackup,
-  validateProgressMap,
-  writePreRestoreSafetySnapshot,
   type BackupPreview,
   type BackupScope,
   type RestoreMode,
@@ -31,8 +31,9 @@ import {
   type SoftStepsEncryptedBackup,
   type SoftStepsLegacyBackup,
 } from '../utils/backup'
+import { toggleGuidedSetupStep } from '../data/aacGuidedSetup'
 import { BACKUP_FILE_ACCEPT, shareEncryptedBackupFile } from '../utils/backupIo'
-import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
+import { loadAllProgress } from '../store/storage'
 
 type Props = {
   settings: ParentSettings
@@ -92,8 +93,10 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
       onStatus('Enter your Grown-ups PIN first (authorizes export — not the encryption key).')
       return
     }
-    if (passphrase.length < 8) {
-      onStatus('Choose a backup passphrase of at least 8 characters. Soft Steps cannot recover it.')
+    if (passphrase.length < BACKUP_MIN_PASSPHRASE_LEN) {
+      onStatus(
+        `Choose a backup passphrase of at least ${BACKUP_MIN_PASSPHRASE_LEN} characters. Soft Steps cannot recover it.`,
+      )
       return
     }
     if (passphrase !== passphraseConfirm) {
@@ -120,6 +123,10 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
         return
       }
       markBackupExported()
+      // Checklist step completes only after a successful encrypted export.
+      if (settings.activeProfileId) {
+        toggleGuidedSetupStep(settings.activeProfileId, 'export-backup', true)
+      }
       clearSecrets()
       onStatus(
         result.method === 'share'
@@ -163,13 +170,27 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
       setPhase('idle')
       return
     }
+    // Cap before FileReader allocates a giant string (approx UTF-16 bytes ≈ 2× chars).
+    if (file.size > BACKUP_MAX_RAW_CHARS) {
+      onStatus(
+        'That backup file is too large to import safely on this device. Try an active-profile export or remove large photos first.',
+      )
+      setPhase('idle')
+      return
+    }
     const pass = passphrase
     setPhase('decrypting')
     const reader = new FileReader()
     reader.onload = () => {
       void (async () => {
         try {
-          const parsed = parseBackupFile(String(reader.result ?? ''))
+          const raw = String(reader.result ?? '')
+          if (raw.length > BACKUP_MAX_RAW_CHARS) {
+            onStatus('That backup file is too large to import safely on this device.')
+            setPhase('idle')
+            return
+          }
+          const parsed = parseBackupFile(raw)
           if (!parsed) {
             onStatus('That file is not a Soft Steps backup.')
             setPhase('idle')
@@ -198,6 +219,9 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
             payload = migrateLegacyPayload(parsed as SoftStepsLegacyBackup)
           }
 
+          // Drop passphrase from React state once plaintext is in memory for preview.
+          setPassphrase('')
+          setPassphraseConfirm('')
           setPendingPayload(payload)
           setPreview(previewBackupPayload(payload))
           setConfirmRestore(false)
@@ -221,39 +245,27 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
       return
     }
     setPhase('restoring')
-    try {
-      // Safety snapshot of current device state (on-device only).
-      const safety = buildBackupPayload(settings, loadAllProgress(), { scope: 'all-profiles' })
-      writePreRestoreSafetySnapshot(safety)
-
-      const nextSettings = applyBackupPayload(pendingPayload, settings, restoreMode)
-      const progressMap = validateProgressMap(pendingPayload.progressByProfile)
-      if (restoreMode === 'merge') {
-        const current = loadAllProgress()
-        const merged: Record<string, ProgressState> = { ...current }
-        for (const [id, prog] of Object.entries(progressMap)) {
-          merged[id] = { ...emptyProgress(), ...(current[id] ?? {}), ...prog }
-        }
-        saveAllProgress(merged)
-      } else {
-        saveAllProgress(progressMap)
-      }
-      saveSettings(nextSettings)
-      clearSecrets()
-      setPendingPayload(null)
-      setPreview(null)
-      setConfirmRestore(false)
-      onRestored?.(nextSettings)
+    const result = commitBackupRestore(pendingPayload, settings, restoreMode)
+    if (!result.ok) {
       onStatus(
-        restoreMode === 'replace'
-          ? 'Backup restored (replace). Reloading… A safety snapshot was saved on this device before overwrite.'
-          : 'Backup merged. Reloading… A safety snapshot was saved on this device before merge.',
+        result.rolledBack
+          ? `${result.reason} Soft Steps restored the pre-restore safety snapshot.`
+          : result.reason,
       )
-      window.setTimeout(() => window.location.reload(), 700)
-    } catch (err) {
-      onStatus(err instanceof Error ? err.message : 'Restore failed.')
       setPhase('preview')
+      return
     }
+    clearSecrets()
+    setPendingPayload(null)
+    setPreview(null)
+    setConfirmRestore(false)
+    onRestored?.(result.settings)
+    onStatus(
+      restoreMode === 'replace'
+        ? 'Backup restored (replace). Reloading… A safety snapshot was saved on this device before overwrite.'
+        : 'Backup merged. Reloading… A safety snapshot was saved on this device before merge.',
+    )
+    window.setTimeout(() => window.location.reload(), 700)
   }
 
   const confirmAndRestore = async () => {
