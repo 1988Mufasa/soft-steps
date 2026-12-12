@@ -63,5 +63,23 @@
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
     "workbox-window": "^7.4.1"
-  }
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "tar": "8.1.8",
+    "terser": "5.51.4",
+    "minimatch": "11.0.12",
+    "glob": "15.0.3",
+    "css-what": "8.1.0"
+  },
+  "lavamoat": {
+    "allowScripts": {
+      "core-js": true,
+      "fsevents": true
+    }
+  },
+  "trustedDependencies": [
+    "core-js",
+    "fsevents"
+  ]
 }
