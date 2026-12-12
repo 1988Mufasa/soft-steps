@@ -1,0 +1,2 @@
+package_name("com.softsteps.aac")
+# json_key_file(ENV["SUPPLY_JSON_KEY"])  # Play Console service account JSON — local path only

@@ -1,0 +1,117 @@
+# Manual-only beta artifact workflow.
+# Daniel must add repository secrets before enabling the upload jobs.
+# Never commit keystores, ASC .p8 keys, or Play service-account JSON.
+
+name: Beta release (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which artifact to build
+        required: true
+        type: choice
+        options:
+          - android-aab
+          - ios-note-only
+        default: android-aab
+      bump_build:
+        description: Increment native build numbers before packaging
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: beta-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android-aab:
+    if: inputs.platform == 'android-aab'
+    name: Android AAB (unsigned unless secrets present)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install npm deps
+        run: npm ci
+
+      - name: Optionally bump build numbers
+        if: inputs.bump_build
+        run: |
+          chmod +x scripts/beta/bump-build.sh
+          ./scripts/beta/bump-build.sh
+
+      - name: Web build + Capacitor sync
+        run: npm run build && npx cap sync android
+
+      - name: Decode upload keystore (optional)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "No ANDROID_KEYSTORE_BASE64 secret — building without Play signing."
+            exit 0
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/upload.jks
+          cat > android/keystore.properties <<EOF
+          storeFile=upload.jks
+          storePassword=${ANDROID_KEYSTORE_PASSWORD}
+          keyAlias=${ANDROID_KEY_ALIAS}
+          keyPassword=${ANDROID_KEY_PASSWORD}
+          EOF
+
+      - name: Assemble AAB
+        run: |
+          chmod +x scripts/beta/android-bundle.sh
+          ./scripts/beta/android-bundle.sh release
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soft-steps-android-aab
+          path: android/app/build/outputs/bundle/**/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Reminder — Play upload is manual unless you add supply secrets
+        run: |
+          echo "Download the AAB artifact and upload via Play Console Internal testing,"
+          echo "or configure SUPPLY_JSON_KEY locally / as a secret and run android/fastlane internal."
+          echo "Do not commit the keystore or service-account JSON."
+
+  ios-note:
+    if: inputs.platform == 'ios-note-only'
+    name: iOS archive note
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain Mac requirement
+        run: |
+          echo "iOS archive/upload cannot run on Linux GitHub-hosted runners for this Capacitor project"
+          echo "without a custom macOS runner + signing secrets."
+          echo "On a Mac: follow docs/beta/TESTFLIGHT.md and scripts/beta/ios-archive-upload.sh"
+          echo "Secrets Daniel adds when using a future macOS runner:"
+          echo "  APP_STORE_CONNECT_KEY_ID"
+          echo "  APP_STORE_CONNECT_ISSUER_ID"
+          echo "  APP_STORE_CONNECT_API_KEY_P8 (file contents)"
+          echo "  APPLE_TEAM_ID"

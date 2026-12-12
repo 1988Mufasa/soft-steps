@@ -40,21 +40,27 @@ cd soft-steps
 git pull
 npm install
 npm run build && npx cap sync ios
-# open ios/App/App.xcworkspace → Archive → Upload
+# open ios/App/App.xcodeproj → Archive → Upload
+# or: ./scripts/beta/ios-archive-upload.sh  (Mac + Xcode; see docs/beta/TESTFLIGHT.md)
 ```
 - [ ] Archive on **Any iOS Device**  
 - [ ] Upload to App Store Connect  
 - [ ] Wait for processing; add internal TestFlight testers  
+- [ ] Paste `docs/beta/WHAT_TO_TEST.md` into TestFlight “What to Test”  
 - [ ] Smoke-test offline Talk board, voice bank mic, Find strip, scanning, import/export, parental gate  
 
 ### Play Internal testing
 ```bash
 npm run build && npx cap sync android
-# Android Studio → Generate Signed Bundle (AAB)
+# Prefer: ./scripts/beta/android-bundle.sh  (needs android/keystore.properties)
+# or Android Studio → Generate Signed Bundle (AAB)
 ```
 - [ ] Upload AAB to Internal testing track  
 - [ ] Add testers; install via Play link  
 - [ ] Same AAC smoke-test on a physical Android tablet/phone  
+- [ ] See also `docs/beta/` for beta release notes + versioning  
+
+Beta pack: [`docs/beta/README.md`](../docs/beta/README.md).
 
 ## Store QA (device)
 - [ ] Core 4×4 slots never rearrange; landscape board fits without page scroll  

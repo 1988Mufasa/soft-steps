@@ -1,0 +1,23 @@
+# Minimal Play Internal testing lane. Never commit the service-account JSON.
+default_platform(:android)
+
+platform :android do
+  desc "Build release AAB and upload to Play Internal testing"
+  lane :internal do
+    gradle(
+      task: "bundle",
+      build_type: "Release",
+      project_dir: "."
+    )
+
+    supply(
+      track: "internal",
+      aab: "app/build/outputs/bundle/release/app-release.aab",
+      json_key: ENV.fetch("SUPPLY_JSON_KEY"),
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+      release_status: "draft"
+    )
+  end
+end

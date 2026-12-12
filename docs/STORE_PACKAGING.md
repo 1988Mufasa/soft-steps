@@ -10,6 +10,10 @@
 - **Category:** Education / Kids  
 - **Age:** 3–13 children + adult AAC profiles (grown-up gated controls)
 
+## Beta testing
+- TestFlight / Play Internal pack: [`docs/beta/README.md`](./beta/README.md)  
+- Tester notes: [`docs/beta/RELEASE_NOTES.md`](./beta/RELEASE_NOTES.md)
+
 ## Device QA
 - Tablet script: [`docs/DEVICE_TEST_CHECKLIST.md`](./DEVICE_TEST_CHECKLIST.md)
 
