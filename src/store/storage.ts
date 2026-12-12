@@ -199,9 +199,8 @@ function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings):
           favorites: p.home?.favorites ?? [...DEFAULT_HOME.favorites],
         },
         aacVoice: normalizeKidAacVoice(p.aacVoice, boardVoice),
-        talkChrome: p.talkChrome
-          ? normalizeProfileTalkChrome(p.talkChrome)
-          : undefined,
+        // Keep partial chrome; migrateProfilesTalkChrome fills symbolDisplay/theme from library prefs.
+        talkChrome: p.talkChrome ?? undefined,
       }
     })
   } else {

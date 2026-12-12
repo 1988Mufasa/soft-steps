@@ -93,7 +93,7 @@ describe('loadSettings migration from older saved data', () => {
     expect(settings.profiles[0]?.talkChrome?.spokenSentenceCount).toBe(0)
   })
 
-  it('migrates global theme + contextual prompts onto profiles lacking talkChrome', () => {
+  it('migrates global theme + symbolDisplay + contextual prompts onto profiles lacking talkChrome', () => {
     const legacy = {
       pinIsDefault: false,
       ageBand: '5-6',
@@ -115,6 +115,17 @@ describe('loadSettings migration from older saved data', () => {
           communicationLevel: 'established',
           home: { todayPractice: 'abc', favorites: ['talk'] },
           interestTheme: 'patterns',
+          // Legacy chrome without symbolDisplay — should pick up global "text".
+          talkChrome: {
+            sensoryTheme: 'playful-bright',
+            spokenSentenceCount: 2,
+            contextualPrompts: {
+              guidedAccessDismissed: false,
+              personalizationDismissed: false,
+              tuningAccessDismissed: false,
+              guidedAccessShown: false,
+            },
+          },
         },
       ],
       aacLibrary: {
@@ -123,6 +134,7 @@ describe('loadSettings migration from older saved data', () => {
           setupComplete: true,
           layoutVersion: 7,
           sensoryTheme: 'minimalist-dark',
+          symbolDisplay: 'text',
           spokenSentenceCount: 6,
           contextualPrompts: {
             guidedAccessDismissed: true,
@@ -140,14 +152,18 @@ describe('loadSettings migration from older saved data', () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(legacy))
     const settings = loadSettings()
     expect(settings.profiles).toHaveLength(2)
-    for (const p of settings.profiles) {
-      expect(p.talkChrome?.sensoryTheme).toBe('minimalist-dark')
-      expect(p.talkChrome?.spokenSentenceCount).toBe(6)
-      expect(p.talkChrome?.contextualPrompts.guidedAccessDismissed).toBe(true)
-      expect(p.talkChrome?.contextualPrompts.tuningAccessDismissed).toBe(true)
-    }
+    const kid = settings.profiles.find((p) => p.id === 'kid-1')
+    const adult = settings.profiles.find((p) => p.id === 'adult-1')
+    expect(kid?.talkChrome?.sensoryTheme).toBe('minimalist-dark')
+    expect(kid?.talkChrome?.symbolDisplay).toBe('text')
+    expect(kid?.talkChrome?.spokenSentenceCount).toBe(6)
+    expect(kid?.talkChrome?.contextualPrompts.guidedAccessDismissed).toBe(true)
+    expect(adult?.talkChrome?.sensoryTheme).toBe('playful-bright')
+    expect(adult?.talkChrome?.symbolDisplay).toBe('text')
+    expect(adult?.talkChrome?.spokenSentenceCount).toBe(2)
     // Active profile chrome applied onto shared library prefs.
     expect(settings.aacLibrary.prefs.sensoryTheme).toBe('minimalist-dark')
+    expect(settings.aacLibrary.prefs.symbolDisplay).toBe('text')
     expect(settings.aacLibrary.prefs.spokenSentenceCount).toBe(6)
   })
 

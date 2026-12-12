@@ -2,9 +2,9 @@
 
 ## What Soft Steps does
 
-Grown-ups can export one **encrypted** `.softsteps-backup` file that holds the AAC profile data on this device (boards, motor-planning masks, photos, voice clips, settings, usage prefs; optionally all profiles). Encryption uses **WebCrypto AES-GCM** with a **caregiver-chosen passphrase** (PBKDF2-SHA256, high iteration count). Soft Steps never logs or stores that passphrase. A lost passphrase cannot be recovered.
+Grown-ups can export one **encrypted** `.softsteps-backup` file that holds the AAC profile data on this device (boards, motor-planning masks, photos, voice clips, settings, check-ins, usage **counts** only — no spoken message text; optionally all profiles). Encryption uses **WebCrypto AES-GCM** with a **caregiver-chosen passphrase** (PBKDF2-SHA256, 600k iterations). Soft Steps never logs or stores that passphrase. A lost passphrase cannot be recovered.
 
-Export uses the **OS share sheet / Files / AirDrop / USB** on Capacitor builds (`@capacitor/filesystem` + `@capacitor/share`), or a browser download on web/PWA. Import uses the OS document picker (`<input type="file">`). Restore always shows a preview, asks **replace vs merge**, and writes a **pre-restore safety snapshot** on-device first. Access is **PIN-gated** (Parent Dashboard / full caregiver session). The PIN authorizes the action; it is **not** the encryption key.
+Export uses the **OS share sheet / Files / AirDrop / USB** on Capacitor builds (`@capacitor/filesystem` + `@capacitor/share`), or a browser download on web/PWA. Import uses the OS document picker (`<input type="file">`). Restore always shows a preview, asks **replace vs merge**, and writes an **encrypted pre-restore safety snapshot** on-device first (AES-GCM with a device-local key — **not** the caregiver passphrase, which is never stored). Access is **PIN-gated** (Parent Dashboard / full caregiver session). The PIN authorizes the action; it is **not** the encryption key.
 
 ## What Soft Steps deliberately does **not** build
 

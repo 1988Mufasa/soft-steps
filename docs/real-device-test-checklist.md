@@ -60,24 +60,83 @@ Record build / commit SHA in the sign-off table below.
 
 ---
 
-## 2. Guided Access / Screen Pinning (5 min)
+## 2. OS lock pass — Screen Time, Guided Access, MDM, Android kiosk
 
-### iOS — Guided Access
+**Requires Daniel’s physical devices.** Cloud / CI agents and Chromium viewport emulation cannot prove these. Soft Steps’ math gate and Grown-ups PIN are a **soft deterrent only** — they do not replace the OS features below. Soft Steps **cannot** block a factory reset. See also `docs/OS_PROTECTION.md`.
 
-1. Settings → Accessibility → Guided Access → On; set a passcode.
-2. In Soft Steps, triple-click → start Guided Access (or follow in-app tips).
-3. Confirm Home / multitasking / Control Center are blocked while locked to Talk.
-4. End Guided Access with the passcode — board state intact.
+Record device + OS build in the sign-off table. Check **Pass** or **Fail** for each row.
 
-### Android — Screen pinning / locked task
+### 2a. iPad / iPhone — Screen Time restrictions
 
-1. Enable screen pinning (or equivalent kiosk) for Soft Steps.
-2. Confirm leaving the app requires PIN / unpin.
-3. Unpin and confirm Talk still works offline.
+| Step | Expected | Pass | Fail |
+|------|----------|------|------|
+| Settings → Screen Time → set a **Screen Time passcode** different from the device passcode | Passcode set; Soft Steps does not know it | ☐ | ☐ |
+| Content & Privacy Restrictions → **On** | Restrictions toggle stays on | ☐ | ☐ |
+| Passcode Changes → **Don’t Allow**; Account Changes → **Don’t Allow** | Options locked behind Screen Time passcode | ☐ | ☐ |
+| Optional: restrict deleting apps | Soft Steps cannot be deleted without Screen Time passcode (menu names vary by iOS) | ☐ | ☐ |
+| Honest limit check | Child / tester **cannot** treat Soft Steps alone as preventing every erase path (recovery / Finder still exist) | ☐ | ☐ |
 
-**Pass if:** child cannot casually escape Talk; caregiver can exit with the device unlock path.
+**Pass if:** Screen Time passcode protects the listed Settings paths; Soft Steps copy does not overclaim factory-reset blocking.
+
+### 2b. iPad / iPhone — Guided Access (lock to Talk)
+
+| Step | Expected | Pass | Fail |
+|------|----------|------|------|
+| Settings → Accessibility → Guided Access → **On**; set Guided Access passcode | Feature enabled | ☐ | ☐ |
+| Open Soft Steps on **Talk** (AAC board visible) | Talk home, fixed 4×4 | ☐ | ☐ |
+| Triple-click Side/Home → **Start** Guided Access | Session starts; Soft Steps stays foreground | ☐ | ☐ |
+| Try Home, App Switcher, Control Center, notification pull | Blocked / unavailable while Guided Access is on | ☐ | ☐ |
+| Soft Steps Lock-to-Talk + math gate alone (without Guided Access) | Soft deterrent only — not a substitute for Guided Access | ☐ | ☐ |
+| End Guided Access with passcode | Exits cleanly; board state / 4×4 slots intact | ☐ | ☐ |
+
+**Pass if:** child cannot casually leave Talk while Guided Access is active; caregiver can exit with the Guided Access passcode; core slots unchanged.
+
+### 2c. Schools / clinics — MDM / Single App Mode (supervised fleets)
+
+*Skip if you have no supervised MDM device. Soft Steps has **no** MDM of its own.*
+
+| Step | Expected | Pass | Fail |
+|------|----------|------|------|
+| Device is **Supervised** (ASM/ABM + Jamf / Intune / similar) | Supervision visible in MDM | ☐ | ☐ |
+| Single App Mode or Autonomous Single App Mode → Soft Steps (`com.softsteps.aac`) | Soft Steps is the only interactive app | ☐ | ☐ |
+| MDM restricts erase / account changes per school policy | Matches site policy; Soft Steps does not enforce this | ☐ | ☐ |
+| Talk usable offline under Single App Mode | AAC board works; no Soft Steps cloud login | ☐ | ☐ |
+
+**Pass if:** MDM owns lockdown; Soft Steps remains usable as the pinned AAC app without claiming to be the MDM.
+
+### 2d. Android — screen pinning
+
+| Step | Expected | Pass | Fail |
+|------|----------|------|------|
+| Settings → Security (or Biometrics & security) → **App pinning / Screen pinning** → On | Feature enabled (OEM menus vary) | ☐ | ☐ |
+| Open Soft Steps → Recents → **Pin** Soft Steps | Pin confirmation shown | ☐ | ☐ |
+| Soft Steps Lock-to-Talk on | In-app grown-up chrome stays behind math gate | ☐ | ☐ |
+| Try leaving Soft Steps | Requires unpin gesture + device PIN/password | ☐ | ☐ |
+| Unpin → Talk still works offline | Board intact; no network required | ☐ | ☐ |
+
+**Pass if:** pinning blocks casual escapes; caregiver can unpin with the device credential.
+
+### 2e. Android Enterprise — Device Owner / lock task / kiosk
+
+*Skip if unmanaged consumer device.*
+
+| Step | Expected | Pass | Fail |
+|------|----------|------|------|
+| Device Owner / Android Enterprise enrollment | Device managed | ☐ | ☐ |
+| Lock task / kiosk policy allows Soft Steps | Soft Steps launches into locked task | ☐ | ☐ |
+| Factory reset / unknown sources restricted by **enterprise policy** (not Soft Steps) | Policy enforced by MDM/EMM | ☐ | ☐ |
+| Talk usable offline in kiosk | Fixed 4×4; Speak works | ☐ | ☐ |
+
+**Pass if:** enterprise policy provides the hard lock; Soft Steps does not claim Device Owner powers itself.
+
+### Quick regress after any OS lock test
+
+- [ ] Core 4×4 ids/rows/cols unchanged  
+- [ ] Speak still works  
+- [ ] No Soft Steps account / cloud prompt  
 
 ---
+
 
 ## 3. Voices & audio (8 min)
 

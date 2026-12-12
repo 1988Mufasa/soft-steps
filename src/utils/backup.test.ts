@@ -1,13 +1,20 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { emptyDailyUseState, saveDailyUseState } from '../data/aacDailyUse'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
 import {
   BACKUP_ENVELOPE_VERSION,
   BACKUP_FILE_EXTENSION,
   BACKUP_FORMAT_ID,
+  BACKUP_IV_BYTES,
+  BACKUP_MAX_KDF_ITERATIONS,
+  BACKUP_MAX_RAW_CHARS,
+  BACKUP_MIN_PASSPHRASE_LEN,
   BACKUP_PASSPHRASE_ITERATIONS,
+  BACKUP_SALT_BYTES,
   assertEncryptedBackupIntegrity,
   backupFilename,
   buildBackupPayload,
+  commitBackupRestore,
   daysSinceLastBackup,
   decryptBackup,
   encryptBackup,
@@ -27,6 +34,7 @@ import {
   readPreRestoreSafetySnapshot,
   type SoftStepsEncryptedBackup,
 } from './backup'
+import { loadSettings, saveSettings } from '../store/storage'
 
 afterEach(() => {
   localStorage.clear()
@@ -181,13 +189,13 @@ describe('backup encrypt / decrypt round trip (v3 passphrase)', () => {
   it('still decrypts legacy v2 PIN-iteration envelopes (version migration)', async () => {
     const payload = buildBackupPayload(DEFAULT_SETTINGS, {})
     // Simulate a v2 file: lower iterations, no format id, keyHint pin
-    const v2 = await encryptBackup(payload, '2468', { iterations: 50_000, keyHint: 'pin' })
+    const v2 = await encryptBackup(payload, '24681234', { iterations: 50_000, keyHint: 'pin' })
     const legacyEnvelope: SoftStepsEncryptedBackup = {
       ...v2,
       version: 2,
       format: undefined,
     }
-    const plain = await decryptBackup(legacyEnvelope, '2468')
+    const plain = await decryptBackup(legacyEnvelope, '24681234')
     expect(plain).not.toBeNull()
     expect(plain!.settings.aacLibrary).toBeTruthy()
   })
@@ -199,6 +207,20 @@ describe('backup encrypt / decrypt round trip (v3 passphrase)', () => {
     )
     expect(encrypted.iterations).toBe(BACKUP_PASSPHRASE_ITERATIONS)
   }, 60_000)
+
+  it('rejects short passphrases and uses unique salt/IV per encrypt', async () => {
+    const payload = buildBackupPayload(DEFAULT_SETTINGS, {})
+    await expect(encryptBackup(payload, 'short')).rejects.toThrow(/at least/)
+    expect(BACKUP_MIN_PASSPHRASE_LEN).toBe(8)
+    const a = await encryptBackup(payload, 'unique-iv-pass-a', { iterations: 50_000 })
+    const b = await encryptBackup(payload, 'unique-iv-pass-a', { iterations: 50_000 })
+    expect(a.salt).not.toBe(b.salt)
+    expect(a.iv).not.toBe(b.iv)
+    expect(a.salt).toHaveLength(BACKUP_SALT_BYTES * 2)
+    expect(new Uint8Array(Uint8Array.from(atob(a.iv), (c) => c.charCodeAt(0))).length).toBe(
+      BACKUP_IV_BYTES,
+    )
+  })
 
   it('migrates legacy v1 plaintext into v3 payload shape', () => {
     const legacy = {
@@ -216,6 +238,7 @@ describe('backup encrypt / decrypt round trip (v3 passphrase)', () => {
   it('rejects malformed backup JSON and bad integrity', () => {
     expect(parseBackupFile('not-json')).toBeNull()
     expect(parseBackupFile('{"version":9}')).toBeNull()
+    expect(parseBackupFile('x'.repeat(BACKUP_MAX_RAW_CHARS + 1))).toBeNull()
     expect(
       assertEncryptedBackupIntegrity({
         version: 3,
@@ -229,6 +252,81 @@ describe('backup encrypt / decrypt round trip (v3 passphrase)', () => {
         ciphertext: 'YQ==',
       }).ok,
     ).toBe(false)
+    // Weak salt (<16 bytes) rejected
+    expect(
+      assertEncryptedBackupIntegrity({
+        version: 3,
+        encrypted: true,
+        format: BACKUP_FORMAT_ID,
+        exportedAt: '',
+        kdf: 'PBKDF2-SHA256',
+        iterations: 600_000,
+        salt: 'aabbccddeeff0011', // 8 bytes
+        iv: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(12)))),
+        ciphertext: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))),
+      }).ok,
+    ).toBe(false)
+    // Pathological KDF iterations rejected
+    expect(
+      assertEncryptedBackupIntegrity({
+        version: 3,
+        encrypted: true,
+        format: BACKUP_FORMAT_ID,
+        exportedAt: '',
+        kdf: 'PBKDF2-SHA256',
+        iterations: BACKUP_MAX_KDF_ITERATIONS + 1,
+        salt: 'a'.repeat(32),
+        iv: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(12)))),
+        ciphertext: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))),
+      }).ok,
+    ).toBe(false)
+    // Wrong IV length rejected
+    expect(
+      assertEncryptedBackupIntegrity({
+        version: 3,
+        encrypted: true,
+        format: BACKUP_FORMAT_ID,
+        exportedAt: '',
+        kdf: 'PBKDF2-SHA256',
+        iterations: 600_000,
+        salt: 'a'.repeat(32),
+        iv: btoa('short'),
+        ciphertext: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))),
+      }).ok,
+    ).toBe(false)
+  })
+
+  it('scopes daily-use counts to the active profile when requested', () => {
+    const state = emptyDailyUseState()
+    state.byProfile['kid-1'] = {
+      profileId: 'kid-1',
+      ageSetting: '5-6',
+      days: [{ dayKey: '2026-12-10', sessions: 2, sentences: 3, activeMs: 1000 }],
+      lastSessionAt: null,
+      lastHiddenAt: null,
+      activeSegmentStartedAt: null,
+    }
+    state.byProfile['adult-1'] = {
+      profileId: 'adult-1',
+      ageSetting: 'adult',
+      days: [{ dayKey: '2026-12-10', sessions: 9, sentences: 9, activeMs: 9000 }],
+      lastSessionAt: null,
+      lastHiddenAt: null,
+      activeSegmentStartedAt: null,
+    }
+    saveDailyUseState(state)
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      activeProfileId: 'kid-1',
+      profiles: [
+        { ...DEFAULT_SETTINGS.profiles[0]!, id: 'kid-1', name: 'Kid' },
+        { ...DEFAULT_SETTINGS.profiles[0]!, id: 'adult-1', name: 'Adult' },
+      ],
+    }
+    const activeOnly = buildBackupPayload(settings, {}, { scope: 'active-profile' })
+    expect(Object.keys(activeOnly.dailyUse?.byProfile ?? {})).toEqual(['kid-1'])
+    const all = buildBackupPayload(settings, {}, { scope: 'all-profiles' })
+    expect(Object.keys(all.dailyUse?.byProfile ?? {}).sort()).toEqual(['adult-1', 'kid-1'])
   })
 
   it('names files with the custom extension', () => {
@@ -249,10 +347,49 @@ describe('backup meta + safety snapshot', () => {
     expect(shouldNudgeBackup()).toBe(true)
   })
 
-  it('writes and reads a pre-restore safety snapshot', () => {
+  it('writes and reads an encrypted pre-restore safety snapshot (no passphrase)', async () => {
     const payload = buildBackupPayload(DEFAULT_SETTINGS, { 'kid-1': emptyProgress() })
-    writePreRestoreSafetySnapshot(payload)
-    const snap = readPreRestoreSafetySnapshot()
+    expect(await writePreRestoreSafetySnapshot(payload)).toBe(true)
+    const raw = localStorage.getItem('soft-steps-pre-restore-snapshot')
+    expect(raw).toBeTruthy()
+    expect(raw).not.toContain('"pinHash"')
+    expect(JSON.parse(raw!).encrypted).toBe(true)
+    expect(JSON.parse(raw!).format).toBe('softsteps-safety-snapshot')
+    // Ciphertext must not embed plaintext profile labels from the payload.
+    expect(raw).not.toContain(DEFAULT_SETTINGS.profiles[0]!.name)
+    const snap = await readPreRestoreSafetySnapshot()
     expect(snap?.settings.activeProfileId).toBe(DEFAULT_SETTINGS.activeProfileId)
+    // Device key exists; caregiver passphrase never written.
+    expect(localStorage.getItem('soft-steps-snapshot-device-key')).toMatch(/^[0-9a-f]{64}$/i)
+  })
+
+  it('still reads legacy plaintext safety snapshots for one rollback', async () => {
+    const payload = buildBackupPayload(DEFAULT_SETTINGS, { 'kid-1': emptyProgress() })
+    localStorage.setItem(
+      'soft-steps-pre-restore-snapshot',
+      JSON.stringify({ savedAt: new Date().toISOString(), payload }),
+    )
+    const snap = await readPreRestoreSafetySnapshot()
+    expect(snap?.settings.activeProfileId).toBe(DEFAULT_SETTINGS.activeProfileId)
+  })
+
+  it('refuses restore when the safety snapshot cannot be written', async () => {
+    saveSettings(DEFAULT_SETTINGS)
+    const payload = buildBackupPayload(
+      { ...DEFAULT_SETTINGS, ageBand: '9-10' },
+      { 'kid-1': emptyProgress() },
+    )
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key: string) => {
+      if (key === 'soft-steps-pre-restore-snapshot') {
+        throw new DOMException('QuotaExceededError')
+      }
+    })
+    const result = await commitBackupRestore(payload, loadSettings(), 'replace')
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.rolledBack).toBe(false)
+      expect(result.reason).toMatch(/safety snapshot/i)
+    }
+    setItem.mockRestore()
   })
 })

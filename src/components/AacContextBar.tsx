@@ -343,8 +343,9 @@ export function AacContextBar({
         ) : (
           <>
             <span className="fine-print">
-              GPS place detection is off. Location stays on this device — Soft Steps never sends it
-              to a server.
+              GPS place detection is off. Soft Steps does not ship a default location permission on
+              iOS/Android Cap builds; manual place chips still work. Soft Steps never uploads
+              location.
               {!geolocationAvailable() ? ' This browser has no geolocation.' : ''}
             </span>
             {canEditGrownUp ? (

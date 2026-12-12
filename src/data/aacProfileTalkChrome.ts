@@ -1,8 +1,8 @@
 /**
- * Per-profile Talk chrome — theme + contextual prompt state.
+ * Per-profile Talk chrome — theme, symbol display, + contextual prompt state.
  * Shared aacLibrary still holds the active values for rendering; each KidProfile
- * stores its own copy so adult↔child switches do not bleed dismissals / themes.
- * Offline / no accounts. Fixed 4×4 core is unaffected.
+ * stores its own copy so adult↔child switches do not bleed dismissals / themes /
+ * symbol vs text mode. Offline / no accounts. Fixed 4×4 core is unaffected.
  */
 
 import {
@@ -10,17 +10,22 @@ import {
   normalizeContextualPrompts,
   type AacContextualPromptState,
 } from './aacContextualPrompts'
-import type { AacPrefs, AacSensoryTheme } from './aacPresets'
+import type { AacPrefs, AacSensoryTheme, AacSymbolDisplay } from './aacPresets'
 import { AAC_SENSORY_THEME_CYCLE } from './aacPresets'
+
+const SYMBOL_DISPLAYS: AacSymbolDisplay[] = ['cartoon', 'photos', 'text']
 
 export type ProfileTalkChrome = {
   sensoryTheme: AacSensoryTheme
+  /** Cartoon / photos / text — isolated per profile (migrated from global prefs). */
+  symbolDisplay: AacSymbolDisplay
   spokenSentenceCount: number
   contextualPrompts: AacContextualPromptState
 }
 
 export const DEFAULT_PROFILE_TALK_CHROME: ProfileTalkChrome = {
   sensoryTheme: 'calm-light',
+  symbolDisplay: 'cartoon',
   spokenSentenceCount: 0,
   contextualPrompts: { ...DEFAULT_CONTEXTUAL_PROMPTS },
 }
@@ -29,15 +34,23 @@ function isSensoryTheme(raw: unknown): raw is AacSensoryTheme {
   return typeof raw === 'string' && (AAC_SENSORY_THEME_CYCLE as string[]).includes(raw)
 }
 
-/** Normalize stored / migrated chrome. Invalid theme → calm-light. */
+function isSymbolDisplay(raw: unknown): raw is AacSymbolDisplay {
+  return typeof raw === 'string' && (SYMBOL_DISPLAYS as string[]).includes(raw)
+}
+
+/** Normalize stored / migrated chrome. Invalid theme → calm-light; display → cartoon. */
 export function normalizeProfileTalkChrome(
   raw?: Partial<ProfileTalkChrome> | null,
   fallback?: Partial<ProfileTalkChrome> | null,
 ): ProfileTalkChrome {
   const themeRaw = raw?.sensoryTheme ?? fallback?.sensoryTheme
+  const displayRaw = raw?.symbolDisplay ?? fallback?.symbolDisplay
   const countRaw = raw?.spokenSentenceCount ?? fallback?.spokenSentenceCount
   return {
     sensoryTheme: isSensoryTheme(themeRaw) ? themeRaw : DEFAULT_PROFILE_TALK_CHROME.sensoryTheme,
+    symbolDisplay: isSymbolDisplay(displayRaw)
+      ? displayRaw
+      : DEFAULT_PROFILE_TALK_CHROME.symbolDisplay,
     spokenSentenceCount:
       typeof countRaw === 'number' && Number.isFinite(countRaw)
         ? Math.max(0, Math.floor(countRaw))
@@ -52,6 +65,7 @@ export function normalizeProfileTalkChrome(
 export function captureTalkChromeFromPrefs(prefs: AacPrefs): ProfileTalkChrome {
   return normalizeProfileTalkChrome({
     sensoryTheme: prefs.sensoryTheme,
+    symbolDisplay: prefs.symbolDisplay,
     spokenSentenceCount: prefs.spokenSentenceCount,
     contextualPrompts: prefs.contextualPrompts,
   })
@@ -63,6 +77,7 @@ export function applyTalkChromeToPrefs(prefs: AacPrefs, chrome: ProfileTalkChrom
   return {
     ...prefs,
     sensoryTheme: normalized.sensoryTheme,
+    symbolDisplay: normalized.symbolDisplay,
     spokenSentenceCount: normalized.spokenSentenceCount,
     contextualPrompts: { ...normalized.contextualPrompts },
   }
@@ -72,10 +87,9 @@ export function applyTalkChromeToPrefs(prefs: AacPrefs, chrome: ProfileTalkChrom
  * Seed missing profile chrome from the shared library prefs (one-time migration).
  * Profiles that already have talkChrome keep their values.
  */
-export function migrateProfilesTalkChrome<T extends { talkChrome?: ProfileTalkChrome | null }>(
-  profiles: T[],
-  libraryPrefs: AacPrefs | null | undefined,
-): T[] {
+export function migrateProfilesTalkChrome<
+  T extends { talkChrome?: Partial<ProfileTalkChrome> | null },
+>(profiles: T[], libraryPrefs: AacPrefs | null | undefined): T[] {
   const seed = libraryPrefs
     ? captureTalkChromeFromPrefs(libraryPrefs)
     : DEFAULT_PROFILE_TALK_CHROME
@@ -83,6 +97,12 @@ export function migrateProfilesTalkChrome<T extends { talkChrome?: ProfileTalkCh
     if (p.talkChrome && typeof p.talkChrome === 'object') {
       return { ...p, talkChrome: normalizeProfileTalkChrome(p.talkChrome, seed) }
     }
-    return { ...p, talkChrome: { ...seed, contextualPrompts: { ...seed.contextualPrompts } } }
+    return {
+      ...p,
+      talkChrome: {
+        ...seed,
+        contextualPrompts: { ...seed.contextualPrompts },
+      },
+    }
   })
 }

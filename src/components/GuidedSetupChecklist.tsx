@@ -63,7 +63,8 @@ export function GuidedSetupChecklist({
               className="btn btn-secondary"
               data-testid="guided-setup-backup-cta"
               onClick={() => {
-                refresh(toggleGuidedSetupStep(profileId, 'export-backup', true))
+                // Open Backup only — do not mark the checklist step done until the
+                // caregiver actually exports (they may cancel the share sheet).
                 onOpenBackup()
               }}
             >

@@ -92,10 +92,14 @@ export function Privacy() {
       <article className="privacy-block">
         <h2>Backups</h2>
         <p>
-          Grown-ups can export an AES‑GCM encrypted backup (settings, AAC, photos, progress) locked
-          with the device PIN. PIN hashes are not stored inside the file. You choose where to keep
-          that file (device Files, iCloud Drive, Google Drive, etc.). Soft Steps does not
-          automatically sync to the cloud yet.
+          Grown-ups can export an AES‑GCM encrypted <code>.softsteps-backup</code> file (settings,
+          AAC boards/masks, photos, voice clips, progress, check-ins, and usage counts — counts only,
+          no spoken message text). Encryption uses a caregiver-chosen passphrase (PBKDF2); the
+          Grown-ups PIN only authorizes export/import and is not the file key. PIN hashes are stripped
+          from the payload. Soft Steps never logs or stores the passphrase. You choose where to keep
+          the file (device Files, AirDrop, USB, or your own iCloud Drive / Google Drive folder via the
+          OS share sheet). Soft Steps does not embed cloud SDKs and never uploads backups to Soft
+          Steps servers.
         </p>
       </article>
 

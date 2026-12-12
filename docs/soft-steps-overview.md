@@ -74,7 +74,7 @@ Working offline UI on Talk (core motor-planning slots **never move**):
 - **Context bar (environment-aware)** — always on Talk (one-tap Hide/Show):
   - **Time bucket** auto from device clock (Morning / Meal / Afternoon / Evening / Night) with live refresh
   - **Partner said** field + optional Mic (Web Speech) boosts matching fringe words in the bar only
-  - **GPS** parental-gated, OFF by default, on-device Capacitor/browser geolocation; grown-ups save favorite places (lat/lng + radius) for auto place suggest; never uploaded
+  - **GPS** parental-gated, OFF by default; Cap iOS/Android builds do **not** declare a location permission by default (manual place chips still work). Browser/PWA geolocation may still be used only if the OS grants it; never uploaded
   - Manual place chips still work; core 4×4 never moves
   - **Built-in fringe packs** (no programming required): Zoo includes giraffe/penguin/lion/elephant/tiger/monkey… + ticket/map/snack; also Park, School, Meal, Home, Play, Bedtime, Store/Out — Mulberry symbols when available, emoji fallback. Custom words still optional later.
   - Screenshot: `media/aac-context-zoo-pack.png`
