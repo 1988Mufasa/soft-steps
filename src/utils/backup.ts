@@ -26,6 +26,7 @@ import {
   base64ToBuffer,
   bufferToBase64,
   deriveBackupKey,
+  fromHex,
   PIN_ITERATIONS_CURRENT,
   randomSaltHex,
 } from '../security/pinCrypto'
@@ -120,9 +121,48 @@ export type BackupPreview = {
 export type RestoreMode = 'replace' | 'merge'
 
 const SAFETY_SNAPSHOT_KEY = 'soft-steps-pre-restore-snapshot'
+/** Device-local AES-256 key material (hex) for safety snapshots — never the caregiver passphrase. */
+const SAFETY_SNAPSHOT_DEVICE_KEY = 'soft-steps-snapshot-device-key'
+export const SAFETY_SNAPSHOT_FORMAT = 'softsteps-safety-snapshot' as const
 const LAST_BACKUP_AT_KEY = 'soft-steps-last-backup-at'
 const EDITS_SINCE_BACKUP_KEY = 'soft-steps-edits-since-backup'
 const BACKUP_NUDGE_OPTED_IN_KEY = 'soft-steps-backup-nudge-opt-in'
+
+type EncryptedSafetySnapshotBlob = {
+  version: 1
+  encrypted: true
+  format: typeof SAFETY_SNAPSHOT_FORMAT
+  savedAt: string
+  iv: string
+  ciphertext: string
+}
+
+/** Random per-install key for encrypting pre-restore snapshots (not the backup passphrase). */
+function getOrCreateDeviceSnapshotKeyRaw(): Uint8Array {
+  try {
+    const existing = localStorage.getItem(SAFETY_SNAPSHOT_DEVICE_KEY)
+    if (existing && /^[0-9a-f]+$/i.test(existing) && existing.length === 64) {
+      return fromHex(existing)
+    }
+  } catch {
+    /* fall through */
+  }
+  const hex = randomSaltHex(32)
+  try {
+    localStorage.setItem(SAFETY_SNAPSHOT_DEVICE_KEY, hex)
+  } catch {
+    /* still use in-memory key for this write attempt */
+  }
+  return fromHex(hex)
+}
+
+async function importDeviceSnapshotKey(): Promise<CryptoKey> {
+  const raw = getOrCreateDeviceSnapshotKeyRaw()
+  return crypto.subtle.importKey('raw', raw as BufferSource, { name: 'AES-GCM' }, false, [
+    'encrypt',
+    'decrypt',
+  ])
+}
 
 export function downloadText(filename: string, text: string, mime = 'text/plain') {
   const blob = new Blob([text], { type: `${mime};charset=utf-8` })
@@ -503,13 +543,28 @@ export function backupFilename(stamp = new Date().toISOString().slice(0, 10)): s
   return `soft-steps-backup-${stamp}${BACKUP_FILE_EXTENSION}`
 }
 
-/** Capture current device state before a destructive restore. Returns false on quota / write failure. */
-export function writePreRestoreSafetySnapshot(payload: SoftStepsBackupPayload): boolean {
+/**
+ * Capture current device state before a destructive restore.
+ * Encrypts with a device-local AES-GCM key (never the caregiver passphrase).
+ * Returns false on quota / write failure.
+ */
+export async function writePreRestoreSafetySnapshot(
+  payload: SoftStepsBackupPayload,
+): Promise<boolean> {
   try {
-    const raw = JSON.stringify({
+    const key = await importDeviceSnapshotKey()
+    const iv = crypto.getRandomValues(new Uint8Array(BACKUP_IV_BYTES))
+    const encoded = new TextEncoder().encode(JSON.stringify(payload))
+    const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded)
+    const blob: EncryptedSafetySnapshotBlob = {
+      version: 1,
+      encrypted: true,
+      format: SAFETY_SNAPSHOT_FORMAT,
       savedAt: new Date().toISOString(),
-      payload,
-    })
+      iv: bufferToBase64(iv.buffer),
+      ciphertext: bufferToBase64(cipherBuf),
+    }
+    const raw = JSON.stringify(blob)
     localStorage.setItem(SAFETY_SNAPSHOT_KEY, raw)
     // Confirm the write stuck (some browsers fail quietly near quota).
     return localStorage.getItem(SAFETY_SNAPSHOT_KEY) === raw
@@ -518,12 +573,44 @@ export function writePreRestoreSafetySnapshot(payload: SoftStepsBackupPayload): 
   }
 }
 
-export function readPreRestoreSafetySnapshot(): SoftStepsBackupPayload | null {
+export async function readPreRestoreSafetySnapshot(): Promise<SoftStepsBackupPayload | null> {
   try {
     const raw = localStorage.getItem(SAFETY_SNAPSHOT_KEY)
     if (!raw) return null
-    const parsed = JSON.parse(raw) as { payload?: SoftStepsBackupPayload }
-    return parsed?.payload ? normalizeDecryptedPayload(parsed.payload) : null
+    const parsed = JSON.parse(raw) as
+      | EncryptedSafetySnapshotBlob
+      | { payload?: SoftStepsBackupPayload; encrypted?: boolean }
+
+    // Legacy plaintext snapshot (pre-encryption) — still readable for one rollback.
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      !('encrypted' in parsed && parsed.encrypted) &&
+      'payload' in parsed &&
+      parsed.payload
+    ) {
+      return normalizeDecryptedPayload(parsed.payload)
+    }
+
+    const enc = parsed as EncryptedSafetySnapshotBlob
+    if (
+      !enc?.encrypted ||
+      enc.format !== SAFETY_SNAPSHOT_FORMAT ||
+      !enc.iv ||
+      !enc.ciphertext
+    ) {
+      return null
+    }
+    const key = await importDeviceSnapshotKey()
+    const iv = new Uint8Array(base64ToBuffer(enc.iv))
+    if (iv.byteLength !== BACKUP_IV_BYTES) return null
+    const plainBuf = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      base64ToBuffer(enc.ciphertext),
+    )
+    const payload = JSON.parse(new TextDecoder().decode(plainBuf)) as SoftStepsBackupPayload
+    return normalizeDecryptedPayload(payload)
   } catch {
     return null
   }
@@ -660,18 +747,19 @@ export type BackupRestoreCommit =
   | { ok: false; reason: string; rolledBack: boolean }
 
 /**
- * Write a safety snapshot, apply restore (settings + progress + AAC side stores),
+ * Write an encrypted safety snapshot, apply restore (settings + progress + AAC side stores),
  * and roll back from the snapshot if any step throws (e.g. quota mid-write).
+ * Uses a device-local key only — never stores or reuses the caregiver passphrase.
  */
-export function commitBackupRestore(
+export async function commitBackupRestore(
   payload: SoftStepsBackupPayload,
   currentSettings: ParentSettings,
   mode: RestoreMode,
-): BackupRestoreCommit {
+): Promise<BackupRestoreCommit> {
   const safety = buildBackupPayload(currentSettings, loadAllProgress(), {
     scope: 'all-profiles',
   })
-  if (!writePreRestoreSafetySnapshot(safety)) {
+  if (!(await writePreRestoreSafetySnapshot(safety))) {
     return {
       ok: false,
       reason:
@@ -688,7 +776,7 @@ export function commitBackupRestore(
   } catch (err) {
     let rolledBack = false
     try {
-      const snap = readPreRestoreSafetySnapshot()
+      const snap = await readPreRestoreSafetySnapshot()
       if (snap) {
         const restored = applyBackupPayload(snap, currentSettings, 'replace')
         writeProgressForRestore(snap, 'replace')

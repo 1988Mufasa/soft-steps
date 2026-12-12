@@ -347,14 +347,33 @@ describe('backup meta + safety snapshot', () => {
     expect(shouldNudgeBackup()).toBe(true)
   })
 
-  it('writes and reads a pre-restore safety snapshot', () => {
+  it('writes and reads an encrypted pre-restore safety snapshot (no passphrase)', async () => {
     const payload = buildBackupPayload(DEFAULT_SETTINGS, { 'kid-1': emptyProgress() })
-    expect(writePreRestoreSafetySnapshot(payload)).toBe(true)
-    const snap = readPreRestoreSafetySnapshot()
+    expect(await writePreRestoreSafetySnapshot(payload)).toBe(true)
+    const raw = localStorage.getItem('soft-steps-pre-restore-snapshot')
+    expect(raw).toBeTruthy()
+    expect(raw).not.toContain('"pinHash"')
+    expect(JSON.parse(raw!).encrypted).toBe(true)
+    expect(JSON.parse(raw!).format).toBe('softsteps-safety-snapshot')
+    // Ciphertext must not embed plaintext profile labels from the payload.
+    expect(raw).not.toContain(DEFAULT_SETTINGS.profiles[0]!.name)
+    const snap = await readPreRestoreSafetySnapshot()
+    expect(snap?.settings.activeProfileId).toBe(DEFAULT_SETTINGS.activeProfileId)
+    // Device key exists; caregiver passphrase never written.
+    expect(localStorage.getItem('soft-steps-snapshot-device-key')).toMatch(/^[0-9a-f]{64}$/i)
+  })
+
+  it('still reads legacy plaintext safety snapshots for one rollback', async () => {
+    const payload = buildBackupPayload(DEFAULT_SETTINGS, { 'kid-1': emptyProgress() })
+    localStorage.setItem(
+      'soft-steps-pre-restore-snapshot',
+      JSON.stringify({ savedAt: new Date().toISOString(), payload }),
+    )
+    const snap = await readPreRestoreSafetySnapshot()
     expect(snap?.settings.activeProfileId).toBe(DEFAULT_SETTINGS.activeProfileId)
   })
 
-  it('refuses restore when the safety snapshot cannot be written', () => {
+  it('refuses restore when the safety snapshot cannot be written', async () => {
     saveSettings(DEFAULT_SETTINGS)
     const payload = buildBackupPayload(
       { ...DEFAULT_SETTINGS, ageBand: '9-10' },
@@ -365,7 +384,7 @@ describe('backup meta + safety snapshot', () => {
         throw new DOMException('QuotaExceededError')
       }
     })
-    const result = commitBackupRestore(payload, loadSettings(), 'replace')
+    const result = await commitBackupRestore(payload, loadSettings(), 'replace')
     expect(result.ok).toBe(false)
     if (!result.ok) {
       expect(result.rolledBack).toBe(false)

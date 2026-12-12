@@ -245,27 +245,29 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
       return
     }
     setPhase('restoring')
-    const result = commitBackupRestore(pendingPayload, settings, restoreMode)
-    if (!result.ok) {
+    void (async () => {
+      const result = await commitBackupRestore(pendingPayload, settings, restoreMode)
+      if (!result.ok) {
+        onStatus(
+          result.rolledBack
+            ? `${result.reason} Soft Steps restored the encrypted pre-restore safety snapshot.`
+            : result.reason,
+        )
+        setPhase('preview')
+        return
+      }
+      clearSecrets()
+      setPendingPayload(null)
+      setPreview(null)
+      setConfirmRestore(false)
+      onRestored?.(result.settings)
       onStatus(
-        result.rolledBack
-          ? `${result.reason} Soft Steps restored the pre-restore safety snapshot.`
-          : result.reason,
+        restoreMode === 'replace'
+          ? 'Backup restored (replace). Reloading… An encrypted safety snapshot was saved on this device before overwrite.'
+          : 'Backup merged. Reloading… An encrypted safety snapshot was saved on this device before merge.',
       )
-      setPhase('preview')
-      return
-    }
-    clearSecrets()
-    setPendingPayload(null)
-    setPreview(null)
-    setConfirmRestore(false)
-    onRestored?.(result.settings)
-    onStatus(
-      restoreMode === 'replace'
-        ? 'Backup restored (replace). Reloading… A safety snapshot was saved on this device before overwrite.'
-        : 'Backup merged. Reloading… A safety snapshot was saved on this device before merge.',
-    )
-    window.setTimeout(() => window.location.reload(), 700)
+      window.setTimeout(() => window.location.reload(), 700)
+    })()
   }
 
   const confirmAndRestore = async () => {

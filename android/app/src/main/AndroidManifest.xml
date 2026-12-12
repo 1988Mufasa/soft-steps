@@ -45,11 +45,14 @@
 
     <!-- Permissions -->
 
+    <!--
+      No ACCESS_*_LOCATION by default: Soft Steps is offline AAC. Optional place
+      chips in Context can use browser geolocation on PWA when the OS grants it;
+      Cap builds do not ship a location permission until a future opt-in rebuild.
+    -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 </manifest>

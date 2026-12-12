@@ -377,6 +377,7 @@ export const DEFAULT_PROFILES: KidProfile[] = [
     aacVoice: { ...DEFAULT_KID_AAC_VOICE },
     talkChrome: {
       sensoryTheme: 'calm-light',
+      symbolDisplay: 'cartoon',
       spokenSentenceCount: 0,
       contextualPrompts: {
         guidedAccessDismissed: false,
