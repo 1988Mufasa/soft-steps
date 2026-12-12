@@ -1,0 +1,24 @@
+# Soft Steps — TestFlight “What to Test”
+
+Paste into App Store Connect → TestFlight → What to Test. Keep under 4000 characters.
+
+---
+
+Soft Steps beta — AAC Talk board (com.softsteps.aac)
+
+Soft Steps is an offline AAC device (not a learning-games hub). After install you should land on Talk with a fixed 4×4 Core Words board. No accounts, no Soft Steps cloud sync, no ads, no IAP.
+
+Please try:
+1) Open from the home icon → Talk (Core 4×4), landscape. Confirm the 16 slots never rearrange.
+2) Tap tiles → Speak. Check volume and that speech is audible.
+3) Airplane Mode → force-quit → reopen from home icon. Talk + Speak should still work.
+4) Grown-ups (math check) → change PIN from starter 1234. Optional: Snap & Add, voice bank one word, Find strip, First–Then, Partner Mode.
+5) iOS: turn on Guided Access and confirm Home/Control Center stay locked until you end the session. Android: pin the app and confirm unpin needs the device PIN.
+6) If you use switch access: enable scanning on Symbols, Space/Select to activate a cell, then turn scanning off. Core slots must stay put.
+7) Rotate / safe areas: Speak, Clear, and all 16 tiles must stay tappable (phone + tablet).
+
+Known limits: Soft Steps’ Lock-to-Talk is only a soft deterrent — use Guided Access / screen pin. Soft Steps cannot block factory reset. Some Mulberry icons may need one online open before looking correct offline. Real Silent-switch, OS voice quality, external switches, and native splash→Talk need physical devices.
+
+Feedback (no in-app cloud): email the support address on the invite, or open a grown-up-only GitHub issue at github.com/1988Mufasa/soft-steps/issues — never post a child’s name, photo, or voice clip. Include device, OS, build number, and online vs airplane mode.
+
+Thank you for helping us make Soft Steps calm and reliable for AAC.

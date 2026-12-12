@@ -73,5 +73,12 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Soft Steps uses the microphone to record personal word voices and short gestalt clips stored on this device.</string>
 	<!-- No NSLocation* keys: Soft Steps does not request location by default (AAC offline). -->
+	<!--
+	  Export compliance: grown-up .softsteps-backup files use AES-GCM locally (passphrase-derived key).
+	  Soft Steps does not implement non-exempt custom network crypto. Confirm with counsel if unsure.
+	  See docs/beta/TESTFLIGHT.md.
+	-->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
