@@ -8,9 +8,10 @@ describe('GuidedAccessGuide preference edits', () => {
     render(<GuidedAccessGuide onClose={() => undefined} />)
     const note = screen.getByTestId('ga-soft-gate-note')
     expect(note).toHaveTextContent(/deterrent/i)
-    expect(note).toHaveTextContent(/not device security/i)
+    expect(note).toHaveTextContent(/not full device security|cannot fully stop leaving/i)
     expect(note).toHaveTextContent(/Guided Access/i)
     expect(note).toHaveTextContent(/screen pinning/i)
+    expect(note).toHaveTextContent(/strict lock/i)
   })
 
   it('hides lock toggles when allowPreferenceEdits is false (tips-only)', async () => {

@@ -63,7 +63,7 @@ Record build / commit SHA in the sign-off table below.
 
 ## 2. OS lock pass — Screen Time, Guided Access, MDM, Android kiosk
 
-**Requires Daniel’s physical devices.** Cloud / CI agents and Chromium viewport emulation cannot prove these. Soft Steps’ math gate and Grown-ups PIN are a **soft deterrent only** — they do not replace the OS features below. Soft Steps **cannot** block a factory reset. See also `docs/OS_PROTECTION.md`.
+**Requires Daniel’s physical devices.** Cloud / CI agents and Chromium viewport emulation cannot prove these. Soft Steps’ math gate, Grown-ups PIN, and strict lock mode are a **hardened in-app deterrent only** — they do not replace the OS features below and are not an unbypassable kiosk. Soft Steps **cannot** block a factory reset. See also `docs/OS_PROTECTION.md`.
 
 Record device + OS build in the sign-off table. Check **Pass** or **Fail** for each row.
 
