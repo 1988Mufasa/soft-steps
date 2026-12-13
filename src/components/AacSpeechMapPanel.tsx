@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   matchSpeechMap,
   uidTherapist,
   type AacSpeechMapEntry,
 } from '../data/aacTherapist'
 import type { AacBoardLang } from '../data/aacI18n'
+import {
+  createOnDeviceSpeechRecognition,
+  ON_DEVICE_SPEECH_UNAVAILABLE_COPY,
+  supportsOnDeviceSpeechRecognition,
+  type SoftStepsSpeechRecog,
+} from '../native/speechRecognition'
 
 type Props = {
   map: AacSpeechMapEntry[]
@@ -15,29 +21,9 @@ type Props = {
   boardLang?: AacBoardLang
 }
 
-type Recog = {
-  start: () => void
-  stop: () => void
-  onresult: ((ev: { results: { [i: number]: { [j: number]: { transcript: string } } } }) => void) | null
-  onerror: ((ev: { error?: string }) => void) | null
-  onend: (() => void) | null
-  lang: string
-  continuous: boolean
-  interimResults: boolean
-}
-
-function getRecog(): Recog | null {
-  const w = window as unknown as {
-    SpeechRecognition?: new () => Recog
-    webkitSpeechRecognition?: new () => Recog
-  }
-  const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition
-  return Ctor ? new Ctor() : null
-}
-
 /**
- * Hybrid voice → AAC: local Web Speech Recognition when available.
- * Grown-ups teach approximation → clear phrase maps (on-device only).
+ * Hybrid voice → AAC: on-device Web Speech Recognition only when the platform supports it.
+ * Soft Steps disables Listen when cloud ASR would be required — typed maps still work.
  */
 export function AacSpeechMapPanel({
   map,
@@ -46,17 +32,13 @@ export function AacSpeechMapPanel({
   onClose,
   boardLang = 'en',
 }: Props) {
-  const [supported, setSupported] = useState(true)
+  const [supported, setSupported] = useState(() => supportsOnDeviceSpeechRecognition())
   const [listening, setListening] = useState(false)
   const [lastHeard, setLastHeard] = useState('')
   const [hear, setHear] = useState('')
   const [say, setSay] = useState('')
   const [status, setStatus] = useState('')
-  const recogRef = useRef<Recog | null>(null)
-
-  useEffect(() => {
-    setSupported(Boolean(getRecog()))
-  }, [])
+  const recogRef = useRef<SoftStepsSpeechRecog | null>(null)
 
   const stopListen = () => {
     try {
@@ -68,10 +50,10 @@ export function AacSpeechMapPanel({
   }
 
   const startListen = () => {
-    const recog = getRecog()
+    const recog = createOnDeviceSpeechRecognition()
     if (!recog) {
       setSupported(false)
-      setStatus('Speech recognition is not available on this device/browser.')
+      setStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
       return
     }
     recogRef.current = recog
@@ -91,16 +73,22 @@ export function AacSpeechMapPanel({
       }
     }
     recog.onerror = (ev) => {
-      setStatus(ev.error === 'not-allowed' ? 'Mic permission denied.' : `Listen error: ${ev.error ?? 'unknown'}`)
       setListening(false)
+      if (ev.error === 'not-allowed') {
+        setStatus('Mic permission denied.')
+      } else {
+        setSupported(false)
+        setStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
+      }
     }
     recog.onend = () => setListening(false)
     try {
       recog.start()
       setListening(true)
-      setStatus('Listening…')
+      setStatus('Listening on-device…')
     } catch {
-      setStatus('Could not start listening.')
+      setSupported(false)
+      setStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
       setListening(false)
     }
   }
@@ -128,14 +116,15 @@ export function AacSpeechMapPanel({
         </button>
       </header>
       <p className="fine-print">
-        Maps a kid’s approximation to a clear phrase Soft Steps speaks. Recognition uses the
-        device/browser engine when available — Soft Steps does <strong>not</strong> upload or train
-        on the child’s voice. Offline phones may not support recognition.
+        Maps a kid’s approximation to a clear phrase Soft Steps speaks. Listening uses{' '}
+        <strong>on-device</strong> speech recognition only when the browser/OS supports it. Soft Steps
+        does <strong>not</strong> fall back to cloud speech and does not upload or train on the
+        child’s voice. You can always teach typed maps below.
       </p>
       {!supported ? (
-        <p className="aac-setup-hint" role="status">
-          Web Speech Recognition is unsupported here. You can still teach typed maps below; use
-          Speak on Talk for clear TTS output.
+        <p className="aac-setup-hint" role="status" data-testid="aac-speech-map-unavailable">
+          {ON_DEVICE_SPEECH_UNAVAILABLE_COPY} You can still teach typed maps below; use Speak on Talk
+          for clear TTS output.
         </p>
       ) : (
         <div className="confirm-row">
@@ -143,6 +132,7 @@ export function AacSpeechMapPanel({
             type="button"
             className={`btn ${listening ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => (listening ? stopListen() : startListen())}
+            data-testid="aac-speech-map-listen"
           >
             {listening ? 'Stop' : 'Listen'}
           </button>

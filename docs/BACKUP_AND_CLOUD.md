@@ -2,7 +2,7 @@
 
 ## What Soft Steps does
 
-Grown-ups can export one **encrypted** `.softsteps-backup` file that holds the AAC profile data on this device (boards, motor-planning masks, photos, voice clips, settings, check-ins, usage **counts** only — no spoken message text; optionally all profiles). Encryption uses **WebCrypto AES-GCM** with a **caregiver-chosen passphrase** (PBKDF2-SHA256, 600k iterations). Soft Steps never logs or stores that passphrase. A lost passphrase cannot be recovered.
+Grown-ups can export one **encrypted** `.softsteps-backup` file that holds the AAC profile data on this device (boards, motor-planning masks, photos, voice clips, settings, check-ins, daily usage **counts** only — no spoken message text; SLP usage-log **labels redacted**; partner message history **omitted**; favorite-place **labels** may be included but precise GPS coordinates are **not**; optionally all profiles). Encryption uses **WebCrypto AES-GCM** with a **caregiver-chosen passphrase** (PBKDF2-SHA256, 600k iterations). Soft Steps never logs or stores that passphrase. A lost passphrase cannot be recovered. Older backups that still include message history remain importable; new exports do not wipe on-device history when that field is absent.
 
 **Strict lock recovery secrets are device-local only.** The salted recovery-code hash (`soft-steps-strict-lock-v1`) is **never** included in `.softsteps-backup` exports, board/device packages, or safety snapshots. Restoring a backup will not re-arm strict lock or carry a recovery code — if you lose both PIN and recovery code on a locked device, clearing Soft Steps app data is the remaining path.
 

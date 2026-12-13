@@ -21,6 +21,7 @@ import {
   saveAllPartnerModelLogs,
   type AacPartnerModelLogState,
 } from '../data/aacPartnerModelLog'
+import { migrateFavoritePlacesOffSettings } from '../data/aacFavoritePlaceCoords'
 import { mergeAacLibrary } from '../data/aacPresets'
 import {
   base64ToBuffer,
@@ -33,6 +34,7 @@ import {
 import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
 import type { ParentSettings, ProgressState } from '../types'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
+import { redactUsageLogForExport } from './aacExportSanitize'
 
 /** Custom offline backup extension — open with Soft Steps Grown-ups → Backup. */
 export const BACKUP_FILE_EXTENSION = '.softsteps-backup'
@@ -69,7 +71,11 @@ export type SoftStepsBackupPayload = {
   dailyUse?: AacDailyUseState
   /** AAC mastery / streaks by profile (v3) */
   aacProgressByProfile?: Record<string, AacProgressState>
-  /** Partner message history by profile (v3) */
+  /**
+   * Partner message history by profile (v3).
+   * Omitted from new caregiver exports (no utterance text). Older backups may still include it;
+   * restore applies it only when the field is present.
+   */
   messageHistoryByProfile?: Record<string, AacMessageHistoryState>
   /** Partner modeling replay logs by profile (v3) */
   partnerModelByProfile?: Record<string, AacPartnerModelLogState>
@@ -174,10 +180,22 @@ export function downloadText(filename: string, text: string, mime = 'text/plain'
   URL.revokeObjectURL(url)
 }
 
-/** Strip secrets that must not leave the device in the clear. */
-export function sanitizeSettingsForBackup(settings: ParentSettings): ParentSettings {
+export type SanitizeSettingsForBackupOpts = {
+  /**
+   * When true (caregiver export / board JSON), blank usageLog labels so share files
+   * match SECURITY.md “no message text”. Device-local safety snapshots keep labels.
+   */
+  redactUsageLabels?: boolean
+}
+
+/** Strip secrets / precise GPS / optional usage labels that must not leave the device. */
+export function sanitizeSettingsForBackup(
+  settings: ParentSettings,
+  opts: SanitizeSettingsForBackupOpts = {},
+): ParentSettings {
   const library = settings.aacLibrary
   const prefs = library?.prefs
+  const redactUsageLabels = opts.redactUsageLabels === true
   return {
     ...settings,
     pin: '',
@@ -191,6 +209,11 @@ export function sanitizeSettingsForBackup(settings: ParentSettings): ParentSetti
       ? {
           ...library,
           prefs: prefs ? { ...prefs, strictLockMode: false } : prefs,
+          // Precise coords stay in soft-steps-favorite-place-coords-v1 (never in backup settings).
+          favoritePlaces: migrateFavoritePlacesOffSettings(library.favoritePlaces),
+          usageLog: redactUsageLabels
+            ? redactUsageLogForExport(library.usageLog)
+            : library.usageLog,
         }
       : library,
   }
@@ -245,9 +268,17 @@ function filterSettingsToActiveProfile(
 export function buildBackupPayload(
   settings: ParentSettings,
   progressByProfile: Record<string, ProgressState>,
-  opts: { scope?: BackupScope } = {},
+  opts: {
+    scope?: BackupScope
+    /** Device-local safety snapshots may keep utterance text; caregiver exports must not. */
+    includeMessageHistory?: boolean
+    /** When false, keep on-device usageLog labels (safety snapshot only). Default: redact. */
+    redactUsageLabels?: boolean
+  } = {},
 ): SoftStepsBackupPayload {
   const scope = opts.scope ?? 'all-profiles'
+  const includeMessageHistory = opts.includeMessageHistory === true
+  const redactUsageLabels = opts.redactUsageLabels !== false
   const activeId = settings.activeProfileId
   const scopedSettings =
     scope === 'active-profile' ? filterSettingsToActiveProfile(settings, activeId) : settings
@@ -258,7 +289,6 @@ export function buildBackupPayload(
       : progressByProfile
 
   const aacProgress = loadAllAacProgress()
-  const messageHistory = loadAllMessageHistory()
   const partnerModel = loadAllPartnerModelLogs()
 
   const pickProfileMap = <T,>(map: Record<string, T>): Record<string, T> => {
@@ -277,20 +307,24 @@ export function buildBackupPayload(
         }
       : fullDaily
 
-  return {
+  const payload: SoftStepsBackupPayload = {
     version: BACKUP_PAYLOAD_VERSION,
     exportedAt: new Date().toISOString(),
-    settings: sanitizeSettingsForBackup(scopedSettings),
+    settings: sanitizeSettingsForBackup(scopedSettings, { redactUsageLabels }),
     progressByProfile: progress,
     // Check-ins are device-global (not keyed by profile) — always include the local history.
     checkIns: loadCheckInHistory(),
     dailyUse: scopedDaily,
     aacProgressByProfile: pickProfileMap(aacProgress),
-    messageHistoryByProfile: pickProfileMap(messageHistory),
     partnerModelByProfile: pickProfileMap(partnerModel),
     scope,
     activeProfileId: activeId,
   }
+  // Caregiver exports omit utterance text. Safety snapshots may include it for rollback.
+  if (includeMessageHistory) {
+    payload.messageHistoryByProfile = pickProfileMap(loadAllMessageHistory())
+  }
+  return payload
 }
 
 export function previewBackupPayload(payload: SoftStepsBackupPayload): BackupPreview {
@@ -350,19 +384,24 @@ export async function encryptBackup(
 
 function normalizeDecryptedPayload(parsed: SoftStepsBackupPayload): SoftStepsBackupPayload | null {
   if (!parsed?.settings || typeof parsed.settings !== 'object') return null
-  return {
+  const normalized: SoftStepsBackupPayload = {
     ...parsed,
     version: parsed.version === 2 ? 2 : BACKUP_PAYLOAD_VERSION,
-    settings: sanitizeSettingsForBackup(parsed.settings),
+    // Import path: migrate GPS off settings, but keep usage labels from older backups.
+    settings: sanitizeSettingsForBackup(parsed.settings, { redactUsageLabels: false }),
     progressByProfile: parsed.progressByProfile || {},
     checkIns: Array.isArray(parsed.checkIns) ? parsed.checkIns : [],
     dailyUse: parsed.dailyUse ?? emptyDailyUseState(),
     aacProgressByProfile: parsed.aacProgressByProfile ?? {},
-    messageHistoryByProfile: parsed.messageHistoryByProfile ?? {},
     partnerModelByProfile: parsed.partnerModelByProfile ?? {},
     scope: parsed.scope === 'active-profile' ? 'active-profile' : 'all-profiles',
     activeProfileId: parsed.activeProfileId ?? parsed.settings.activeProfileId,
   }
+  // Preserve presence/absence so restore can leave device history alone when omitted.
+  if (parsed.messageHistoryByProfile !== undefined) {
+    normalized.messageHistoryByProfile = parsed.messageHistoryByProfile
+  }
+  return normalized
 }
 
 export async function decryptBackup(
@@ -731,16 +770,22 @@ export function applyBackupPayload(
 
   if (mode === 'replace') {
     saveAllAacProgress(payload.aacProgressByProfile ?? {})
-    saveAllMessageHistory(payload.messageHistoryByProfile ?? {})
+    // Only replace message history when the backup includes the field (older files).
+    // New exports omit it so restore must not wipe on-device utterance history.
+    if (payload.messageHistoryByProfile !== undefined) {
+      saveAllMessageHistory(payload.messageHistoryByProfile)
+    }
     saveAllPartnerModelLogs(payload.partnerModelByProfile ?? {})
     replaceCheckInHistory(payload.checkIns)
     if (payload.dailyUse) saveDailyUseState(payload.dailyUse)
   } else {
     saveAllAacProgress({ ...loadAllAacProgress(), ...(payload.aacProgressByProfile ?? {}) })
-    saveAllMessageHistory({
-      ...loadAllMessageHistory(),
-      ...(payload.messageHistoryByProfile ?? {}),
-    })
+    if (payload.messageHistoryByProfile !== undefined) {
+      saveAllMessageHistory({
+        ...loadAllMessageHistory(),
+        ...payload.messageHistoryByProfile,
+      })
+    }
     saveAllPartnerModelLogs({
       ...loadAllPartnerModelLogs(),
       ...(payload.partnerModelByProfile ?? {}),
@@ -787,6 +832,9 @@ export async function commitBackupRestore(
 ): Promise<BackupRestoreCommit> {
   const safety = buildBackupPayload(currentSettings, loadAllProgress(), {
     scope: 'all-profiles',
+    // Device-local rollback snapshot may keep utterance text + usage labels.
+    includeMessageHistory: true,
+    redactUsageLabels: false,
   })
   if (!(await writePreRestoreSafetySnapshot(safety))) {
     return {
@@ -829,12 +877,12 @@ export function migrateLegacyPayload(
   return {
     version: BACKUP_PAYLOAD_VERSION,
     exportedAt: legacy.exportedAt,
-    settings: sanitizeSettingsForBackup(legacy.settings),
+    settings: sanitizeSettingsForBackup(legacy.settings, { redactUsageLabels: false }),
     progressByProfile: legacy.progressByProfile ?? {},
     checkIns: legacy.checkIns ?? [],
     dailyUse: emptyDailyUseState(),
     aacProgressByProfile: {},
-    messageHistoryByProfile: {},
+    // Legacy v1 had no message history — omit so restore leaves device history alone.
     partnerModelByProfile: {},
     scope: 'all-profiles',
     activeProfileId: legacy.settings?.activeProfileId,

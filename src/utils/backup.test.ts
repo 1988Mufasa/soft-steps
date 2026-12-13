@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { emptyDailyUseState, saveDailyUseState } from '../data/aacDailyUse'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
+import { saveMessageHistory, loadAllMessageHistory } from '../data/aacMessageHistory'
 import {
   BACKUP_ENVELOPE_VERSION,
   BACKUP_FILE_EXTENSION,
@@ -12,6 +13,7 @@ import {
   BACKUP_PASSPHRASE_ITERATIONS,
   BACKUP_SALT_BYTES,
   assertEncryptedBackupIntegrity,
+  applyBackupPayload,
   backupFilename,
   backupPayloadOmitsStrictLockSecrets,
   buildBackupPayload,
@@ -33,6 +35,7 @@ import {
   mergeRestoredSettings,
   writePreRestoreSafetySnapshot,
   readPreRestoreSafetySnapshot,
+  type SoftStepsBackupPayload,
   type SoftStepsEncryptedBackup,
 } from './backup'
 import {
@@ -63,6 +66,90 @@ describe('backup sanitize + validate', () => {
     expect(clean.pinSalt).toBe('')
     expect(clean.pinIterations).toBeUndefined()
     expect(clean.pinIsDefault).toBe(dirty.pinIsDefault)
+  })
+
+  it('redacts usageLog labels and strips favorite lat/lng from export settings', () => {
+    const dirty = {
+      ...DEFAULT_SETTINGS,
+      aacLibrary: {
+        ...DEFAULT_SETTINGS.aacLibrary,
+        usageLog: [
+          {
+            id: 'u1',
+            at: 1,
+            kind: 'single' as const,
+            actor: 'child' as const,
+            label: 'I want juice',
+            buttonId: 'want',
+          },
+        ],
+        favoritePlaces: [
+          {
+            id: 'f1',
+            placeId: 'home' as const,
+            label: 'Home',
+            lat: 39.768,
+            lng: -86.158,
+            radiusM: 150,
+          },
+        ],
+      },
+    }
+    const clean = sanitizeSettingsForBackup(dirty, { redactUsageLabels: true })
+    expect(clean.aacLibrary.usageLog[0]?.label).toBe('')
+    expect(clean.aacLibrary.usageLog[0]?.buttonId).toBe('want')
+    expect(clean.aacLibrary.favoritePlaces[0]?.lat).toBeUndefined()
+    expect(clean.aacLibrary.favoritePlaces[0]?.lng).toBeUndefined()
+    expect(clean.aacLibrary.favoritePlaces[0]?.label).toBe('Home')
+    expect(JSON.stringify(clean)).not.toContain('I want juice')
+    expect(JSON.stringify(clean)).not.toContain('39.768')
+  })
+
+  it('omits message history text from caregiver backup export', () => {
+    saveMessageHistory({
+      profileId: 'kid-1',
+      paused: false,
+      entries: [{ id: 'm1', at: 1, text: 'secret utterance' }],
+    })
+    const payload = buildBackupPayload(DEFAULT_SETTINGS, { 'kid-1': emptyProgress() })
+    expect(payload.messageHistoryByProfile).toBeUndefined()
+    expect(JSON.stringify(payload)).not.toContain('secret utterance')
+  })
+
+  it('keeps message history when restoring an older backup that included it', () => {
+    saveMessageHistory({
+      profileId: 'kid-1',
+      paused: false,
+      entries: [{ id: 'local', at: 1, text: 'keep-me-local' }],
+    })
+
+    const older: SoftStepsBackupPayload = {
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      settings: sanitizeSettingsForBackup(DEFAULT_SETTINGS, { redactUsageLabels: false }),
+      progressByProfile: { 'kid-1': emptyProgress() },
+      checkIns: [],
+      messageHistoryByProfile: {
+        'kid-1': {
+          profileId: 'kid-1',
+          paused: false,
+          entries: [{ id: 'old', at: 2, text: 'from-old-backup' }],
+        },
+      },
+    }
+    applyBackupPayload(older, DEFAULT_SETTINGS, 'replace')
+    expect(loadAllMessageHistory()['kid-1']?.entries[0]?.text).toBe('from-old-backup')
+
+    // New-style export without the field must not wipe device history on replace.
+    saveMessageHistory({
+      profileId: 'kid-1',
+      paused: false,
+      entries: [{ id: 'local2', at: 3, text: 'still-here' }],
+    })
+    const newer = buildBackupPayload(DEFAULT_SETTINGS, { 'kid-1': emptyProgress() })
+    expect(newer.messageHistoryByProfile).toBeUndefined()
+    applyBackupPayload(newer, DEFAULT_SETTINGS, 'replace')
+    expect(loadAllMessageHistory()['kid-1']?.entries[0]?.text).toBe('still-here')
   })
 
   it('keeps strict-lock recovery hash device-local — never in backup/export payload', async () => {
