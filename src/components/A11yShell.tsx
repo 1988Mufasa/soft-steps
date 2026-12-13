@@ -1,24 +1,45 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 
+/** Titles for routes that still render a dedicated page. */
 const TITLE_FOR_PATH: Record<string, string> = {
   '/': 'Talk board',
-  '/meltdown': 'Quiet calm',
-  '/calm': 'Calm toolkit',
-  '/check-in': 'Feelings check-in',
-  '/feelings': 'Feelings',
-  '/schedule': 'First Then routine',
-  '/schedule/board': 'First Then board',
-  '/schedule/builder': 'Routine builder',
-  '/stories': 'Social stories',
   '/talk/edit': 'AAC editor',
   '/parent': 'Grown-up unlock',
   '/parent/dashboard': 'Grown-up controls',
   '/privacy': 'Privacy',
 }
 
+/**
+ * Legacy care / learning / hub paths redirect to Talk (AAC-only). Announce Talk so
+ * VoiceOver is not stuck on removed route titles after a deep-link bounce.
+ */
+const REDIRECTED_TO_TALK = new Set([
+  '/talk',
+  '/meltdown',
+  '/calm',
+  '/check-in',
+  '/feelings',
+  '/schedule',
+  '/stories',
+  '/hub',
+  '/abc',
+  '/shapes',
+  '/colors',
+  '/numbers',
+  '/signs',
+  '/foods',
+  '/online',
+  '/videos',
+  '/interest',
+  '/friends',
+])
+
 function titleFor(pathname: string) {
   if (TITLE_FOR_PATH[pathname]) return TITLE_FOR_PATH[pathname]
+  if (REDIRECTED_TO_TALK.has(pathname) || pathname.startsWith('/schedule/') || pathname.startsWith('/online/')) {
+    return TITLE_FOR_PATH['/']!
+  }
   return 'Soft Steps AAC'
 }
 

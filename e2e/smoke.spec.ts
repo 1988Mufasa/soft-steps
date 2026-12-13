@@ -306,6 +306,49 @@ test.describe('Soft Steps smoke', () => {
     expect(afterTheme || '').not.toMatch(/theme-high-contrast/)
   })
 
+  test('production CSP connect-src is self-only (no ws/wss)', async ({ page }) => {
+    await page.goto('/')
+    const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
+    expect(csp).toBeTruthy()
+    expect(csp!).toMatch(/connect-src 'self'/)
+    expect(csp!).not.toMatch(/\bws:/)
+    expect(csp!).not.toMatch(/\bwss:/)
+  })
+
+  test('Speak stays enabled while same-tile cooldown is active', async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        const raw = localStorage.getItem('soft-steps-settings')
+        const settings = raw ? JSON.parse(raw) : {}
+        settings.aacLibrary = settings.aacLibrary ?? {}
+        settings.aacLibrary.prefs = {
+          ...(settings.aacLibrary.prefs ?? {}),
+          setupComplete: true,
+          messageBar: true,
+          repeatCooldownMs: 3000,
+          stimDampening: 'off',
+        }
+        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+      } catch {
+        /* ignore */
+      }
+    })
+
+    await page.goto('/')
+    const grid = page.getByTestId('aac-core-grid')
+    await expect(grid).toBeVisible()
+    const want = grid.locator('[data-aac-id="want"]')
+    await want.click()
+    await expect(page.getByTestId('aac-speak-btn')).toBeEnabled()
+    // Re-tap same tile → cooldown class; Speak must remain clickable.
+    await want.click()
+    await expect(want).toHaveClass(/is-cooldown-calm/)
+    const speak = page.getByTestId('aac-speak-btn')
+    await expect(speak).toBeEnabled()
+    await speak.click()
+    await expect(speak).toBeVisible()
+  })
+
   test('strict lock hides Grown-ups, blocks routes, keeps Speak/emergency and core slots', async ({
     page,
   }) => {

@@ -6167,6 +6167,16 @@ html[data-soft-audio='true'] .game-celebration-title {
   line-height: 1.05;
   color: #161616;
   text-shadow: none;
+  /* Long ES / multi-word labels: clamp instead of overflowing the fixed tile. */
+  max-height: 2.2em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .aac-main .aac-comm-img,

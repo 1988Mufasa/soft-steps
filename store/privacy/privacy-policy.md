@@ -38,6 +38,16 @@ Soft Steps does **not** create accounts on Soft Steps servers and does **not** u
 ## Camera & microphone
 Camera is used only when a grown-up adds a photo (stories, AAC tiles, routines). Microphone is used for optional voice-bank clips and for partner Mic / Speech Map **only when on-device speech recognition is available**. Soft Steps does **not** fall back to cloud speech recognition and does **not** upload photos or audio to Soft Steps servers. The OS prompts for permission when those features are used.
 
+### Android permission map (feature → permission)
+| Permission | Feature |
+|------------|---------|
+| `INTERNET` | Capacitor WebView / same-origin assets (no Soft Steps servers) |
+| `CAMERA` | Snap & Add / photo tiles (grown-up) |
+| `RECORD_AUDIO` | Voice bank + optional on-device Mic / Speech Map |
+| `ACCESS_COARSE_LOCATION` | Optional grown-up favorite-place labels (off by default) |
+
+Fine and background location are not declared. Talk, Speak, and the 4×4 board work with every optional permission denied.
+
 ## Location (optional place detection)
 GPS / approximate location is **off by default**. Soft Steps does **not** request location at launch or during a normal Talk session. A grown-up may enable place detection (parental gate / Display & icons) so Soft Steps can match nearby **favorite place labels** (for example Home or School) for AAC context suggestions.
 

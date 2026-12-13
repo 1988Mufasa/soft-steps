@@ -1087,7 +1087,7 @@ export function AacEditor() {
             <li>Unpin with the gesture your phone shows (often hold Back + Overview)</li>
           </ol>
           <p className="fine-print">
-            Soft Steps itself stays 100% offline for Talk — no account, no cloud tracking of AAC
+            Soft Steps itself stays offline-first for Talk — no account, no cloud tracking of AAC
             taps.
           </p>
         </article>

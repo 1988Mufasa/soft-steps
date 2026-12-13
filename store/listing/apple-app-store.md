@@ -53,7 +53,7 @@ Use these when filling Apple’s age rating form:
 Suggested rating outcome: **4+** (Kids 5–8 / 9–11 friendly). Soft Steps targets ages ~3–13 plus adult AAC profiles, with grown-up setup.
 
 ## What’s New (1.0)
-First store release: landscape Talk AAC board with fixed 4×4 core, Mulberry symbols, voice banking, Find strip, switch scanning, First–Then, feelings/calm supports, and grown-up PIN/math gate. Fully offline after install — no accounts, no ads, no IAP.
+First store release: landscape Talk AAC board with fixed 4×4 core, Mulberry symbols, voice banking, Find strip, switch scanning, First–Then, feelings/calm supports, and grown-up PIN/math gate. Offline-first after install — no Soft Steps accounts, no ads, no IAP.
 
 ## Copyright
 © Soft Steps. Mulberry Symbols © Steve Lee (CC BY-SA 4.0).
