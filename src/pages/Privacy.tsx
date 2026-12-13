@@ -40,8 +40,8 @@ export function Privacy() {
             gate
           </li>
           <li>
-            Strict lock recovery code: salted hash only (plaintext shown once when enabling); no Soft
-            Steps cloud reset
+            Strict lock recovery code: salted hash only, device-local (plaintext shown once when
+            enabling; never included in backups/exports); no Soft Steps cloud reset
           </li>
           <li>Optional check-in history and sensory / accessibility prefs</li>
         </ul>

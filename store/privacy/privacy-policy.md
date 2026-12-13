@@ -26,7 +26,8 @@ Soft Steps may store locally (browser `localStorage` / app sandbox):
 - Profiles, age setting (child 3–13 or adult) / adult starting level, favorites  
 - AAC phrases, custom photos, local mastery / streaks  
 - Grown-up-only usage log: per-day session counts, messages-spoken counts, and active foreground time (no utterance text), plus local integrity notes (clears / gaps / clock skew / lock-mode event counts — not cryptographic security). Viewable only in Grown-ups settings after the math/PIN gate so parents and therapists can confirm the tablet is actually being used (for example at school). Soft Steps does not show these totals on Talk.  
-- Strict lock recovery code: salted hash only (plaintext shown once when enabling); no Soft Steps cloud reset  
+- Strict lock recovery code: salted hash only, **device-local** (plaintext shown once when enabling; never included in backups/exports); no Soft Steps cloud reset  
+
 
 - Optional check-in history and sensory / accessibility preferences  
 - Optional on-device voice-bank audio clips  

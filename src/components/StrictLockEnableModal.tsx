@@ -36,13 +36,18 @@ export function StrictLockEnableModal({ onEnabled, onCancel }: Props) {
     e.preventDefault()
     if (!understood || busy) return
     setBusy(true)
+    // In-app lock always enables first. OS pinning is best-effort — failure must not refuse enable.
     const recovery = generateRecoveryCode()
     await enableStrictLockMode(recovery)
     syncLockEventsToIntegrity()
     setCode(recovery)
     setStep('show-code')
     const pinResult = await requestOsPinning(true)
-    setOsNote(pinResult.message)
+    setOsNote(
+      pinResult.ok
+        ? pinResult.message
+        : `${pinResult.message} In-app strict lock is already on.`,
+    )
     setBusy(false)
   }
 
@@ -117,7 +122,11 @@ export function StrictLockEnableModal({ onEnabled, onCancel }: Props) {
               Losing both your PIN and this code means clearing Soft Steps app data to leave lock
               mode.
             </p>
-            {osNote ? <p className="fine-print">{osNote}</p> : null}
+            {osNote ? (
+              <p className="fine-print" data-testid="strict-os-pin-note" role="status">
+                {osNote}
+              </p>
+            ) : null}
             <div className="confirm-row wrap">
               <button
                 type="button"

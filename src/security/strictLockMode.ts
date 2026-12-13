@@ -203,6 +203,7 @@ export function getStrictLockCounts(): Pick<
 /**
  * Enable strict lock after caregiver PIN confirmation.
  * Stores only the salted recovery hash; plaintext code must not be persisted.
+ * Recovery secrets stay in soft-steps-strict-lock-v1 only — never in backups/exports.
  */
 export async function enableStrictLockMode(recoveryCodePlain: string): Promise<StrictLockPersisted> {
   const secrets = await hashRecoveryCode(recoveryCodePlain)

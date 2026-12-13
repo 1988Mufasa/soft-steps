@@ -70,7 +70,7 @@ Soft Steps cannot become Device Owner by itself and cannot block factory reset o
 | Best-effort `startLockTask` / Guided Access session request | Block factory reset or recovery erase |
 | Point caregivers to OS checklists | Hold cloud accounts or remote wipe / remote unlock |
 
-**Strict lock recovery:** Soft Steps shows a one-time recovery code when enabling strict lock and stores only a salted hash. Losing both PIN and recovery code means clearing Soft Steps app data. There is no cloud backdoor.
+**Strict lock recovery:** Soft Steps shows a one-time recovery code when enabling strict lock and stores only a salted hash **on this device** (never in backups/exports). Break-glass exit waits **30 seconds** before confirm. If Android `startLockTask` / iOS Guided Access request fails, **in-app strict lock still stays on** and Soft Steps shows pinning guidance — enable is not refused. Losing both PIN and recovery code means clearing Soft Steps app data. There is no cloud backdoor.
 
 Keep an **encrypted local backup** (Grown-ups → Backup) before loans, OS upgrades, or MDM re-enrolls.
 

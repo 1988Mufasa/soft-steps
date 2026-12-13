@@ -13,6 +13,7 @@ import {
   BACKUP_SALT_BYTES,
   assertEncryptedBackupIntegrity,
   backupFilename,
+  backupPayloadOmitsStrictLockSecrets,
   buildBackupPayload,
   commitBackupRestore,
   daysSinceLastBackup,
@@ -34,6 +35,13 @@ import {
   readPreRestoreSafetySnapshot,
   type SoftStepsEncryptedBackup,
 } from './backup'
+import {
+  enableStrictLockMode,
+  generateRecoveryCode,
+  loadStrictLockState,
+  resetStrictLockStateForTests,
+  STRICT_LOCK_GUARD,
+} from '../security/strictLockMode'
 import { loadSettings, saveSettings } from '../store/storage'
 
 afterEach(() => {
@@ -55,6 +63,58 @@ describe('backup sanitize + validate', () => {
     expect(clean.pinSalt).toBe('')
     expect(clean.pinIterations).toBeUndefined()
     expect(clean.pinIsDefault).toBe(dirty.pinIsDefault)
+  })
+
+  it('keeps strict-lock recovery hash device-local — never in backup/export payload', async () => {
+    resetStrictLockStateForTests()
+    const code = generateRecoveryCode()
+    await enableStrictLockMode(code)
+    const secrets = loadStrictLockState().secrets
+    expect(secrets?.recoveryHash).toBeTruthy()
+
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      aacLibrary: {
+        ...DEFAULT_SETTINGS.aacLibrary,
+        prefs: {
+          ...DEFAULT_SETTINGS.aacLibrary.prefs,
+          strictLockMode: true,
+          boardLocked: true,
+        },
+      },
+    }
+    const clean = sanitizeSettingsForBackup(settings)
+    expect(clean.aacLibrary.prefs.strictLockMode).toBe(false)
+
+    const payload = buildBackupPayload(settings, { 'kid-1': emptyProgress() })
+    expect(backupPayloadOmitsStrictLockSecrets(payload)).toBe(true)
+    const raw = JSON.stringify(payload)
+    expect(raw).not.toContain(STRICT_LOCK_GUARD.STATE_KEY)
+    expect(raw).not.toContain(secrets!.recoveryHash)
+    expect(raw).not.toContain(secrets!.recoverySalt)
+    expect(raw).not.toContain(code)
+    expect(raw).not.toMatch(/"strictLockMode"\s*:\s*true/)
+
+    // Encrypted envelope still omits recovery material in the clear file fields.
+    const file = await encryptBackup(payload, 'passphrase-ok')
+    const fileRaw = JSON.stringify(file)
+    expect(fileRaw).not.toContain(secrets!.recoveryHash)
+    expect(fileRaw).not.toContain(STRICT_LOCK_GUARD.STATE_KEY)
+
+    const restored = validateRestoredSettings(
+      {
+        ...settings,
+        aacLibrary: {
+          ...settings.aacLibrary,
+          prefs: { ...settings.aacLibrary.prefs, strictLockMode: true },
+        },
+      },
+      DEFAULT_SETTINGS,
+    )
+    expect(restored.aacLibrary.prefs.strictLockMode).toBe(false)
+    // Device-local lock store untouched by backup sanitize/build
+    expect(loadStrictLockState().enabled).toBe(true)
+    resetStrictLockStateForTests()
   })
 
   it('keeps the device PIN when restoring settings', () => {

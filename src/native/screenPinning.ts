@@ -94,37 +94,54 @@ export async function requestOsPinning(enable: boolean): Promise<{
   try {
     if (cap.platform === 'android') {
       const res = enable ? await ScreenPinning.startLockTask() : await ScreenPinning.stopLockTask()
+      const ok = Boolean(res.ok)
+      if (ok) {
+        return {
+          ok: true,
+          platform: cap.platform,
+          message: res.message || (enable ? 'Android lock task requested.' : 'Android lock task stopped.'),
+        }
+      }
+      const base =
+        res.message ||
+        'Android pinning did not start. Turn on Settings → Security → App pinning, then Recents → Pin Soft Steps (or use MDM lock task).'
       return {
-        ok: Boolean(res.ok),
+        ok: false,
         platform: cap.platform,
-        message:
-          res.message ||
-          (res.ok
-            ? enable
-              ? 'Android lock task requested.'
-              : 'Android lock task stopped.'
-            : 'Android pinning failed — enable App pinning in Settings, then try Recents → Pin.'),
+        message: enable
+          ? `${base} Soft Steps strict lock stays on in-app.`
+          : base,
       }
     }
     if (cap.platform === 'ios') {
       const res = await ScreenPinning.requestGuidedAccessSession({ enabled: enable })
+      const ok = Boolean(res.ok)
+      if (ok) {
+        return {
+          ok: true,
+          platform: cap.platform,
+          message:
+            res.message ||
+            (enable ? 'Guided Access session requested.' : 'Guided Access session end requested.'),
+        }
+      }
+      const base =
+        res.message ||
+        'Guided Access session request was denied. Enable Guided Access manually (triple-click) or use MDM Single App Mode.'
       return {
-        ok: Boolean(res.ok),
+        ok: false,
         platform: cap.platform,
-        message:
-          res.message ||
-          (res.ok
-            ? enable
-              ? 'Guided Access session requested.'
-              : 'Guided Access session end requested.'
-            : 'Guided Access session request was denied. Enable Guided Access manually (triple-click) or use MDM Single App Mode.'),
+        message: enable
+          ? `${base} Soft Steps strict lock stays on in-app.`
+          : base,
       }
     }
   } catch (err) {
+    const detail = err instanceof Error ? err.message : 'OS pinning hook unavailable in this build.'
     return {
       ok: false,
       platform: cap.platform,
-      message: err instanceof Error ? err.message : 'OS pinning hook unavailable in this build.',
+      message: `${detail} Soft Steps strict lock stays on in-app — use Guided Access / screen pinning manually.`,
     }
   }
   return { ok: false, platform: cap.platform, message: cap.guidance }
