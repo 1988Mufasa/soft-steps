@@ -307,7 +307,11 @@ export function loadSettings(): ParentSettings {
 }
 
 export function saveSettings(settings: ParentSettings) {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+  } catch {
+    /* quota / private mode / test teardown without localStorage */
+  }
 }
 
 function loadProgressMap(): Record<string, ProgressState> {

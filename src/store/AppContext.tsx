@@ -104,12 +104,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     markSessionStarted()
     let cancelled = false
-    void ensurePinHashed(loadSettings()).then((next) => {
-      if (!cancelled) {
-        setSettings(withActiveProfileSynced(next))
-        setPinReady(true)
-      }
-    })
+    void ensurePinHashed(loadSettings())
+      .then((next) => {
+        if (!cancelled) {
+          setSettings(withActiveProfileSynced(next))
+          setPinReady(true)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPinReady(true)
+      })
+
     const onOnline = () => setOnline(true)
     const onOffline = () => setOnline(false)
     window.addEventListener('online', onOnline)

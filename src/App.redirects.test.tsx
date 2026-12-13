@@ -67,9 +67,22 @@ describe('legacy learning routes → Talk', () => {
   beforeEach(() => {
     localStorage.clear()
     resetStrictLockStateForTests()
+    // Pre-seed hashed PIN so AppProvider's ensurePinHashed is sync and does not
+    // race jsdom teardown (CI coverage was failing with unhandled localStorage errors).
+    localStorage.setItem(
+      'soft-steps-settings',
+      JSON.stringify({
+        pinHash: 'test-hash',
+        pinSalt: 'test-salt',
+        pinIterations: 210_000,
+        pinIsDefault: true,
+        pin: '',
+      }),
+    )
   })
 
   afterEach(() => {
+    cleanup()
     localStorage.clear()
     resetStrictLockStateForTests()
   })
@@ -84,8 +97,10 @@ describe('legacy learning routes → Talk', () => {
   it('keeps grown-up and privacy routes', async () => {
     renderAt('/parent')
     await waitFor(() => expect(screen.getByTestId('parent-gate')).toBeInTheDocument())
+    cleanup()
     renderAt('/privacy')
     await waitFor(() => expect(screen.getByTestId('privacy')).toBeInTheDocument())
+    cleanup()
     renderAt('/talk/edit')
     await waitFor(() => expect(screen.getByTestId('aac-editor')).toBeInTheDocument())
   })
