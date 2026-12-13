@@ -40,10 +40,11 @@ export function GuidedAccessGuide({
       >
         <h2 id="ga-guide-title">Lock Soft Steps to Talk</h2>
         <p className="fine-print" data-testid="ga-soft-gate-note">
-          The in-app math check and Grown-ups PIN are a <strong>deterrent for curious kids</strong>,
-          not device security — anyone with DevTools or free access to the tablet can bypass them.
-          Pair Soft Steps with <strong>iOS Guided Access</strong> or <strong>Android screen
-          pinning</strong> so Home, multitasking, and browser exits stay blocked. Soft Steps has no
+          The in-app math check, Grown-ups PIN, and <strong>strict lock mode</strong> are a{' '}
+          <strong>hardened deterrent for curious kids</strong>, not full device security — a
+          web/Capacitor app cannot fully stop leaving Soft Steps without OS support. Pair Soft Steps
+          with <strong>iOS Guided Access</strong> or <strong>Android screen pinning</strong> (or MDM
+          single-app mode) so Home, multitasking, and browser exits stay blocked. Soft Steps has no
           cloud accounts and cannot replace MDM.
         </p>
 
@@ -268,6 +269,20 @@ export function GuidedAccessGuide({
               <li>
                 <span className="ga-step-num" aria-hidden="true">
                   3
+                </span>
+                <div>
+                  <strong>Strict lock mode</strong>
+                  <p>
+                    Grown-ups → Strict lock mode removes in-app exits (no Grown-ups chrome, no route
+                    deep links, PIN or recovery code to leave). Best-effort OS pinning may run when
+                    the platform allows it. Speak and the emergency card always work. This is still
+                    not unbypassable without Guided Access / screen pin / MDM.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span className="ga-step-num" aria-hidden="true">
+                  4
                 </span>
                 <div>
                   <strong>Stim / babble dampening</strong>

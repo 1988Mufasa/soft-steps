@@ -197,6 +197,12 @@ export type AacPrefs = {
    * Soft in-app kiosk: while boardLocked, trap casual history Back (not MDM).
    */
   softKioskEnabled: boolean
+  /**
+   * Strict lock mode (caregiver PIN + confirmation). Hardens in-app exits;
+   * pairs with OS Guided Access / pinning. Not an unbypassable kiosk.
+   * Authoritative on/off also lives in soft-steps-strict-lock-v1.
+   */
+  strictLockMode: boolean
   aboutMeEnabled: boolean
   aboutMeText: string
   /** Show Classroom Quick-Talk strip when a temporary lesson strip is loaded */
@@ -775,6 +781,7 @@ export const DEFAULT_AAC_PREFS: AacPrefs = {
   speechVolume: 1,
   lockToTalkOnLaunch: false,
   softKioskEnabled: true,
+  strictLockMode: false,
   aboutMeEnabled: true,
   aboutMeText: DEFAULT_ABOUT_ME,
   quickTalkEnabled: true,
@@ -1223,6 +1230,7 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   )
   if (typeof merged.lockToTalkOnLaunch !== 'boolean') merged.lockToTalkOnLaunch = false
   if (typeof merged.softKioskEnabled !== 'boolean') merged.softKioskEnabled = true
+  if (typeof merged.strictLockMode !== 'boolean') merged.strictLockMode = false
   if (![0, 200, 400, 600].includes(merged.touchDelayMs)) merged.touchDelayMs = 0
   if (![0, 1000, 1500, 2000, 3000].includes(merged.repeatCooldownMs)) {
     merged.repeatCooldownMs = 0

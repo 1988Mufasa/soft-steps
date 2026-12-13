@@ -22,6 +22,7 @@ import {
 } from '../../audio/calmAudio'
 import { pickVoiceForBand, pickVoiceForRegion, prosodyForVoiceBand } from '../../audio/voices'
 import { AacBoardLock } from '../../components/AacBoardLock'
+import { StrictLockExitModal } from '../../components/StrictLockExitModal'
 import { AacFirstThenBar } from '../../components/AacFirstThenBar'
 import { AacContextBar } from '../../components/AacContextBar'
 import { AacGestaltBar } from '../../components/AacGestaltBar'
@@ -231,6 +232,10 @@ import {
   isParentSessionValid,
   openTalkCaregiverSession,
 } from '../../security/parentSession'
+import {
+  isStrictLockEnabled,
+  loadStrictLockState,
+} from '../../security/strictLockMode'
 import { assertDestructiveAllowed } from '../../security/destructiveActions'
 import { useDestructiveConfirm } from '../../hooks/useDestructiveConfirm'
 import {
@@ -263,11 +268,13 @@ const AacSetup = lazy(() =>
  */
 export function TalkAac() {
   const navigate = useNavigate()
-  const { settings, updateSettings, activeProfile } = useApp()
+  const { settings, updateSettings, activeProfile, checkPin } = useApp()
   const { requestDestructive, destructiveModal } = useDestructiveConfirm()
   const library = settings.aacLibrary
   const prefs = library.prefs
-  const locked = prefs.boardLocked
+  const strictLock = isStrictLockEnabled() || prefs.strictLockMode
+  const locked = prefs.boardLocked || strictLock
+  const [strictExitOpen, setStrictExitOpen] = useState(false)
   const fringe = useMemo(() => fringeCategories(library), [library])
   const coreButtons = useMemo(() => coreButtonsInViewport(library), [library])
 
@@ -526,9 +533,10 @@ export function TalkAac() {
     }
   }, [library, settings.activeProfileId])
 
-  // Soft kiosk — trap casual Back / Escape while locked (not MDM; pairs with Guided Access)
+  // Soft kiosk — trap casual Back / Escape while locked (always on in strict lock)
   useEffect(() => {
-    if (!locked || !prefs.softKioskEnabled) return
+    const kioskOn = locked && (prefs.softKioskEnabled || strictLock)
+    if (!kioskOn) return
     const push = () => {
       try {
         window.history.pushState({ softKiosk: 1 }, '', window.location.href)
@@ -554,7 +562,38 @@ export function TalkAac() {
       window.removeEventListener('popstate', onPop)
       window.removeEventListener('keydown', onKey, true)
     }
-  }, [locked, prefs.softKioskEnabled])
+  }, [locked, prefs.softKioskEnabled, strictLock])
+
+  // Keep prefs.strictLockMode + boardLocked aligned with persisted strict-lock store
+  useEffect(() => {
+    const enabled = isStrictLockEnabled()
+    if (enabled && (!prefs.strictLockMode || !prefs.boardLocked)) {
+      updateSettings({
+        aacLibrary: {
+          ...library,
+          prefs: { ...library.prefs, strictLockMode: true, boardLocked: true },
+        },
+      })
+    } else if (!enabled && prefs.strictLockMode) {
+      updateSettings({
+        aacLibrary: {
+          ...library,
+          prefs: { ...library.prefs, strictLockMode: false },
+        },
+      })
+    }
+    // Close grown-up surfaces if strict lock engages
+    if (enabled) {
+      setMenuOpen(false)
+      setShowParentGate(false)
+      setEditModeOpen(false)
+      setQuickEditOpen(false)
+      setAdminOpen(false)
+      setStrictExitOpen(false)
+    }
+    void loadStrictLockState()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sync on mount / lock flips only
+  }, [strictLock])
 
   useEffect(() => {
     const next = loadAacProgress(settings.activeProfileId, settings.ageBand)
@@ -1631,9 +1670,15 @@ export function TalkAac() {
           <AacBoardLock
             locked={locked}
             prefs={prefs}
+            strictLock={strictLock}
             onLock={() => setBoardLocked(true)}
-            onUnlock={() => setBoardLocked(false)}
+            onUnlock={() => {
+              if (strictLock) return
+              setBoardLocked(false)
+            }}
+            onRequestStrictExit={() => setStrictExitOpen(true)}
             onLockAttempt={() => {
+              if (strictLock) return true
               if (
                 shouldShowGuidedAccessPrompt(
                   prefs.spokenSentenceCount,
@@ -3295,7 +3340,7 @@ export function TalkAac() {
         </Suspense>
       ) : null}
 
-      {showParentGate ? (
+      {showParentGate && !strictLock ? (
         <Suspense fallback={<p className="fine-print">Loading…</p>}>
           <ParentalGateModal
             title="Parent Controls"
@@ -3309,9 +3354,29 @@ export function TalkAac() {
         </Suspense>
       ) : null}
 
+      {strictExitOpen && strictLock ? (
+        <StrictLockExitModal
+          checkPin={checkPin}
+          onCancel={() => setStrictExitOpen(false)}
+          onExited={() => {
+            setStrictExitOpen(false)
+            updateSettings({
+              aacLibrary: {
+                ...library,
+                prefs: {
+                  ...library.prefs,
+                  strictLockMode: false,
+                  boardLocked: false,
+                },
+              },
+            })
+          }}
+        />
+      ) : null}
+
       {destructiveModal}
 
-      {ciMathGateOpen ? (
+      {ciMathGateOpen && !strictLock ? (
         <Suspense fallback={<p className="fine-print">Loading…</p>}>
           <ParentalGateModal
             challengeMode="simple-math"

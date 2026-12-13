@@ -81,9 +81,22 @@ function boardLockedFromStorage(): boolean {
     const raw = localStorage.getItem('soft-steps-settings')
     if (!raw) return false
     const parsed = JSON.parse(raw) as {
-      aacLibrary?: { prefs?: { boardLocked?: boolean } }
+      aacLibrary?: { prefs?: { boardLocked?: boolean; strictLockMode?: boolean } }
     }
-    return Boolean(parsed.aacLibrary?.prefs?.boardLocked)
+    return Boolean(
+      parsed.aacLibrary?.prefs?.boardLocked || parsed.aacLibrary?.prefs?.strictLockMode,
+    )
+  } catch {
+    return false
+  }
+}
+
+function strictLockFromStorage(): boolean {
+  try {
+    const raw = localStorage.getItem('soft-steps-strict-lock-v1')
+    if (!raw) return false
+    const parsed = JSON.parse(raw) as { enabled?: boolean }
+    return Boolean(parsed.enabled)
   } catch {
     return false
   }
@@ -133,8 +146,12 @@ export async function initMobileShell() {
   try {
     const { App } = await import('@capacitor/app')
     App.addListener('backButton', ({ canGoBack }) => {
-      // Adult Communication Lock: never leave Talk / exit while locked.
-      if (boardLockedFromStorage() && isTalkPath()) {
+      // Strict lock / Adult Communication Lock: never leave Talk / exit while locked.
+      if ((strictLockFromStorage() || boardLockedFromStorage()) && isTalkPath()) {
+        return
+      }
+      if (strictLockFromStorage()) {
+        // Hard block leaving caregiver routes via hardware back while strict lock is on.
         return
       }
       // On Talk home, Android back should not exit the AAC device by accident.
