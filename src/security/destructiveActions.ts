@@ -34,7 +34,7 @@ export type DestructiveActionSpec = {
 
 /** Soft-gate honesty — keep copy consistent with Guided Access guide. */
 export const SOFT_GATE_HONEST_COPY =
-  'The in-app math check and Grown-ups PIN are a soft deterrent for curious kids, not device security. Pair Soft Steps with iOS Guided Access or Android screen pinning. Soft Steps cannot block a factory reset.'
+  'The in-app math check, Grown-ups PIN, and strict lock mode are a hardened deterrent for curious kids, not full device security. A web/Capacitor app cannot fully stop leaving Soft Steps without OS Guided Access, Android screen pinning, or MDM. Soft Steps cannot block a factory reset.'
 
 export const DESTRUCTIVE_ACTIONS: Record<DestructiveActionId, DestructiveActionSpec> = {
   'edit-mode': {

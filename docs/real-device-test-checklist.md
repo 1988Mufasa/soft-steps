@@ -21,6 +21,7 @@ Companion automated coverage lives in Playwright (`e2e/device-matrix.spec.ts` + 
 | Symbol / text / keyboard-mix surfaces | Yes (Mix keeps 4×4 slots in DOM on short phones even if the grid is clipped under the keyboard) | OS keyboard / IME chrome; confirm Mix is usable on real short phones |
 | Offline Talk via service worker | Yes (`context.setOffline`) | **Airplane mode** + force-quit / cold start on Cap |
 | Guided Access / Screen Pinning | No | **Required** |
+| Strict lock mode (in-app) + recovery exit | Partial (Playwright smoke) | **Required** on device for long-press + PIN / break-glass + OS pin pairing |
 | Switch access / external switch | No | **Required** |
 | Scanning highlight + select timing | Partial unit coverage only | **Required** on device |
 | OS TTS voices / pitch / child packs | No | **Required** |
@@ -128,6 +129,24 @@ Record device + OS build in the sign-off table. Check **Pass** or **Fail** for e
 | Talk usable offline in kiosk | Fixed 4×4; Speak works | ☐ | ☐ |
 
 **Pass if:** enterprise policy provides the hard lock; Soft Steps does not claim Device Owner powers itself.
+
+### 2f. Strict lock mode (hardened in-app lock — still needs OS pin)
+
+Soft Steps strict lock is **not** unbypassable without Guided Access / screen pinning / MDM. Copy must stay honest.
+
+| Step | Expected | Pass | Fail |
+|------|----------|------|------|
+| Grown-ups → **Enable strict lock…** → read honest limits → confirm → save recovery code | Code shown once; only salted hash stored; Talk opens locked | ☐ | ☐ |
+| Grown-ups / More options / settings deep links (`/parent`, `/privacy`, `/talk/edit`) | Hidden or redirected to Talk | ☐ | ☐ |
+| Short tap padlock | Does **not** unlock (math alone is not enough) | ☐ | ☐ |
+| Press-and-hold padlock → PIN exit | Exits strict lock; 4×4 unchanged | ☐ | ☐ |
+| Re-enable → fail PIN repeatedly | Escalating lockout survives reload / force-quit | ☐ | ☐ |
+| Break-glass with recovery code after visible delay | Exits; usage integrity notes a break-glass count (no utterance text) | ☐ | ☐ |
+| Speak + Medical / Emergency card while locked / locked-out | Always works; ignores tile cooldown | ☐ | ☐ |
+| Best-effort OS pin (Android lock task / iOS GA request) or guidance | Attempts pin or shows clear Guided Access / pinning guidance | ☐ | ☐ |
+| Losing PIN + recovery code | Documented path is clear app data (no cloud reset) | ☐ | ☐ |
+
+**Pass if:** in-app exits are hardened; Speak/emergency never blocked; docs/UI never claim unbypassable kiosk.
 
 ### Quick regress after any OS lock test
 

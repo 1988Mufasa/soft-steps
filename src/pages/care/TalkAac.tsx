@@ -1625,6 +1625,12 @@ export function TalkAac() {
             </em>
           ) : null}
         </h1>
+        {strictLock ? (
+          <p className="aac-lock-banner fine-print" role="status" data-testid="strict-lock-banner">
+            Strict lock on — Speak &amp; Emergency stay available. Grown-ups: press and hold the
+            padlock, then PIN (math alone cannot exit). Not an OS kiosk.
+          </p>
+        ) : null}
 
         <div className="aac-top-right">
           {prefs.showDeviceStatus ? (

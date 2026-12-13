@@ -35,7 +35,13 @@ export function Privacy() {
           <li>AAC phrases, custom photos, local word/phrase mastery &amp; streaks</li>
           <li>
             Grown-up-only usage log: daily session counts, messages spoken counts, and active
-            foreground time (no message text) — visible only after the math/PIN gate
+            foreground time (no message text), plus local integrity notes (clears / gaps / clock
+            skew / lock-mode counts — not cryptographic security) — visible only after the math/PIN
+            gate
+          </li>
+          <li>
+            Strict lock recovery code: salted hash only (plaintext shown once when enabling); no Soft
+            Steps cloud reset
           </li>
           <li>Optional check-in history and sensory / accessibility prefs</li>
         </ul>
@@ -119,7 +125,10 @@ export function Privacy() {
         <h2>Grown-up unlock</h2>
         <p>
           Parent settings require a PIN (salted PBKDF2). Unlock sessions expire after 15 minutes or
-          5 minutes of idle time. Repeated wrong PINs lock out with increasing delays.
+          5 minutes of idle time. Repeated wrong PINs lock out with increasing delays. Optional
+          strict lock mode hardens in-app exits; it is not an unbypassable OS kiosk. Exit uses
+          long-press + PIN or a one-time recovery code (salted hash only). Losing both means clearing
+          app data — Soft Steps has no remote unlock.
         </p>
       </article>
 
