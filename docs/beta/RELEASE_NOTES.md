@@ -17,7 +17,8 @@ Thank you for trying Soft Steps. This is an **AAC communication device** (not a 
 4. Rotate to landscape if needed. Soft Steps is **landscape-first**; the 16 core slots must stay in the same places.
 5. Grown-ups → unlock with the math check → starter PIN `1234` → **change the PIN** immediately.
 6. Optional: Snap & Add one personal word, voice-bank one clip, export an encrypted backup from Backup & restore.
-7. Enable **Guided Access** (iOS) or **screen pinning** (Android) and confirm Soft Steps stays foreground. Soft Steps’ own Lock-to-Talk / math gate is only a soft deterrent — use the OS lock for real protection.
+7. Optional: Context bar → Enable GPS (Grown-ups) behind the math gate — Soft Steps should ask for **approximate / when-in-use** location only then (never at launch). Deny or allow; Talk must keep working either way. Save “here as Home/School” and confirm Soft Steps shows a **place label**, not raw coordinates.
+8. Enable **Guided Access** (iOS) or **screen pinning** (Android) and confirm Soft Steps stays foreground. Soft Steps’ own Lock-to-Talk / math gate is only a soft deterrent — use the OS lock for real protection.
 
 A printable step-by-step script lives in `docs/real-device-test-checklist.md` (repo) and the project run sheet used for device QA.
 
@@ -66,4 +67,4 @@ Please include: device model + OS version, TestFlight/Play build number, and whe
 
 ## Privacy in one line
 
-Everything stays on the device unless a grown-up exports a backup file. Soft Steps does not create child accounts or send AAC usage to Soft Steps.
+Everything stays on the device unless a grown-up exports a backup file. Soft Steps does not create child accounts or send AAC usage or location to Soft Steps. Optional GPS place detection (off by default) matches favorite place labels on-device only.

@@ -72,7 +72,9 @@
 	<string>Soft Steps uses the camera for Snap &amp; Add symbols and QR board sharing on this device only.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Soft Steps uses the microphone to record personal word voices and short gestalt clips stored on this device.</string>
-	<!-- No NSLocation* keys: Soft Steps does not request location by default (AAC offline). -->
+	<!-- When-In-Use only (no Always / AlwaysAndWhenInUse). Requested only after grown-up opt-in. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Soft Steps can use your approximate location while you use the app so grown-ups can match favorite places (such as Home or School) for AAC context suggestions. Location stays on this device, is never uploaded, and is only used after a grown-up turns on place detection. Talk works without location.</string>
 	<!--
 	  Export compliance: grown-up .softsteps-backup files use AES-GCM locally (passphrase-derived key).
 	  Soft Steps does not implement non-exempt custom network crypto. Confirm with counsel if unsure.

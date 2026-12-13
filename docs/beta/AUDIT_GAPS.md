@@ -12,7 +12,7 @@
 | AAC-only Talk home / landscape | Documented + native orientation locks |
 | Offline / no Soft Steps accounts | Privacy policy + in-app `/privacy` |
 | Store pack | `store/` icons, splash, screenshots, listing, privacy, COPPA, Data Safety, Apple App Privacy |
-| Permissions | Camera + mic usage strings; no default location keys; Android `allowBackup=false` |
+| Permissions | Camera + mic; optional coarse / when-in-use location for grown-up place detection (off by default); Android `allowBackup=false` |
 | CI | `.github/workflows/ci.yml` typecheck/lint/unit/build/smoke/device-matrix |
 | Capacitor 8 shells | `ios/`, `android/` present; splash/status bar themed |
 | Pilot / device docs | `docs/STORE_PACKAGING.md`, `PILOT_GUIDE.md`, device checklists |

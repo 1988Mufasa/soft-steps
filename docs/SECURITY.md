@@ -11,8 +11,8 @@ Curious kids on a shared device. Soft Steps does **not** host child accounts or 
 - Grown-up session: random token in `sessionStorage`, 15 min absolute / 5 min idle (client-side only)
 - Routine builder / AAC editor unlock requires the same PIN
 - Backups: AES-GCM encrypted with a caregiver-chosen passphrase (PBKDF2 600k, ≥16-byte salt, 12-byte IV, integrity-checked); PIN authorizes export/import but is not the file key; PIN hashes stripped from payload; usage counts included (no message text); `.softsteps-backup` via share sheet / Files (no Soft Steps cloud); pre-restore safety snapshot is AES-GCM encrypted with a **device-local** key (never the passphrase) + rollback on failed restore
-- Cap iOS/Android do **not** declare location permissions by default (camera + mic only for Snap & Add / voice bank)
-- CSP + Permissions-Policy + frame busting
+- Cap iOS/Android: camera + mic for Snap & Add / voice bank; optional **coarse / when-in-use** location only for grown-up GPS place detection (off by default; never requested at launch; no fine/background/Always)
+- CSP + Permissions-Policy (`geolocation=(self)` so PWA place detection can work after opt-in; payment blocked) + frame busting
 - No Stripe / checkout / payment API
 
 ## Android backup

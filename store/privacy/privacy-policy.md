@@ -1,6 +1,6 @@
 # Soft Steps — Privacy Policy
 
-**Last updated:** December 10, 2026 (America/Indianapolis)  
+**Last updated:** December 12, 2026 (America/Indianapolis)  
 **App:** Soft Steps (`com.softsteps.aac`)  
 **Audience:** Children ages ~3–13, adults who use AAC, and their caregivers / educators  
 **Product type:** Offline AAC communication device (not a learning-games hub)
@@ -28,11 +28,21 @@ Soft Steps may store locally (browser `localStorage` / app sandbox):
 - Grown-up-only usage log: per-day session counts, messages-spoken counts, and active foreground time (no utterance text). Viewable only in Grown-ups settings after the math/PIN gate so parents and therapists can confirm the tablet is actually being used (for example at school). Soft Steps does not show these totals on Talk.  
 - Optional check-in history and sensory / accessibility preferences  
 - Optional on-device voice-bank audio clips  
+- Optional favorite-place anchors (approximate coordinates + place labels) used only for on-device GPS place matching when a grown-up enables place detection  
 
-Soft Steps does **not** create accounts on Soft Steps servers and does **not** upload AAC taps, usage totals, or vocabulary content to Soft Steps.
+Soft Steps does **not** create accounts on Soft Steps servers and does **not** upload AAC taps, usage totals, vocabulary content, or location to Soft Steps.
 
 ## Camera & microphone
 Camera is used only when a grown-up adds a photo (stories, AAC tiles, routines). Microphone is used for optional voice-bank clips and on-device speech features. Soft Steps does **not** upload photos or audio to Soft Steps servers. The OS prompts for permission when those features are used.
+
+## Location (optional place detection)
+GPS / approximate location is **off by default**. Soft Steps does **not** request location at launch or during a normal Talk session. A grown-up may enable place detection (parental gate / Display & icons) so Soft Steps can match nearby **favorite place labels** (for example Home or School) for AAC context suggestions.
+
+- **iOS:** When In Use only (`NSLocationWhenInUseUsageDescription`) — no Always keys  
+- **Android:** coarse location only (`ACCESS_COARSE_LOCATION`) — no fine or background location  
+- Coordinates stay on the device for local matching; Soft Steps does **not** collect, transmit, or reverse-geocode location to Soft Steps servers or third parties  
+- Talk, Speak, and the fixed 4×4 board work fully with location denied or GPS turned off  
+- Manual place chips always work without GPS
 
 ## Network
 Soft Steps is offline-first after install. Soft Steps does not embed YouTube Kids or other external video hosts for core AAC use. Soft Steps does not sell personal data and does not show third-party ads.

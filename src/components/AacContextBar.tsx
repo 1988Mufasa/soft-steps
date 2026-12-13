@@ -15,8 +15,9 @@ import type { AacSensoryTheme } from '../data/aacPresets'
 import type { AacBoardLang } from '../data/aacI18n'
 import {
   geolocationAvailable,
-  getDevicePosition,
+  getPlaceDetection,
   haversineMeters,
+  placeDetectionStatusMessage,
   type SoftStepsCoords,
 } from '../native/geolocation'
 import { mulberryUrl } from '../data/mulberrySymbols'
@@ -62,6 +63,7 @@ function getRecog(): Recog | null {
 
 /**
  * Environment-aware fringe suggestions. Core motor-planning grid never moves.
+ * Live GPS fixes stay in memory only; persisted place context is a label/id.
  */
 export function AacContextBar({
   activePlace,
@@ -82,6 +84,7 @@ export function AacContextBar({
 }: Props) {
   const [now, setNow] = useState(() => new Date())
   const [bucketId, setBucketId] = useState<AacTimeBucket>(() => timeBucketFor().id)
+  /** Ephemeral fix for “save here” — never written to prefs as raw coords. */
   const [coords, setCoords] = useState<SoftStepsCoords | null>(null)
   const [gpsStatus, setGpsStatus] = useState('')
   const [gpsPlaceLabel, setGpsPlaceLabel] = useState<string | null>(null)
@@ -102,7 +105,7 @@ export function AacContextBar({
     return () => window.clearInterval(id)
   }, [])
 
-  // GPS watch when enabled — on-device only
+  // GPS watch when enabled — on-device only; never blocks Talk
   useEffect(() => {
     if (!gpsEnabled) {
       setCoords(null)
@@ -113,24 +116,25 @@ export function AacContextBar({
     let cancelled = false
     const poll = async () => {
       setGpsStatus('Locating on this device…')
-      const pos = await getDevicePosition()
+      const result = await getPlaceDetection()
       if (cancelled) return
-      if (!pos) {
-        setGpsStatus('Location unavailable or denied (stays on this device).')
+      if (!result.ok) {
+        setGpsStatus(placeDetectionStatusMessage(result.reason))
         setCoords(null)
         setGpsPlaceLabel(null)
         return
       }
+      const pos = result.coords
       setCoords(pos)
       const hit = matchFavoritePlace(pos.latitude, pos.longitude, favoritePlaces, haversineMeters)
       if (hit) {
         setGpsPlaceLabel(hit.label)
-        setGpsStatus(`Near ${hit.label} (±${hit.radiusM || 120}m) · ${pos.source}`)
+        setGpsStatus(`Near ${hit.label} — on-device match only, never uploaded.`)
         if (!placeManualLock) onSelectPlace(hit.placeId, false)
       } else {
         setGpsPlaceLabel(null)
         setGpsStatus(
-          `GPS on (${pos.source}) · ${pos.latitude.toFixed(4)}, ${pos.longitude.toFixed(4)} — no favorite radius yet`,
+          'GPS on — no saved favorite nearby yet. Save a place when you are at Home/School.',
         )
       }
     }
@@ -195,7 +199,15 @@ export function AacContextBar({
   }
 
   const saveHereAsFavorite = async (placeId: AacPlaceId) => {
-    const pos = coords ?? (await getDevicePosition())
+    let pos = coords
+    if (!pos) {
+      const result = await getPlaceDetection()
+      pos = result.ok ? result.coords : null
+      if (!result.ok) {
+        setGpsStatus(placeDetectionStatusMessage(result.reason))
+        return
+      }
+    }
     if (!pos) {
       setGpsStatus('Need a location fix to save this favorite place.')
       return
@@ -211,7 +223,8 @@ export function AacContextBar({
     }
     const next = [entry, ...favoritePlaces.filter((f) => f.placeId !== placeId)].slice(0, 12)
     onSaveFavoritePlaces(next)
-    setGpsStatus(`Saved “${entry.label}” at current spot (on-device only).`)
+    setGpsPlaceLabel(entry.label)
+    setGpsStatus(`Saved “${entry.label}” at this spot (on-device only — Soft Steps never uploads it).`)
     onSelectPlace(placeId, false)
   }
 
@@ -236,7 +249,11 @@ export function AacContextBar({
         <span className="fine-print">
           {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · device clock
         </span>
-        {gpsPlaceLabel ? <span className="aac-context-gps-pill">📍 {gpsPlaceLabel}</span> : null}
+        {gpsPlaceLabel ? (
+          <span className="aac-context-gps-pill" data-testid="aac-context-gps-place">
+            📍 {gpsPlaceLabel}
+          </span>
+        ) : null}
         <button type="button" className="aac-context-hide" onClick={() => setCollapsed(true)}>
           Hide
         </button>
@@ -321,10 +338,12 @@ export function AacContextBar({
         )}
       </div>
 
-      <div className="aac-context-gps-row">
+      <div className="aac-context-gps-row" data-testid="aac-context-gps-row">
         {gpsEnabled ? (
           <>
-            <span className="fine-print">{gpsStatus || 'GPS on — on-device only, never uploaded.'}</span>
+            <span className="fine-print" data-testid="aac-context-gps-status">
+              {gpsStatus || 'GPS on — on-device only, never uploaded.'}
+            </span>
             {canEditGrownUp && activePlace ? (
               <button
                 type="button"
@@ -342,21 +361,27 @@ export function AacContextBar({
           </>
         ) : (
           <>
-            <span className="fine-print">
-              GPS place detection is off. Soft Steps does not ship a default location permission on
-              iOS/Android Cap builds; manual place chips still work. Soft Steps never uploads
-              location.
+            <span className="fine-print" data-testid="aac-context-gps-status">
+              GPS place detection is off (default). Grown-ups can enable approximate location for
+              matching saved places; Soft Steps never uploads location and does not ask at launch.
               {!geolocationAvailable() ? ' This browser has no geolocation.' : ''}
             </span>
             {canEditGrownUp ? (
-              <button type="button" className="btn btn-secondary" onClick={onRequestEnableGps}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                data-testid="aac-context-enable-gps"
+                onClick={onRequestEnableGps}
+              >
                 Enable GPS (Grown-ups)
               </button>
             ) : null}
           </>
         )}
         {favoritePlaces.length > 0 ? (
-          <span className="fine-print">Saved places: {favoritePlaces.map((f) => f.label).join(', ')}</span>
+          <span className="fine-print">
+            Saved places: {favoritePlaces.map((f) => f.label).join(', ')}
+          </span>
         ) : null}
       </div>
 

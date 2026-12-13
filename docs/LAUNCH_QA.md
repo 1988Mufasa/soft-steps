@@ -65,5 +65,5 @@ Run on a real **iPhone** and **Android** device before TestFlight / Play Interna
 
 ## Store copy
 - [ ] Privacy page `/privacy` readable; public HTTPS privacy URL ready for listing
-- [ ] Age rating / permission strings match camera + mic use
+- [ ] Age rating / permission strings match camera + mic + optional when-in-use/coarse location (GPS off by default; never at launch)
 - [ ] Listing mentions offline AAC / no child account / no cloud AAC tracking

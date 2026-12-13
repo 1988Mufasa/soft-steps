@@ -15,7 +15,7 @@ Play Console → App content → Data safety. Soft Steps: **no data shared / no 
 
 | Category | Soft Steps |
 |----------|------------|
-| Location | Not collected |
+| Location | Not collected (on-device only) — optional approximate location may be used locally for grown-up place matching; Soft Steps never transmits location |
 | Personal info (name, email, user IDs, address, phone, race, political/religious, sexual orientation, other) | Not collected |
 | Financial info | Not collected |
 | Health & fitness | Not collected (local feelings check-in is not sent to Soft Steps) |

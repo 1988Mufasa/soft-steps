@@ -222,6 +222,65 @@ test.describe('Soft Steps smoke', () => {
     }
   })
 
+  test('Permissions-Policy allows self geolocation and GPS stays off until gated', async ({
+    page,
+  }) => {
+    const policyHeaders: string[] = []
+    page.on('response', (res) => {
+      if (res.url().includes('127.0.0.1') && res.request().resourceType() === 'document') {
+        const v = res.headers()['permissions-policy']
+        if (v) policyHeaders.push(v)
+      }
+    })
+
+    await page.addInitScript(() => {
+      try {
+        const raw = localStorage.getItem('soft-steps-settings')
+        const settings = raw ? JSON.parse(raw) : {}
+        settings.aacLibrary = settings.aacLibrary ?? {}
+        settings.aacLibrary.prefs = {
+          ...(settings.aacLibrary.prefs ?? {}),
+          setupComplete: true,
+          contextBarEnabled: true,
+          gpsContextEnabled: false,
+        }
+        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+      } catch {
+        /* ignore */
+      }
+    })
+
+    let geoCalls = 0
+    await page.addInitScript(() => {
+      const geo = navigator.geolocation
+      if (!geo) return
+      const orig = geo.getCurrentPosition.bind(geo)
+      geo.getCurrentPosition = ((...args: Parameters<Geolocation['getCurrentPosition']>) => {
+        ;(window as unknown as { __softStepsGeoCalls?: number }).__softStepsGeoCalls =
+          ((window as unknown as { __softStepsGeoCalls?: number }).__softStepsGeoCalls ?? 0) + 1
+        return orig(...args)
+      }) as Geolocation['getCurrentPosition']
+    })
+
+    await page.goto('/')
+    await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Show Context/i })).toBeVisible()
+
+    geoCalls = await page.evaluate(
+      () => (window as unknown as { __softStepsGeoCalls?: number }).__softStepsGeoCalls ?? 0,
+    )
+    expect(geoCalls).toBe(0)
+
+    await page.getByRole('button', { name: /Show Context/i }).click()
+    await expect(page.getByTestId('aac-context-gps-status')).toContainText(/off \(default\)/i)
+    // Enable button requires grown-up session — without unlock it should not appear.
+    await expect(page.getByTestId('aac-context-enable-gps')).toHaveCount(0)
+
+    const joined = policyHeaders.join(' ')
+    expect(joined).toMatch(/geolocation=\(self\)/)
+    expect(joined).not.toMatch(/geolocation=\(\)/)
+  })
+
   test('mood switch opens medical card and restores everyday core slots', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByTestId('aac-mood-switch')).toBeVisible()

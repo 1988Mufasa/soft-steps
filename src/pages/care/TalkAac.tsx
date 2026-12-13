@@ -252,6 +252,7 @@ import {
 } from '../../utils/aacTapCooldown'
 import { precacheMulberryFirstRun } from '../../utils/mulberryPrecache'
 import { setKeepAwake } from '../../mobile'
+import { requestPlaceDetectionPermission } from '../../native/geolocation'
 const AacSetup = lazy(() =>
   import('./AacSetup').then((m) => ({ default: m.AacSetup })),
 )
@@ -3257,11 +3258,19 @@ export function TalkAac() {
         <Suspense fallback={<p className="fine-print">Loading…</p>}>
           <ParentalGateModal
             title="Enable GPS place detection"
-            blurb="Location stays on this device to match favorite places. Soft Steps never uploads GPS or creates an account."
+            blurb="Soft Steps may ask for approximate location while you use the app to match favorite places (Home, School). Location stays on this device, is never uploaded, and is off by default — Talk works without it."
             onCancel={() => setGpsGate(false)}
             onVerified={() => {
-              patchPrefs({ gpsContextEnabled: true })
-              setGpsGate(false)
+              void (async () => {
+                const outcome = await requestPlaceDetectionPermission()
+                if (outcome === 'denied' || outcome === 'unavailable') {
+                  patchPrefs({ gpsContextEnabled: false })
+                  setGpsGate(false)
+                  return
+                }
+                patchPrefs({ gpsContextEnabled: true })
+                setGpsGate(false)
+              })()
             }}
           />
         </Suspense>

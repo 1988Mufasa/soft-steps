@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import type { AacPrefs } from '../data/aacPresets'
+import { requestPlaceDetectionPermission } from '../native/geolocation'
 
 type Props = {
   prefs: AacPrefs
@@ -12,6 +14,30 @@ type Props = {
  * Core 4×4 slots never rearrange from anything in this panel.
  */
 export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
+  const [gpsHint, setGpsHint] = useState('')
+
+  const onToggleGps = (wantOn: boolean) => {
+    if (!wantOn) {
+      setGpsHint('')
+      onChange({ gpsContextEnabled: false })
+      return
+    }
+    void (async () => {
+      const outcome = await requestPlaceDetectionPermission()
+      if (outcome === 'denied' || outcome === 'unavailable') {
+        setGpsHint(
+          outcome === 'denied'
+            ? 'Location permission denied. Soft Steps stays usable without GPS.'
+            : 'Location unavailable on this device. Manual place chips still work.',
+        )
+        onChange({ gpsContextEnabled: false })
+        return
+      }
+      setGpsHint('GPS place detection on — approximate location, on-device only, never uploaded.')
+      onChange({ gpsContextEnabled: true })
+    })()
+  }
+
   return (
     <div className="aac-access-panel" role="dialog" aria-label="Display and icons">
       <header className="aac-speech-map-head">
@@ -97,14 +123,21 @@ export function AacAccessPanel({ prefs, onChange, onClose }: Props) {
         <input
           type="checkbox"
           checked={prefs.gpsContextEnabled}
-          onChange={(e) => onChange({ gpsContextEnabled: e.target.checked })}
+          onChange={(e) => onToggleGps(e.target.checked)}
         />
         GPS place detection (on-device only — matches saved favorite places; never uploaded)
       </label>
       <p className="fine-print">
-        Grown-ups enable GPS from the Context bar (parental gate). Save “here as Home/School/…”
-        after enabling so Soft Steps can auto-suggest when you are nearby. No accounts, no cloud.
+        Off by default. Soft Steps asks for approximate / when-in-use location only after a grown-up
+        turns this on (or enables GPS from the Context bar behind the parental gate) — never at
+        launch. Save “here as Home/School/…” so Soft Steps can auto-suggest a place label nearby.
+        Coordinates stay on this device; Soft Steps never uploads them. No accounts, no cloud.
       </p>
+      {gpsHint ? (
+        <p className="fine-print" role="status" data-testid="access-gps-hint">
+          {gpsHint}
+        </p>
+      ) : null}
 
       <h3 className="aac-access-subhead">Head tracking / eye-gaze (platform limits)</h3>
       <p className="fine-print" data-testid="access-head-tracking-limits" role="note">

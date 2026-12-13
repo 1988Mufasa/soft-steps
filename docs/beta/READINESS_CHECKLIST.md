@@ -7,7 +7,7 @@ See also [`AUDIT_GAPS.md`](./AUDIT_GAPS.md) and [`VERSIONING.md`](./VERSIONING.m
 ## Done
 
 - AAC-only Talk home, fixed 4×4, offline, no Soft Steps cloud accounts/analytics
-- Store pack under `store/` (icons, splash, screenshots, listing, privacy drafts)
+- Store pack under `store/` (icons, splash, screenshots, listing, privacy drafts — location described as on-device only / not collected)
 - CI on PR/main; `npm audit` 0 on `8dbf8eda`
 - PRs #16, #24, #28, #29, #32, #33 squash-merged; no open PRs blocking beta at audit time
 - This pack: `docs/beta/`, ExportOptions, bump/archive/bundle scripts, fastlane stubs, manual `beta-release.yml`

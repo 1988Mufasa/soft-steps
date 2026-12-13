@@ -15,7 +15,7 @@ Rationale:
 | Contact Info | No | No accounts, no email signup in-app |
 | Health & Fitness | No | Feelings check-in stays local only |
 | Financial Info | No | No IAP / payments |
-| Location | No | Not used for Soft Steps features |
+| Location | No (not collected by Soft Steps) | Optional approximate / when-in-use location is processed **on device only** to match caregiver-saved place labels after grown-up opt-in. Soft Steps does not transmit location off the device, does not track, and does not use Always location. Declare “No” for Soft Steps collection; if Apple asks about on-device processing, note place detection is local-only. |
 | Sensitive Info | No | |
 | Contacts | No | |
 | User Content | No (not linked / not collected by Soft Steps) | Photos & voice clips stay on-device; Soft Steps does not upload them |
