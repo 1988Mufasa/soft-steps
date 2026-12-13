@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!--
       allowBackup=false: AAC boards, voice clips, and kid profiles stay on-device.
@@ -46,10 +47,17 @@
     <!-- Permissions -->
 
     <!--
-      No ACCESS_*_LOCATION by default: Soft Steps is offline AAC. Optional place
-      chips in Context can use browser geolocation on PWA when the OS grants it;
-      Cap builds do not ship a location permission until a future opt-in rebuild.
+      Coarse location only for optional grown-up GPS place detection (Context bar).
+      Soft Steps never asks at launch; Talk works with GPS off. No fine / background.
+      Location stays on-device to match favorite place labels — never uploaded.
     -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_BACKGROUND_LOCATION"
+        tools:node="remove" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

@@ -16,6 +16,7 @@ Please try:
 5) iOS: turn on Guided Access and confirm Home/Control Center stay locked until you end the session. Android: pin the app and confirm unpin needs the device PIN.
 6) If you use switch access: enable scanning on Symbols, Space/Select to activate a cell, then turn scanning off. Core slots must stay put.
 7) Rotate / safe areas: Speak, Clear, and all 16 tiles must stay tappable (phone + tablet).
+8) Optional GPS place detection: open Context → Enable GPS (Grown-ups). Soft Steps should ask for approximate / when-in-use location only after that gate — never at launch. Deny once and confirm Talk still works; allow once, save “here as Home,” and confirm a place label appears (no raw coordinates on screen). Soft Steps never uploads location.
 
 Known limits: Soft Steps’ Lock-to-Talk is only a soft deterrent — use Guided Access / screen pin. Soft Steps cannot block factory reset. Some Mulberry icons may need one online open before looking correct offline. Real Silent-switch, OS voice quality, external switches, and native splash→Talk need physical devices.
 

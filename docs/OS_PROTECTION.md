@@ -69,3 +69,7 @@ Soft Steps cannot become Device Owner by itself and cannot block factory reset o
 | Point caregivers to OS checklists | Hold cloud accounts or remote wipe |
 
 Keep an **encrypted local backup** (Grown-ups → Backup) before loans, OS upgrades, or MDM re-enrolls.
+
+## Location / place detection (optional)
+
+Soft Steps may request **approximate / when-in-use** location only after a grown-up enables GPS place detection. Soft Steps does **not** ask at launch, does not use Always / background location, and does not upload coordinates. Caregivers can leave GPS off forever — manual place chips still work. Pair OS privacy settings (iOS Location Services → Soft Steps → While Using; Android App permissions → Location → Approximate) with Soft Steps’ own GPS toggle.

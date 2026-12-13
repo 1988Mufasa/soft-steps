@@ -35,7 +35,7 @@ autism, AAC, non-verbal, communication board, offline AAC, COPPA, first then, ca
 | Controlled substances | Not present |
 | Gambling | Not present |
 | User interaction / sharing | No — no social features, no accounts, no user-generated public sharing |
-| Shares user location | No |
+| Shares user location | No — optional on-device place matching only; Soft Steps never shares or transmits location |
 | Digital purchases | No |
 | Age target | Ages 3–13 + adult AAC profiles with grown-up setup |
 

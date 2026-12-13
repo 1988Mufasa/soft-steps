@@ -195,12 +195,31 @@ Record device + OS build in the sign-off table. Check **Pass** or **Fail** for e
 
 ---
 
-## 8. Regression guards
+## 8. Place detection permission (GPS) — optional grown-up feature
+
+Soft Steps declares **coarse / when-in-use** location only. GPS is **off by default** and must **not** prompt at launch.
+
+| Step | Expected | Pass | Fail |
+|------|----------|------|------|
+| Cold start Soft Steps from home icon; stay on Talk | **No** location permission prompt | ☐ | ☐ |
+| Expand Context (if enabled) with GPS still off | Status says GPS is off; manual place chips work | ☐ | ☐ |
+| Grown-ups unlock → Enable GPS (Context parental gate or Display & icons) | OS asks for approximate / when-in-use location **only after** this action | ☐ | ☐ |
+| Deny permission | Talk / Speak / 4×4 still work; status explains denied; no crash | ☐ | ☐ |
+| Allow permission → pick a place chip → **Save here as …** | Saved place label appears; UI shows **label**, not raw lat/lng | ☐ | ☐ |
+| Airplane mode with GPS on | Matching still local; no network / upload attempt | ☐ | ☐ |
+| Turn GPS off | Polling stops; Talk unchanged | ☐ | ☐ |
+
+**Pass if:** permission is never requested at launch; Talk never blocks on location; Soft Steps never uploads coordinates.
+
+---
+
+## 9. Regression guards
 
 - [ ] Core 4×4 **never rearranges** after theme, mode, import, or Guided Access.
 - [ ] No child accounts / cloud login.
 - [ ] Talk is home (no learning-games hub).
 - [ ] Usage log only after Grown-ups gate.
+- [ ] Location permission only after grown-up GPS opt-in (never at launch).
 
 ---
 

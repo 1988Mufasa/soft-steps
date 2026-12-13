@@ -59,6 +59,18 @@ export function Privacy() {
       </article>
 
       <article className="privacy-block">
+        <h2>Location (optional place detection)</h2>
+        <p>
+          GPS place detection is off by default. Soft Steps does not ask for location at launch or
+          during a normal Talk session. A grown-up may turn it on so Soft Steps can match nearby
+          favorite place labels (Home, School, and similar) for context suggestions. Soft Steps uses
+          approximate / when-in-use location only — never Always or background. Coordinates stay on
+          this device and are never uploaded. Talk works fully if you deny permission or leave GPS
+          off; manual place chips always work.
+        </p>
+      </article>
+
+      <article className="privacy-block">
         <h2>Mulberry Symbols</h2>
         <p>
           AAC Talk includes Mulberry Symbols (© Steve Lee), licensed under Creative Commons
