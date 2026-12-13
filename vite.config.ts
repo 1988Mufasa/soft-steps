@@ -6,6 +6,11 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 const isTest = process.env.VITEST === 'true'
 
+/** Production CSP — offline AAC shell. No ws/wss (those are Vite HMR only). */
+const CSP_CONNECT_PROD = "connect-src 'self'"
+/** Dev-only: Vite HMR websocket. Never shipped in dist/index.html. */
+const CSP_CONNECT_DEV = "connect-src 'self' ws: wss:"
+
 function securityHeaders(): Plugin {
   const apply = (_req: unknown, res: { setHeader: (k: string, v: string) => void }, next: () => void) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -29,10 +34,28 @@ function securityHeaders(): Plugin {
   }
 }
 
+/**
+ * Keep production CSP tight (connect-src 'self' only). During `vite`/`vite --host`
+ * inject ws/wss so HMR works; build/preview leave index.html unchanged.
+ */
+function cspDevWebSocket(): Plugin {
+  return {
+    name: 'soft-steps-csp-dev-websocket',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, ctx) {
+        if (!ctx.server) return html
+        return html.replace(CSP_CONNECT_PROD, CSP_CONNECT_DEV)
+      },
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     react(),
     securityHeaders(),
+    cspDevWebSocket(),
     // Skip PWA plugin under Vitest — registration is covered by Playwright smoke.
     ...(isTest
       ? []
@@ -44,7 +67,7 @@ export default defineConfig({
               name: 'Soft Steps',
               short_name: 'Soft Steps',
               description:
-                'Autism AAC communication device for ages 3–13 and adults — Talk board, Mulberry symbols, First–Then, and calm supports. 100% offline after install.',
+                'Autism AAC communication device for ages 3–13 and adults — Talk board, Mulberry symbols, First–Then, and calm supports. Offline-first after install; Talk board works without network.',
               theme_color: '#3661B0',
               background_color: '#F5F6F8',
               display: 'standalone',
@@ -196,6 +219,8 @@ export default defineConfig({
         'src/utils/backup.ts',
         'src/utils/backupIo.ts',
         'src/security/destructiveActions.ts',
+        'src/security/pinCrypto.ts',
+        'src/security/pinGuard.ts',
         'src/utils/parentalGateChallenge.ts',
         'src/data/aacPresets.ts',
         'src/data/aacLevels.ts',

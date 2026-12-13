@@ -36,15 +36,15 @@
 ## Store listing blurbs (draft)
 **Subtitle:** Autism AAC communication device  
 
-**Description (short):** Soft Steps is an AAC communication device for autistic and non-verbal kids (ages 3–13) and adults who use AAC. Fixed-position Talk board, Mulberry symbols, First–Then, feelings check-in, and calm supports — 100% offline. No learning-games hub, no account, no IAP. Grown-ups unlock setup with a math gate / PIN.
+**Description (short):** Soft Steps is an AAC communication device for autistic and non-verbal kids (ages 3–13) and adults who use AAC. Fixed-position Talk board, Mulberry symbols, First–Then, feelings check-in, and calm supports — offline-first after install. No learning-games hub, no account, no IAP. Grown-ups unlock setup with a math gate / PIN.
 
-**Description (long — AAC / COPPA trust angle):** Soft Steps is built as an AAC device, not a learning app. The Talk board uses fixed motor-planning slots, Fitzgerald Key colors, Mulberry symbols, folders, QuickFires, phrases/scripts, First–Then, body/feelings check-in, and calm tools. Speech is on-device TTS (or grown-up voice-bank clips). Soft Steps is 100% offline after install. It does not create child accounts, does not collect payments, does not send AAC usage to the cloud, and does not embed YouTube Kids.
+**Description (long — AAC / COPPA trust angle):** Soft Steps is built as an AAC device, not a learning app. The Talk board uses fixed motor-planning slots, Fitzgerald Key colors, Mulberry symbols, folders, QuickFires, phrases/scripts, First–Then, body/feelings check-in, and calm tools. Speech is on-device TTS (or grown-up voice-bank clips). Soft Steps is offline-first after install — the Talk board works without network; optional grown-up tools may use OS services (camera, mic, coarse location) only when enabled. It does not create child accounts, does not collect payments, does not send AAC usage to the cloud, and does not embed YouTube Kids.
 
 **Keywords:** autism, AAC, non-verbal, communication board, first then, calm, offline AAC, COPPA
 
 ## Build notes (this environment)
 - Web PWA: `npm run build`  
-- Native shells: Capacitor 8 (`ios/`, `android/`) already present  
+- Native shells: Capacitor **8.x** (`ios/`, `android/`) — Cap 9 tracked as a planned upgrade, not in this pilot stream
 - **`npx cap sync` has been run** after the latest web build — Android + iOS public assets updated  
 - No payment server / Stripe / in-app purchases  
 - **Apple / Google developer credentials are not required in the cloud VM** — Daniel signs and uploads on a Mac

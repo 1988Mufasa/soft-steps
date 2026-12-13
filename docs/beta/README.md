@@ -1,6 +1,6 @@
 # Soft Steps — beta testing pack
 
-Prep for **TestFlight** (iOS) and **Google Play Internal testing** (Android). Keeps Soft Steps AAC-only, fixed 4×4 core, fully offline — no cloud accounts, analytics, or Soft Steps servers.
+Prep for **TestFlight** (iOS) and **Google Play Internal testing** (Android). Keeps Soft Steps AAC-only, fixed 4×4 core, offline-first (no Soft Steps cloud accounts, analytics, or servers).
 
 | Doc | Purpose |
 |-----|---------|
