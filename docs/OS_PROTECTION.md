@@ -1,6 +1,6 @@
 # OS-level protection for Soft Steps (accurate limits)
 
-Soft Steps’ math gate and Grown-ups PIN are a **soft deterrent** for curious kids. They are **not** device security. Soft Steps **cannot** block a factory reset, MDM wipe, or someone who can leave the app (DevTools, multitasking, browser chrome). Pair Soft Steps with the OS features below.
+Soft Steps’ math gate, Grown-ups PIN, and **strict lock mode** are a **hardened in-app deterrent** for curious kids. They are **not** full device security. A web/Capacitor app **cannot** fully stop a user from leaving Soft Steps without OS support (Guided Access, Android screen pinning, or MDM single-app mode). Soft Steps **cannot** block a factory reset, MDM wipe, or someone with DevTools / multitasking / browser chrome. Never treat Soft Steps alone as an unbypassable kiosk. Pair Soft Steps with the OS features below.
 
 ## iPad / iPhone — Screen Time
 
@@ -28,7 +28,7 @@ Also enable **Guided Access** (Settings → Accessibility → Guided Access) and
 3. Triple-click Side (or Home) → Start Guided Access.
 4. End only with the Guided Access passcode.
 
-This blocks Home, multitasking, and control-center exits while active. Soft Steps’ Lock-to-Talk padlock only hides in-app grown-up chrome.
+This blocks Home, multitasking, and control-center exits while active. Soft Steps’ Lock-to-Talk padlock and **strict lock mode** only harden in-app exits (Grown-ups chrome, deep links, math-only unlock). Soft Steps may best-effort request a Guided Access session where the platform permits (often MDM); otherwise use the manual triple-click flow.
 
 ## Schools / clinics — MDM (Apple)
 
@@ -44,9 +44,9 @@ Soft Steps does **not** ship its own MDM profile and cannot supervise a device.
 ## Android — screen pinning
 
 1. Settings → Security (or Biometrics & security) → **App pinning** / **Screen pinning** → On.
-2. Open Soft Steps → Recents → pin Soft Steps.
-3. Use Soft Steps Lock-to-Talk so in-app exits stay behind the math gate.
-4. Unpin with the device gesture + device PIN/password.
+2. Open Soft Steps → Recents → pin Soft Steps (or enable **strict lock mode**, which best-effort calls `startLockTask` when the OS allows it).
+3. Use Soft Steps Lock-to-Talk / strict lock so in-app exits stay behind PIN (strict) or the math gate (ordinary lock).
+4. Unpin with the device gesture + device PIN/password. Strict lock exits with long-press + Grown-ups PIN or the one-time recovery code — not the math gate alone.
 
 Menu paths vary by OEM (Samsung, Pixel, etc.).
 
@@ -65,8 +65,12 @@ Soft Steps cannot become Device Owner by itself and cannot block factory reset o
 | Soft Steps can | Soft Steps cannot |
 |----------------|-------------------|
 | Math / PIN soft gate for Edit Mode & Grown-ups | Replace Guided Access / MDM |
-| Lock-to-Talk + soft kiosk (trap casual Back) | Block factory reset or recovery erase |
-| Point caregivers to OS checklists | Hold cloud accounts or remote wipe |
+| Lock-to-Talk + soft kiosk (trap casual Back) | Fully stop leaving the app without OS pin |
+| **Strict lock mode** (hide Grown-ups, block deep links, PIN/recovery exit, persisted lockout) | Claim an unbypassable kiosk |
+| Best-effort `startLockTask` / Guided Access session request | Block factory reset or recovery erase |
+| Point caregivers to OS checklists | Hold cloud accounts or remote wipe / remote unlock |
+
+**Strict lock recovery:** Soft Steps shows a one-time recovery code when enabling strict lock and stores only a salted hash **on this device** (never in backups/exports). Break-glass exit waits **30 seconds** before confirm. If Android `startLockTask` / iOS Guided Access request fails, **in-app strict lock still stays on** and Soft Steps shows pinning guidance — enable is not refused. Losing both PIN and recovery code means clearing Soft Steps app data. There is no cloud backdoor.
 
 Keep an **encrypted local backup** (Grown-ups → Backup) before loans, OS upgrades, or MDM re-enrolls.
 

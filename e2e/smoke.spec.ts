@@ -305,4 +305,106 @@ test.describe('Soft Steps smoke', () => {
     expect(afterTheme).toBe(beforeTheme)
     expect(afterTheme || '').not.toMatch(/theme-high-contrast/)
   })
+
+  test('strict lock hides Grown-ups, blocks routes, keeps Speak/emergency and core slots', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      try {
+        const raw = localStorage.getItem('soft-steps-settings')
+        const settings = raw ? JSON.parse(raw) : {}
+        settings.aacLibrary = settings.aacLibrary ?? {}
+        settings.aacLibrary.prefs = {
+          ...(settings.aacLibrary.prefs ?? {}),
+          setupComplete: true,
+          boardLocked: true,
+          strictLockMode: true,
+          softKioskEnabled: true,
+        }
+        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+        localStorage.setItem(
+          'soft-steps-strict-lock-v1',
+          JSON.stringify({
+            version: 1,
+            enabled: true,
+            enabledAt: Date.now(),
+            secrets: {
+              recoveryHash: 'deadbeef',
+              recoverySalt: 'cafebabe',
+              recoveryIterations: 210000,
+            },
+            exitFails: 0,
+            lockedUntil: 0,
+            lockoutsToday: 0,
+            dayKey: '2099-1-1',
+            failedExitAttemptsTotal: 0,
+            breakGlassExitsTotal: 0,
+            enabledCount: 1,
+            exitedCount: 0,
+          }),
+        )
+      } catch {
+        /* ignore */
+      }
+    })
+
+    await page.goto('/')
+    await expect(page.getByTestId('strict-lock-banner')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'More options' })).toHaveCount(0)
+    await expect(page.getByTestId('aac-lock-btn')).toHaveAttribute(
+      'aria-label',
+      /Press and hold/i,
+    )
+
+    const grid = page.getByTestId('aac-core-grid')
+    await expect(grid).toBeVisible()
+    for (const [id, row, col] of EXPECTED_CORE) {
+      const cell = grid.locator(`[data-aac-id="${id}"]`)
+      await expect(cell).toHaveAttribute('data-aac-row', String(row))
+      await expect(cell).toHaveAttribute('data-aac-col', String(col))
+    }
+
+    await expect(page.getByTestId('aac-speak-btn')).toBeVisible()
+    await page.getByTestId('aac-mood-medical-emergency').click()
+    await expect(page.getByTestId('aac-emergency-card')).toBeVisible()
+    await page.getByTestId('aac-mood-everyday').click()
+    await expect(grid).toBeVisible()
+
+    // Short tap does not open math unlock / exit sheet
+    await page.getByTestId('aac-lock-btn').click()
+    await expect(page.getByTestId('parental-gate')).toHaveCount(0)
+    await expect(page.getByTestId('strict-lock-exit')).toHaveCount(0)
+
+    for (const path of ['/parent', '/parent/dashboard', '/privacy', '/talk/edit']) {
+      await page.goto(path)
+      await expect(page).toHaveURL('/')
+      await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+      await expect(page.getByTestId('strict-lock-banner')).toBeVisible()
+    }
+  })
+
+  test('strict lock off keeps Grown-ups reachable', async ({ page }) => {
+    await page.addInitScript(() => {
+      try {
+        const raw = localStorage.getItem('soft-steps-settings')
+        const settings = raw ? JSON.parse(raw) : {}
+        settings.aacLibrary = settings.aacLibrary ?? {}
+        settings.aacLibrary.prefs = {
+          ...(settings.aacLibrary.prefs ?? {}),
+          setupComplete: true,
+          boardLocked: false,
+          strictLockMode: false,
+        }
+        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+        localStorage.removeItem('soft-steps-strict-lock-v1')
+      } catch {
+        /* ignore */
+      }
+    })
+    await page.goto('/')
+    await expect(page.getByTestId('strict-lock-banner')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'More options' })).toBeVisible()
+    await page.goto('/privacy')
+    await expect(page).toHaveURL(/\/privacy/)
+  })
 })

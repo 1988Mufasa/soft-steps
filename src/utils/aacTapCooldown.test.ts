@@ -85,4 +85,32 @@ describe('same-tile tap cooldown vs Speak / emergency', () => {
       }),
     ).toBe(true)
   })
+
+  it('Speak and emergency stay allowed even when board is locked (strict lock must not block)', () => {
+    // Strict lock / boardLocked only affect chrome — cooldown helper never gates Speak/emergency.
+    const lockedCooldown = effectiveSameTileCooldownMs({
+      repeatCooldownMs: 1500,
+      stimDampening: 'gentle',
+      boardLocked: true,
+    })
+    expect(lockedCooldown).toBeGreaterThan(0)
+    expect(
+      canActDuringCooldown({
+        kind: 'speak',
+        lastTap: active,
+        buttonId: 'want',
+        nowMs: 1_100,
+        cooldownMs: lockedCooldown,
+      }),
+    ).toBe(true)
+    expect(
+      canActDuringCooldown({
+        kind: 'emergency',
+        lastTap: active,
+        buttonId: 'want',
+        nowMs: 1_100,
+        cooldownMs: lockedCooldown,
+      }),
+    ).toBe(true)
+  })
 })

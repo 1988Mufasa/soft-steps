@@ -17,9 +17,14 @@ import {
   SESSION_IDLE_MS,
   type AacDailyUseDay,
 } from '../data/aacDailyUse'
+import {
+  loadUsageIntegrity,
+  recordUsageClearFlag,
+} from '../data/aacUsageIntegrity'
 import { copyForProfile, profileKindFromAge } from '../data/aacProfileChrome'
 import { ageSettingLabel, type AgeSetting } from '../data/ageBands'
 import { isFullParentSessionValid } from '../security/parentSession'
+import { isStrictLockEnabled } from '../security/strictLockMode'
 import { useApp } from '../store/AppContext'
 
 type Props = {
@@ -83,11 +88,17 @@ export function AacUsageLogPanel({ gated }: Props) {
   const kind = profileKindFromAge(ageSetting)
   const copy = copyForProfile(kind)
   const pinSessionOk = isFullParentSessionValid()
+  const strictLockOn = isStrictLockEnabled()
 
   const profile = useMemo(() => {
     void tick
     return getProfileDailyUse(loadDailyUseState(), profileId, ageSetting)
   }, [tick, profileId, ageSetting])
+
+  const integrity = useMemo(() => {
+    void tick
+    return loadUsageIntegrity()
+  }, [tick])
 
   const days = useMemo(() => daysWindow(profile, windowDays), [profile, windowDays])
   const today = days[days.length - 1]
@@ -105,14 +116,18 @@ export function AacUsageLogPanel({ gated }: Props) {
   const refresh = () => setTick((n) => n + 1)
 
   const clearActive = () => {
+    if (strictLockOn) return
     const next = clearProfileDailyUse(loadDailyUseState(), profileId)
     saveDailyUseState(next)
+    recordUsageClearFlag()
     setConfirmClear(false)
     refresh()
   }
 
   const clearAll = () => {
+    if (strictLockOn) return
     saveDailyUseState(clearAllDailyUse())
+    recordUsageClearFlag()
     setConfirmClear(false)
     refresh()
   }
@@ -180,8 +195,35 @@ export function AacUsageLogPanel({ gated }: Props) {
         ))}
       </ul>
 
+      {integrity.flags.length > 0 ? (
+        <div className="aac-usage-integrity" data-testid="aac-usage-integrity">
+          <p className="field-label">Integrity notes (local, not cryptographic)</p>
+          <p className="fine-print">
+            Soft Steps flags clears, day gaps, clock skew, and lock-mode events with a simple
+            checksum chain. This is a caregiver signal — not proof against DevTools tampering.
+          </p>
+          <ul className="fine-print">
+            {integrity.flags.slice(-8).reverse().map((f, i) => (
+              <li key={`${f.kind}-${f.at}-${i}`}>
+                <strong>{f.kind}</strong>
+                {f.detail ? ` — ${f.detail}` : ''}
+              </li>
+            ))}
+          </ul>
+          <p className="fine-print">
+            Lock events (counts only): enabled {integrity.lockEvents.enabled} · exited{' '}
+            {integrity.lockEvents.exited} · failed exits {integrity.lockEvents.failedExits} ·
+            break-glass {integrity.lockEvents.breakGlass}
+          </p>
+        </div>
+      ) : null}
+
       <div className="confirm-row wrap">
-        {!confirmClear ? (
+        {strictLockOn ? (
+          <p className="fine-print" data-testid="aac-usage-clear-paused">
+            Clearing the usage log is paused while strict lock mode is on.
+          </p>
+        ) : !confirmClear ? (
           <button type="button" className="btn btn-ghost" onClick={() => setConfirmClear(true)}>
             Clear usage log…
           </button>

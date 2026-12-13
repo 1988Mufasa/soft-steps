@@ -42,6 +42,9 @@ type AacPrefPatch = Partial<{
   gestaltBarEnabled: boolean
   contextBarEnabled: boolean
   showDeviceStatus: boolean
+  boardLocked: boolean
+  strictLockMode: boolean
+  softKioskEnabled: boolean
 }>
 
 /** Quiet optional chrome so Mix mode still leaves room for the 4×4 on short landscape viewports. */
@@ -307,5 +310,68 @@ test.describe('AAC device matrix', () => {
     await assertCoreSlots(page.getByTestId('aac-core-grid'))
     await expect(page.getByTestId('aac-speak-btn')).toBeVisible()
     await assertNoHorizontalScroll(page)
+  })
+
+  test('strict lock on: core slots fixed, Speak visible, Grown-ups chrome hidden', async ({
+    page,
+  }) => {
+    await prepareAacState(page, {
+      ...QUIET_CHROME,
+      sensoryTheme: 'playful-bright',
+      talkSurface: 'symbols',
+      boardLocked: true,
+      strictLockMode: true,
+      softKioskEnabled: true,
+    })
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'soft-steps-strict-lock-v1',
+        JSON.stringify({
+          version: 1,
+          enabled: true,
+          enabledAt: Date.now(),
+          secrets: {
+            recoveryHash: 'aabb',
+            recoverySalt: 'ccdd',
+            recoveryIterations: 210000,
+          },
+          exitFails: 0,
+          lockedUntil: 0,
+          lockoutsToday: 0,
+          dayKey: '2099-1-1',
+          failedExitAttemptsTotal: 0,
+          breakGlassExitsTotal: 0,
+          enabledCount: 1,
+          exitedCount: 0,
+        }),
+      )
+    })
+    await page.goto('/')
+    await dismissBlockingOverlays(page)
+    const grid = page.getByTestId('aac-core-grid')
+    await assertCoreSlots(grid)
+    await assertNoOverlap(grid)
+    await expect(page.getByTestId('aac-speak-btn')).toBeVisible()
+    await expect(page.getByTestId('strict-lock-banner')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'More options' })).toHaveCount(0)
+    await assertNoHorizontalScroll(page)
+  })
+
+  test('strict lock off: More options visible again', async ({ page }) => {
+    await prepareAacState(page, {
+      ...QUIET_CHROME,
+      sensoryTheme: 'playful-bright',
+      talkSurface: 'symbols',
+      boardLocked: false,
+      strictLockMode: false,
+    })
+    await page.addInitScript(() => {
+      localStorage.removeItem('soft-steps-strict-lock-v1')
+    })
+    await page.goto('/')
+    await dismissBlockingOverlays(page)
+    await expect(page.getByTestId('strict-lock-banner')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'More options' })).toBeVisible()
+    await assertCoreSlots(page.getByTestId('aac-core-grid'))
   })
 })

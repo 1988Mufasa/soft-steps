@@ -176,6 +176,8 @@ export function downloadText(filename: string, text: string, mime = 'text/plain'
 
 /** Strip secrets that must not leave the device in the clear. */
 export function sanitizeSettingsForBackup(settings: ParentSettings): ParentSettings {
+  const library = settings.aacLibrary
+  const prefs = library?.prefs
   return {
     ...settings,
     pin: '',
@@ -183,7 +185,27 @@ export function sanitizeSettingsForBackup(settings: ParentSettings): ParentSetti
     pinSalt: '',
     pinIsDefault: settings.pinIsDefault,
     pinIterations: undefined,
+    // Strict-lock recovery hash lives only in soft-steps-strict-lock-v1 (never backed up).
+    // Also clear the prefs flag so a restore cannot re-arm lock without device-local secrets.
+    aacLibrary: library
+      ? {
+          ...library,
+          prefs: prefs ? { ...prefs, strictLockMode: false } : prefs,
+        }
+      : library,
   }
+}
+
+/**
+ * Backup / export payloads must never include the strict-lock recovery hash store.
+ * Prefs may mention strictLockMode only as false after sanitize.
+ */
+export function backupPayloadOmitsStrictLockSecrets(payload: unknown): boolean {
+  const raw = JSON.stringify(payload)
+  if (raw.includes('soft-steps-strict-lock-v1')) return false
+  if (raw.includes('recoveryHash') || raw.includes('recoverySalt')) return false
+  if (/"strictLockMode"\s*:\s*true/.test(raw)) return false
+  return true
 }
 
 function countMedia(settings: ParentSettings) {
@@ -425,9 +447,16 @@ export function validateRestoredSettings(
       ...(incoming.routinePrefs || {}),
       stickers: incoming.routinePrefs?.stickers ?? [],
     },
-    aacLibrary: incoming.aacLibrary
-      ? mergeAacLibrary(incoming.aacLibrary)
-      : mergeAacLibrary(current.aacLibrary),
+    aacLibrary: (() => {
+      const lib = incoming.aacLibrary
+        ? mergeAacLibrary(incoming.aacLibrary)
+        : mergeAacLibrary(current.aacLibrary)
+      // Never re-arm strict lock from a backup — recovery secrets are device-local only.
+      return {
+        ...lib,
+        prefs: { ...lib.prefs, strictLockMode: false },
+      }
+    })(),
   }
 }
 

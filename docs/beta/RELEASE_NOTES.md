@@ -18,7 +18,8 @@ Thank you for trying Soft Steps. This is an **AAC communication device** (not a 
 5. Grown-ups → unlock with the math check → starter PIN `1234` → **change the PIN** immediately.
 6. Optional: Snap & Add one personal word, voice-bank one clip, export an encrypted backup from Backup & restore.
 7. Optional: Context bar → Enable GPS (Grown-ups) behind the math gate — Soft Steps should ask for **approximate / when-in-use** location only then (never at launch). Deny or allow; Talk must keep working either way. Save “here as Home/School” and confirm Soft Steps shows a **place label**, not raw coordinates.
-8. Enable **Guided Access** (iOS) or **screen pinning** (Android) and confirm Soft Steps stays foreground. Soft Steps’ own Lock-to-Talk / math gate is only a soft deterrent — use the OS lock for real protection.
+8. Enable **Guided Access** (iOS) or **screen pinning** (Android) and confirm Soft Steps stays foreground. Soft Steps’ own Lock-to-Talk / math gate / **strict lock mode** is a hardened in-app deterrent — not an unbypassable kiosk; use the OS lock for real protection.
+9. Optional: Grown-ups → **Strict lock mode** — confirm honest limits, save the one-time recovery code, verify Speak/Emergency still work, and exit with long-press + PIN (math alone must not exit).
 
 A printable step-by-step script lives in `docs/real-device-test-checklist.md` (repo) and the project run sheet used for device QA.
 

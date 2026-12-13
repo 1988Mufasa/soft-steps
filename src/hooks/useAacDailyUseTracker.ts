@@ -18,6 +18,7 @@ import {
   SESSION_IDLE_MS,
   type AacDailyUseState,
 } from '../data/aacDailyUse'
+import { reconcileUsageIntegrity } from '../data/aacUsageIntegrity'
 import type { AgeSetting } from '../data/ageBands'
 import { normalizeAgeSetting } from '../data/ageBands'
 
@@ -30,6 +31,7 @@ type Opts = {
 
 function persist(next: AacDailyUseState) {
   saveDailyUseState(next)
+  reconcileUsageIntegrity(next)
   return next
 }
 

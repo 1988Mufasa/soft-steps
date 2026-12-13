@@ -2,13 +2,19 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'rea
 import { Link, useNavigate } from 'react-router-dom'
 import { GuidedAccessGuide } from '../components/GuidedAccessGuide'
 import { GuidedSetupChecklist } from '../components/GuidedSetupChecklist'
+import { StrictLockEnableModal } from '../components/StrictLockEnableModal'
 import { TherapistEducatorGuideModal } from '../components/TherapistEducatorGuideModal'
 import { VoicePicker } from '../components/VoicePicker'
 import { useParentalGate } from '../hooks/useParentalGate'
 import { useDestructiveConfirm } from '../hooks/useDestructiveConfirm'
 import { createDefaultAacLibrary } from '../data/aacPresets'
 import { SOFT_GATE_HONEST_COPY } from '../security/destructiveActions'
+import {
+  isStrictLockEnabled,
+  STRICT_LOCK_HONEST_COPY,
+} from '../security/strictLockMode'
 import { getGuidedAccessStatus, type GuidedAccessStatus } from '../native/guidedAccess'
+import { getScreenPinningCapability } from '../native/screenPinning'
 import { loadCheckInHistory } from '../data/checkIn'
 import { readCiScreenshotTarget } from '../ciScreenshot'
 import {
@@ -88,8 +94,10 @@ export function ParentDashboard() {
   const [saved, setSaved] = useState('')
   const [gaStatus, setGaStatus] = useState<GuidedAccessStatus | null>(null)
   const [showGaGuide, setShowGaGuide] = useState(false)
+  const [showStrictLockEnable, setShowStrictLockEnable] = useState(false)
   const [showGuidedSetup, setShowGuidedSetup] = useState(false)
   const [showTherapistGuide, setShowTherapistGuide] = useState(false)
+  const pinCap = getScreenPinningCapability()
   const backupCardRef = useRef<HTMLElement | null>(null)
   const { requestGate: requestPrivacyGate, gateModal: privacyGateModal } = useParentalGate({
     title: 'Privacy',
@@ -1495,11 +1503,37 @@ export function ParentDashboard() {
           </Link>
         </article>
 
+        <article className="dash-card security-card" data-testid="strict-lock-card">
+          <h2>Strict lock mode</h2>
+          <p className="fine-print">{STRICT_LOCK_HONEST_COPY}</p>
+          <p className="fine-print">{pinCap.guidance}</p>
+          <p className="fine-print">
+            Status:{' '}
+            <strong data-testid="strict-lock-status">
+              {isStrictLockEnabled() || settings.aacLibrary.prefs.strictLockMode
+                ? 'On'
+                : 'Off'}
+            </strong>
+            . Exit later from Talk by pressing and holding the padlock, then entering your PIN (or
+            recovery code). The math gate alone is not enough.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            data-testid="strict-lock-enable-open"
+            disabled={isStrictLockEnabled() || settings.aacLibrary.prefs.strictLockMode}
+            onClick={() => setShowStrictLockEnable(true)}
+          >
+            Enable strict lock…
+          </button>
+        </article>
+
         <article className="dash-card security-card">
           <h2>Home-screen / Guided Access kit</h2>
           <p className="fine-print">
             Lock Soft Steps to Talk: Home Screen install + iOS Guided Access / Android screen pin +
-            soft in-app kiosk. Soft Steps cannot replace MDM.
+            soft in-app kiosk. Soft Steps cannot replace MDM. For a stronger in-app lock, use Strict
+            lock mode above — still pair with OS Guided Access / pinning.
           </p>
           <p className="ga-status-row">
             Status:{' '}
@@ -1654,6 +1688,28 @@ export function ParentDashboard() {
             })
             setShowGaGuide(false)
             setSaved('Talk locked — unlock with the math gate.')
+            navigate('/')
+          }}
+        />
+      ) : null}
+      {showStrictLockEnable ? (
+        <StrictLockEnableModal
+          onCancel={() => setShowStrictLockEnable(false)}
+          onEnabled={() => {
+            updateSettings({
+              aacLibrary: {
+                ...settings.aacLibrary,
+                prefs: {
+                  ...settings.aacLibrary.prefs,
+                  strictLockMode: true,
+                  boardLocked: true,
+                  softKioskEnabled: true,
+                  lockToTalkOnLaunch: true,
+                },
+              },
+            })
+            setShowStrictLockEnable(false)
+            setSaved('Strict lock on — Talk only until long-press + PIN or recovery code.')
             navigate('/')
           }}
         />

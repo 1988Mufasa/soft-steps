@@ -1,8 +1,13 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { AppProvider } from './store/AppContext'
+import {
+  enableStrictLockMode,
+  generateRecoveryCode,
+  resetStrictLockStateForTests,
+} from './security/strictLockMode'
 
 vi.mock('./pages/care/TalkAac', () => ({
   TalkAac: () => <div data-testid="talk-home">Talk AAC</div>,
@@ -59,6 +64,16 @@ const LEGACY_ROUTES = [
 ]
 
 describe('legacy learning routes → Talk', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    resetStrictLockStateForTests()
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    resetStrictLockStateForTests()
+  })
+
   it.each(LEGACY_ROUTES)('redirects %s to Talk home', async (path) => {
     renderAt(path)
     await waitFor(() => {
@@ -73,5 +88,20 @@ describe('legacy learning routes → Talk', () => {
     await waitFor(() => expect(screen.getByTestId('privacy')).toBeInTheDocument())
     renderAt('/talk/edit')
     await waitFor(() => expect(screen.getByTestId('aac-editor')).toBeInTheDocument())
+  })
+
+  it('strict lock redirects caregiver deep links to Talk', async () => {
+    await enableStrictLockMode(generateRecoveryCode())
+    for (const path of ['/parent', '/parent/dashboard', '/privacy', '/talk/edit']) {
+      cleanup()
+      renderAt(path)
+      await waitFor(() => {
+        expect(screen.getByTestId('talk-home')).toBeInTheDocument()
+      })
+      expect(screen.queryByTestId('parent-gate')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('parent-dash')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('privacy')).not.toBeInTheDocument()
+      expect(screen.queryByTestId('aac-editor')).not.toBeInTheDocument()
+    }
   })
 })
