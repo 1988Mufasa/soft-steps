@@ -14,12 +14,23 @@ import {
 import type { AacSensoryTheme } from '../data/aacPresets'
 import type { AacBoardLang } from '../data/aacI18n'
 import {
+  favoritePlacesWithDeviceCoords,
+  saveFavoritePlaceCoords,
+  stripFavoritePlaceCoords,
+} from '../data/aacFavoritePlaceCoords'
+import {
   geolocationAvailable,
   getPlaceDetection,
   haversineMeters,
   placeDetectionStatusMessage,
   type SoftStepsCoords,
 } from '../native/geolocation'
+import {
+  createOnDeviceSpeechRecognition,
+  ON_DEVICE_SPEECH_UNAVAILABLE_COPY,
+  supportsOnDeviceSpeechRecognition,
+  type SoftStepsSpeechRecog,
+} from '../native/speechRecognition'
 import { mulberryUrl } from '../data/mulberrySymbols'
 
 type Props = {
@@ -41,29 +52,10 @@ type Props = {
   onSaveFavoritePlaces: (places: AacFavoritePlace[]) => void
 }
 
-type Recog = {
-  start: () => void
-  stop: () => void
-  onresult: ((ev: { results: { [i: number]: { [j: number]: { transcript: string } } } }) => void) | null
-  onerror: ((ev: { error?: string }) => void) | null
-  onend: (() => void) | null
-  lang: string
-  continuous: boolean
-  interimResults: boolean
-}
-
-function getRecog(): Recog | null {
-  const w = window as unknown as {
-    SpeechRecognition?: new () => Recog
-    webkitSpeechRecognition?: new () => Recog
-  }
-  const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition
-  return Ctor ? new Ctor() : null
-}
-
 /**
  * Environment-aware fringe suggestions. Core motor-planning grid never moves.
  * Live GPS fixes stay in memory only; persisted place context is a label/id.
+ * Precise coords for matching live in a device-local store — never settings/backups.
  */
 export function AacContextBar({
   activePlace,
@@ -89,9 +81,10 @@ export function AacContextBar({
   const [gpsStatus, setGpsStatus] = useState('')
   const [gpsPlaceLabel, setGpsPlaceLabel] = useState<string | null>(null)
   const [listening, setListening] = useState(false)
+  const [onDeviceMic] = useState(() => supportsOnDeviceSpeechRecognition())
   /** Start collapsed so Talk stays calm until an adult expands Context. */
   const [collapsed, setCollapsed] = useState(true)
-  const recogRef = useRef<Recog | null>(null)
+  const recogRef = useRef<SoftStepsSpeechRecog | null>(null)
 
   // Refresh clock / time bucket every minute
   useEffect(() => {
@@ -126,7 +119,8 @@ export function AacContextBar({
       }
       const pos = result.coords
       setCoords(pos)
-      const hit = matchFavoritePlace(pos.latitude, pos.longitude, favoritePlaces, haversineMeters)
+      const enriched = favoritePlacesWithDeviceCoords(favoritePlaces)
+      const hit = matchFavoritePlace(pos.latitude, pos.longitude, enriched, haversineMeters)
       if (hit) {
         setGpsPlaceLabel(hit.label)
         setGpsStatus(`Near ${hit.label} — on-device match only, never uploaded.`)
@@ -175,9 +169,13 @@ export function AacContextBar({
   }
 
   const startMic = () => {
-    const recog = getRecog()
+    if (!onDeviceMic) {
+      setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
+      return
+    }
+    const recog = createOnDeviceSpeechRecognition()
     if (!recog) {
-      setGpsStatus('Mic speech recognition not available on this browser.')
+      setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
       return
     }
     recogRef.current = recog
@@ -188,13 +186,22 @@ export function AacContextBar({
       const transcript = ev.results?.[0]?.[0]?.transcript ?? ''
       if (transcript.trim()) onPartnerUtterance(transcript.trim())
     }
-    recog.onerror = () => setListening(false)
+    recog.onerror = (ev) => {
+      setListening(false)
+      if (ev.error === 'not-allowed') {
+        setGpsStatus('Mic permission denied.')
+      } else if (ev.error) {
+        // On-device-only: treat engine failures as unavailable — never retry without processLocally.
+        setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
+      }
+    }
     recog.onend = () => setListening(false)
     try {
       recog.start()
       setListening(true)
     } catch {
       setListening(false)
+      setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
     }
   }
 
@@ -217,14 +224,18 @@ export function AacContextBar({
       id: uidTherapist('fav'),
       placeId,
       label: meta?.label ?? placeId,
-      lat: pos.latitude,
-      lng: pos.longitude,
       radiusM: 150,
     }
-    const next = [entry, ...favoritePlaces.filter((f) => f.placeId !== placeId)].slice(0, 12)
+    saveFavoritePlaceCoords(entry.id, { lat: pos.latitude, lng: pos.longitude })
+    const next = stripFavoritePlaceCoords([
+      entry,
+      ...favoritePlaces.filter((f) => f.placeId !== placeId),
+    ]).slice(0, 12)
     onSaveFavoritePlaces(next)
     setGpsPlaceLabel(entry.label)
-    setGpsStatus(`Saved “${entry.label}” at this spot (on-device only — Soft Steps never uploads it).`)
+    setGpsStatus(
+      `Saved “${entry.label}” at this spot (label in settings; precise coords stay on this device only — never in backups).`,
+    )
     onSelectPlace(placeId, false)
   }
 
@@ -287,14 +298,22 @@ export function AacContextBar({
             onChange={(e) => onPartnerUtterance(e.target.value)}
           />
         </label>
-        <button
-          type="button"
-          className={`btn btn-secondary aac-context-mic ${listening ? 'is-listening' : ''}`}
-          onClick={() => (listening ? stopMic() : startMic())}
-          aria-pressed={listening}
-        >
-          {listening ? 'Stop' : 'Mic'}
-        </button>
+        {onDeviceMic ? (
+          <button
+            type="button"
+            className={`btn btn-secondary aac-context-mic ${listening ? 'is-listening' : ''}`}
+            onClick={() => (listening ? stopMic() : startMic())}
+            aria-pressed={listening}
+            title="On-device speech only — Soft Steps disables Mic when cloud ASR would be required"
+            data-testid="aac-context-mic"
+          >
+            {listening ? 'Stop' : 'Mic'}
+          </button>
+        ) : (
+          <span className="fine-print" data-testid="aac-context-mic-unavailable" role="status">
+            Mic off — on-device speech unavailable (no cloud speech).
+          </span>
+        )}
         {partnerUtterance ? (
           <button
             type="button"
@@ -364,6 +383,7 @@ export function AacContextBar({
             <span className="fine-print" data-testid="aac-context-gps-status">
               GPS place detection is off (default). Grown-ups can enable approximate location for
               matching saved places; Soft Steps never uploads location and does not ask at launch.
+              Precise coordinates stay on this device for matching and are excluded from backups.
               {!geolocationAvailable() ? ' This browser has no geolocation.' : ''}
             </span>
             {canEditGrownUp ? (
@@ -387,7 +407,8 @@ export function AacContextBar({
 
       <p className="aac-context-note">
         Suggestions appear only in this bar — Core Words slots never move. Partner matches boost
-        fringe vocabulary from what was just said.
+        fringe vocabulary from what was just said. Partner Mic runs only with on-device speech
+        recognition; Soft Steps never falls back to cloud ASR.
       </p>
     </div>
   )

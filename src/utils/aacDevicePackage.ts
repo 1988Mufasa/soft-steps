@@ -14,6 +14,7 @@ import {
   saveAllMessageHistory,
   type AacMessageHistoryState,
 } from '../data/aacMessageHistory'
+import { sanitizeAacLibraryForExport } from './aacExportSanitize'
 import { downloadText } from './backup'
 
 export const AAC_DEVICE_PACKAGE_KIND = 'soft-steps-aac-device' as const
@@ -34,9 +35,9 @@ export function buildDevicePackage(library: AacLibrary): SoftStepsAacDevicePacka
     kind: AAC_DEVICE_PACKAGE_KIND,
     version: 1,
     exportedAt: new Date().toISOString(),
-    library: structuredClone(library),
+    // Sanitize board: no usage-log labels / no precise GPS. Omit message history text.
+    library: sanitizeAacLibraryForExport(library),
     progressByProfile: loadAllAacProgress(),
-    messageHistoryByProfile: loadAllMessageHistory(),
   }
 }
 

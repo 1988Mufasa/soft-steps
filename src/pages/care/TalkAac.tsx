@@ -216,6 +216,7 @@ import {
   type AacRoutinePackId,
 } from '../../data/aacRoutinePacks'
 import { appendUsageEvent, type AacUsageEvent } from '../../data/aacUsage'
+import { sanitizeAacLibraryForExport } from '../../utils/aacExportSanitize'
 import {
   PARTNER_ROUTINES,
   prosodyOverrides,
@@ -739,7 +740,9 @@ export function TalkAac() {
   }
 
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify(library, null, 2)], { type: 'application/json' })
+    // Admin board-only JSON uses the same sanitize path as encrypted backups.
+    const safe = sanitizeAacLibraryForExport(library)
+    const blob = new Blob([JSON.stringify(safe, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url

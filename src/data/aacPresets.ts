@@ -9,6 +9,7 @@ import {
   resolveMulberryFileSync,
 } from './mulberrySymbols'
 import mulberryLookup from './mulberry-lookup.json'
+import { migrateFavoritePlacesOffSettings } from './aacFavoritePlaceCoords'
 
 /** Fitzgerald Key–style part of speech for color coding */
 export type AacPartOfSpeech =
@@ -549,7 +550,7 @@ export type AacLibrary = {
   speechMap: import('./aacTherapist').AacSpeechMapEntry[]
   /** Optional last partner utterance for context (local only) */
   lastPartnerUtterance: string
-  /** Grown-up saved places with lat/lng radii for local GPS matching */
+  /** Grown-up saved place labels/ids (precise coords stay device-local, not in settings) */
   favoritePlaces: import('./aacTherapist').AacFavoritePlace[]
   /** Affirming local usage log (pause anytime) */
   usageLog: import('./aacUsage').AacUsageEvent[]
@@ -1609,7 +1610,11 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
     speechMap: Array.isArray(saved.speechMap) ? saved.speechMap : baseExtras.speechMap,
     lastPartnerUtterance:
       typeof saved.lastPartnerUtterance === 'string' ? saved.lastPartnerUtterance : '',
-    favoritePlaces: Array.isArray(saved.favoritePlaces) ? saved.favoritePlaces : [],
+    favoritePlaces: Array.isArray(saved.favoritePlaces)
+      ? migrateFavoritePlacesOffSettings(
+          saved.favoritePlaces as import('./aacTherapist').AacFavoritePlace[],
+        )
+      : [],
     voiceBank:
       saved.voiceBank && typeof saved.voiceBank === 'object' ? { ...saved.voiceBank } : {},
   }

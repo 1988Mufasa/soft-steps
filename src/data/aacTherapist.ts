@@ -275,8 +275,12 @@ export type AacFavoritePlace = {
   id: string
   placeId: AacPlaceId
   label: string
-  lat: number
-  lng: number
+  /**
+   * Precise coordinates are optional and must not live in settings/backups.
+   * Runtime GPS matching loads them from the device-local coords store.
+   */
+  lat?: number
+  lng?: number
   /** Meters — default 120 */
   radiusM: number
 }
@@ -353,6 +357,7 @@ export function matchFavoritePlace(
 ): AacFavoritePlace | null {
   let best: { place: AacFavoritePlace; d: number } | null = null
   for (const f of favorites) {
+    if (typeof f.lat !== 'number' || typeof f.lng !== 'number') continue
     const d = haversine(lat, lng, f.lat, f.lng)
     const radius = f.radiusM > 0 ? f.radiusM : 120
     if (d <= radius && (!best || d < best.d)) best = { place: f, d }

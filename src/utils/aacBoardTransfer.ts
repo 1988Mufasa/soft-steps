@@ -1,4 +1,5 @@
 import { mergeAacLibrary, type AacLibrary } from '../data/aacPresets'
+import { sanitizeAacLibraryForExport } from './aacExportSanitize'
 import { downloadText } from './backup'
 
 export const AAC_BOARD_KIND = 'soft-steps-aac-board' as const
@@ -16,7 +17,8 @@ export function buildAacBoardExport(library: AacLibrary): SoftStepsAacBoardFile 
     kind: AAC_BOARD_KIND,
     version: 1,
     exportedAt: new Date().toISOString(),
-    library: structuredClone(library),
+    // Same sanitize path as encrypted backup: no usage labels / no precise GPS.
+    library: sanitizeAacLibraryForExport(library),
   }
 }
 

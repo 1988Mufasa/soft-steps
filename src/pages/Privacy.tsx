@@ -56,11 +56,13 @@ export function Privacy() {
         <h2>Camera &amp; microphone</h2>
         <p>
           Camera is used only when a grown-up or caregiver adds a photo (stories, AAC, routines).
-          Microphone is used for on-device custom AAC voice clips and speech — Soft Steps does not
-          upload audio recordings to Soft Steps servers. Voice banking asks for clear consent before
-          recording someone else’s voice; clips stay on this device and may be copied only when a
-          caregiver exports a local backup. Permissions are requested by the OS when you tap those
-          features.
+          Microphone is used for on-device custom AAC voice clips (voice bank) and for optional
+          partner Mic / Speech Map listening — Soft Steps enables listening{' '}
+          <strong>only</strong> when the browser/OS supports on-device speech recognition. Soft Steps
+          does not fall back to cloud speech recognition and does not upload audio recordings to Soft
+          Steps servers. Voice banking asks for clear consent before recording someone else’s voice;
+          clips stay on this device and may be copied only when a caregiver exports a local backup.
+          Permissions are requested by the OS when you tap those features.
         </p>
       </article>
 
@@ -70,9 +72,11 @@ export function Privacy() {
           GPS place detection is off by default. Soft Steps does not ask for location at launch or
           during a normal Talk session. A grown-up may turn it on so Soft Steps can match nearby
           favorite place labels (Home, School, and similar) for context suggestions. Soft Steps uses
-          approximate / when-in-use location only — never Always or background. Coordinates stay on
-          this device and are never uploaded. Talk works fully if you deny permission or leave GPS
-          off; manual place chips always work.
+          approximate / when-in-use location only — never Always or background. Place{' '}
+          <strong>labels</strong> may be saved in settings; precise coordinates stay in a
+          device-local store for matching, are never uploaded, and are excluded from caregiver
+          backups and board JSON. Talk works fully if you deny permission or leave GPS off; manual
+          place chips always work.
         </p>
       </article>
 
@@ -91,11 +95,13 @@ export function Privacy() {
       <article className="privacy-block">
         <h2>Network</h2>
         <p>
-          Soft Steps is built to work 100% offline after install — practice games, AAC Talk, routines,
-          check-ins, social stories, and learning videos all run on the device. Soft Steps has no
-          in-app purchases and does not collect payments. Soft Steps does not sell personal data and
-          does not show third-party ads. Soft Steps does not embed YouTube Kids or other external
-          video hosts.
+          Soft Steps is offline-first after install — AAC Talk, Speak (on-device TTS), routines, and
+          caregiver tools run on the device without Soft Steps servers. Soft Steps has no accounts,
+          no in-app purchases, and does not collect payments. Soft Steps does not sell personal data
+          and does not show third-party ads. Soft Steps does not embed YouTube Kids or other external
+          video hosts. Optional partner Mic / Speech Map listening runs only with on-device speech
+          recognition; when that is unavailable Soft Steps disables those controls instead of using
+          cloud ASR.
         </p>
       </article>
 
@@ -111,13 +117,14 @@ export function Privacy() {
         <h2>Backups</h2>
         <p>
           Grown-ups can export an AES‑GCM encrypted <code>.softsteps-backup</code> file (settings,
-          AAC boards/masks, photos, voice clips, progress, check-ins, and usage counts — counts only,
-          no spoken message text). Encryption uses a caregiver-chosen passphrase (PBKDF2); the
-          Grown-ups PIN only authorizes export/import and is not the file key. PIN hashes are stripped
-          from the payload. Soft Steps never logs or stores the passphrase. You choose where to keep
-          the file (device Files, AirDrop, USB, or your own iCloud Drive / Google Drive folder via the
-          OS share sheet). Soft Steps does not embed cloud SDKs and never uploads backups to Soft
-          Steps servers.
+          AAC boards/masks, photos, voice clips, progress, check-ins, and daily usage counts — counts
+          only; no spoken message text; SLP usage-log labels redacted; precise favorite-place
+          coordinates excluded). Encryption uses a caregiver-chosen passphrase (PBKDF2); the Grown-ups
+          PIN only authorizes export/import and is not the file key. PIN hashes are stripped from the
+          payload. Soft Steps never logs or stores the passphrase. You choose where to keep the file
+          (device Files, AirDrop, USB, or your own iCloud Drive / Google Drive folder via the OS share
+          sheet). Soft Steps does not embed cloud SDKs and never uploads backups to Soft Steps
+          servers.
         </p>
       </article>
 

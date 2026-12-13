@@ -1,6 +1,6 @@
 # Soft Steps — Privacy Policy
 
-**Last updated:** December 12, 2026 (America/Indianapolis)  
+**Last updated:** December 13, 2026 (America/Indianapolis)  
 **App:** Soft Steps (`com.softsteps.aac`)  
 **Audience:** Children ages ~3–13, adults who use AAC, and their caregivers / educators  
 **Product type:** Offline AAC communication device (not a learning-games hub)
@@ -8,7 +8,7 @@
 This policy is the store-facing HTML source. The same commitments appear in-app at `/privacy`.
 
 ## Summary
-Soft Steps does **not** collect personal information for Soft Steps servers. After install, Soft Steps is designed to work **100% offline**. AAC boards, profiles, progress, photos, voice clips, and caregiver usage totals stay in **local storage on the device** unless a grown-up exports a backup file themselves.
+Soft Steps does **not** collect personal information for Soft Steps servers. Soft Steps is **offline-first** after install. AAC boards, profiles, progress, photos, voice clips, and caregiver usage totals stay in **local storage on the device** unless a grown-up exports a backup file themselves. Optional partner Mic / Speech Map listening runs only when on-device speech recognition is available — Soft Steps does not fall back to cloud ASR.
 
 - No accounts  
 - No cloud sync operated by Soft Steps  
@@ -31,27 +31,27 @@ Soft Steps may store locally (browser `localStorage` / app sandbox):
 
 - Optional check-in history and sensory / accessibility preferences  
 - Optional on-device voice-bank audio clips  
-- Optional favorite-place anchors (approximate coordinates + place labels) used only for on-device GPS place matching when a grown-up enables place detection  
+- Optional favorite-place **labels/ids** in settings; precise coordinates (when GPS matching is used) stay in a **device-local** store and are excluded from caregiver backups / board JSON  
 
 Soft Steps does **not** create accounts on Soft Steps servers and does **not** upload AAC taps, usage totals, vocabulary content, or location to Soft Steps.
 
 ## Camera & microphone
-Camera is used only when a grown-up adds a photo (stories, AAC tiles, routines). Microphone is used for optional voice-bank clips and on-device speech features. Soft Steps does **not** upload photos or audio to Soft Steps servers. The OS prompts for permission when those features are used.
+Camera is used only when a grown-up adds a photo (stories, AAC tiles, routines). Microphone is used for optional voice-bank clips and for partner Mic / Speech Map **only when on-device speech recognition is available**. Soft Steps does **not** fall back to cloud speech recognition and does **not** upload photos or audio to Soft Steps servers. The OS prompts for permission when those features are used.
 
 ## Location (optional place detection)
 GPS / approximate location is **off by default**. Soft Steps does **not** request location at launch or during a normal Talk session. A grown-up may enable place detection (parental gate / Display & icons) so Soft Steps can match nearby **favorite place labels** (for example Home or School) for AAC context suggestions.
 
 - **iOS:** When In Use only (`NSLocationWhenInUseUsageDescription`) — no Always keys  
 - **Android:** coarse location only (`ACCESS_COARSE_LOCATION`) — no fine or background location  
-- Coordinates stay on the device for local matching; Soft Steps does **not** collect, transmit, or reverse-geocode location to Soft Steps servers or third parties  
+- Precise coordinates stay on the device for local matching and are **not** included in encrypted backups or Admin board JSON; Soft Steps does **not** collect, transmit, or reverse-geocode location to Soft Steps servers or third parties  
 - Talk, Speak, and the fixed 4×4 board work fully with location denied or GPS turned off  
 - Manual place chips always work without GPS
 
 ## Network
-Soft Steps is offline-first after install. Soft Steps does not embed YouTube Kids or other external video hosts for core AAC use. Soft Steps does not sell personal data and does not show third-party ads.
+Soft Steps is offline-first after install. Soft Steps does not embed YouTube Kids or other external video hosts for core AAC use. Soft Steps does not sell personal data and does not show third-party ads. Optional Mic / Speech Map controls stay off when only cloud ASR would be available.
 
 ## Backups
-Grown-ups may export an encrypted backup (AES‑GCM, passphrase-derived key; PIN only authorizes the action) as a `.softsteps-backup` file and choose where to keep that file (Files, AirDrop, USB, or the caregiver’s own iCloud Drive / Google Drive via the OS share sheet). Soft Steps does not embed Drive/iCloud SDKs, does not hold OAuth tokens, and does not sync to Soft Steps-operated cloud storage.
+Grown-ups may export an encrypted backup (AES‑GCM, passphrase-derived key; PIN only authorizes the action) as a `.softsteps-backup` file containing boards, settings, progress, check-ins, and **daily usage counts** — not spoken message text, not SLP usage-log labels, and not precise favorite-place coordinates. Soft Steps does not embed Drive/iCloud SDKs, does not hold OAuth tokens, and does not sync to Soft Steps-operated cloud storage.
 
 ## Grown-up unlock
 Parent settings require a PIN (salted PBKDF2). Unlock sessions expire. Soft Steps is not a medical device and does not diagnose or treat any condition.
