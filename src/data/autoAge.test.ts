@@ -100,8 +100,9 @@ describe('age math', () => {
     expect(ageYearsToBand(5)).toBe('5-6')
     expect(ageYearsToBand(8)).toBe('7-8')
     expect(ageYearsToBand(10)).toBe('9-10')
-    expect(ageYearsToBand(13)).toBe('11-13')
-    expect(ageYearsToBand(20)).toBe('11-13')
+    expect(ageYearsToBand(11)).toBe('11-19')
+    expect(ageYearsToBand(19)).toBe('11-19')
+    expect(ageYearsToBand(20)).toBe('11-19') // still child band — never auto Adult
     expect(targetAgeBandFromBirth('2019-01-01', new Date(2025, 0, 1))).toBe('5-6')
   })
 
@@ -120,11 +121,22 @@ describe('age math', () => {
       birthIso: '2014-05-01',
       currentBand: '3-4',
       autoAgeEnabled: true,
-      now: new Date(2025, 5, 1), // 11 years old → 11-13
+      now: new Date(2025, 5, 1), // 11 years old → 11-19
     })
     expect(resolved?.advanced).toBe(true)
-    expect(resolved?.nextBand).toBe('11-13')
+    expect(resolved?.nextBand).toBe('11-19')
     expect(resolved?.years).toBe(11)
+  })
+
+  it('stays on 11-19 through age 19 and never jumps to adult', () => {
+    const at19 = resolveAutoAgeBand({
+      birthIso: '2006-05-01',
+      currentBand: '11-19',
+      autoAgeEnabled: true,
+      now: new Date(2025, 5, 1), // 19
+    })
+    expect(at19).toEqual({ nextBand: '11-19', years: 19, advanced: false })
+    expect(targetAgeBandFromBirth('2006-05-01', new Date(2025, 5, 1))).toBe('11-19')
   })
 
   it('skips adults and disabled opt-in', () => {

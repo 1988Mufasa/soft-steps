@@ -74,13 +74,16 @@ export function chronologicalAgeYears(
   return Math.max(0, years)
 }
 
-/** Map chronological age to Soft Steps child bands. Clamps under-3 → 3-4, over-13 → 11-13. */
+/**
+ * Map chronological age to Soft Steps child bands.
+ * Clamps under-3 → 3-4; ages 11–19 (and older) → 11-19. Never returns adult.
+ */
 export function ageYearsToBand(years: number): AgeBand {
   if (years <= 4) return '3-4'
   if (years <= 6) return '5-6'
   if (years <= 8) return '7-8'
   if (years <= 10) return '9-10'
-  return '11-13'
+  return '11-19'
 }
 
 export function bandRank(band: AgeBand): number {

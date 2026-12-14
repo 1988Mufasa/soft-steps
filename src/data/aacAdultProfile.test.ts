@@ -48,7 +48,7 @@ describe('adult vs child profiles', () => {
     expect(adult.voiceAgeBand).toBe('adult')
     expect(adult.speechPitch).toBe(1)
     expect(profileKindFromAge('adult')).toBe('adult')
-    expect(profileKindFromAge('11-13')).toBe('child')
+    expect(profileKindFromAge('11-19')).toBe('child')
     expect(isAdultAgeSetting(normalizeAgeSetting('adult'))).toBe(true)
     expect(normalizeCommLevel('nope')).toBe('early')
   })

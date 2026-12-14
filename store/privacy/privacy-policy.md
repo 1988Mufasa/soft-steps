@@ -2,7 +2,7 @@
 
 **Last updated:** December 13, 2026 (America/Indianapolis)  
 **App:** Soft Steps (`com.softsteps.aac`)  
-**Audience:** Children ages ~3–13, adults who use AAC, and their caregivers / educators  
+**Audience:** Children ages ~3–19, adults who use AAC, and their caregivers / educators  
 **Product type:** Offline AAC communication device (not a learning-games hub)
 
 This policy is the store-facing HTML source. The same commitments appear in-app at `/privacy`.
@@ -17,13 +17,13 @@ Soft Steps does **not** collect personal information for Soft Steps servers. Sof
 - No third-party analytics SDKs for behavioral tracking  
 
 ## Who Soft Steps is for
-Soft Steps helps autistic and non-verbal people communicate with a fixed-position Talk board (Fitzgerald Key colors, Mulberry symbols, First–Then, feelings check-in, calm supports). Grown-ups configure the device behind a math gate / PIN, including child age bands or an adult profile with a starting communication level.
+Soft Steps helps autistic and non-verbal people communicate with a fixed-position Talk board (Fitzgerald Key colors, Mulberry symbols, First–Then, feelings check-in, calm supports). Grown-ups configure the device behind a math gate / PIN, including child age bands (3–19) or an adult profile with a starting communication level.
 
 ## What stays on the device
 Soft Steps may store locally (browser `localStorage` / app sandbox):
 
 - Parent PIN (salted hash only — never plain digits)  
-- Profiles, age setting (child 3–13 or adult) / adult starting level, favorites  
+- Profiles, age setting (child 3–19 or adult) / adult starting level, favorites  
 - Optional birthday auto-age opt-in (flag only in settings); exact birth dates stay in a **device-local** store and are **excluded** from caregiver backups / Admin JSON (Soft Steps never logs them)  
 - AAC phrases, custom photos, local mastery / streaks  
 - Grown-up-only usage log: per-day session counts, messages-spoken counts, and active foreground time (no utterance text), plus local integrity notes (clears / gaps / clock skew / lock-mode event counts — not cryptographic security). Viewable only in Grown-ups settings after the math/PIN gate so parents and therapists can confirm the tablet is actually being used (for example at school). Soft Steps does not show these totals on Talk.  
