@@ -285,6 +285,42 @@ test.describe('AAC device matrix', () => {
     await assertBoardLayout(page)
   })
 
+  test('Talk never shows birthday auto-age caregiver UI', async ({ page }) => {
+    await prepareAacState(page, {
+      ...QUIET_CHROME,
+      sensoryTheme: 'playful-bright',
+      talkSurface: 'symbols',
+    })
+    await page.addInitScript(() => {
+      try {
+        const raw = localStorage.getItem('soft-steps-settings')
+        const settings = raw ? JSON.parse(raw) : {}
+        if (Array.isArray(settings.profiles) && settings.profiles[0]) {
+          settings.profiles[0].autoAgeEnabled = true
+          settings.profiles[0].ageAdvanceNotice = {
+            fromBand: '5-6',
+            toBand: '7-8',
+            years: 7,
+            noticedAt: new Date().toISOString(),
+          }
+        }
+        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+        localStorage.setItem(
+          'soft-steps-profile-birthdates-v1',
+          JSON.stringify({ 'kid-1': { isoDate: '2018-06-15' } }),
+        )
+      } catch {
+        /* ignore */
+      }
+    })
+    await page.goto('/')
+    await dismissBlockingOverlays(page)
+    await assertCoreSlots(page.getByTestId('aac-core-grid'))
+    await expect(page.getByTestId('auto-age-controls')).toHaveCount(0)
+    await expect(page.getByTestId('auto-age-notice')).toHaveCount(0)
+    await expect(page.getByTestId('auto-age-opt-in')).toHaveCount(0)
+  })
+
   test('service worker registers and Talk stays available offline', async ({ page, context }) => {
     await prepareAacState(page, {
       ...QUIET_CHROME,

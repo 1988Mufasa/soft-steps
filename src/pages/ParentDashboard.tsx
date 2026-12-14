@@ -24,6 +24,7 @@ import {
 import { clearParentSession } from '../security/parentSession'
 import { useApp, unlockNewSession } from '../store/AppContext'
 import { AacUsageLogPanel } from '../components/AacUsageLogPanel'
+import { AutoAgeProfileControls } from '../components/AutoAgeProfileControls'
 
 const AacBackupPanel = lazy(() =>
   import('../components/AacBackupPanel').then((m) => ({ default: m.AacBackupPanel })),
@@ -292,6 +293,7 @@ export function ParentDashboard() {
       name: `Child ${nextNumber}`,
       emoji: PROFILE_EMOJIS[settings.profiles.length % PROFILE_EMOJIS.length],
       ageBand: '5-6',
+      autoAgeEnabled: false,
       home: { ...DEFAULT_HOME, favorites: [...DEFAULT_HOME.favorites] },
       interestTheme: 'animals',
       aacVoice: normalizeKidAacVoice(undefined, {
@@ -303,7 +305,9 @@ export function ParentDashboard() {
     switchProfile(id)
     setEditName(profile.name)
     setEditEmoji(profile.emoji)
-    setSaved(`Added ${profile.name}. Rename them below, then tap Save name & emoji.`)
+    setSaved(
+      `Added ${profile.name}. Rename them below, then optionally turn on birthday age updates.`,
+    )
   }
 
   const applyAgeOrAdult = (age: AgeSetting, comm?: AacCommLevel) => {
@@ -555,6 +559,18 @@ export function ParentDashboard() {
                   </button>
                 ) : null}
               </div>
+              <AutoAgeProfileControls
+                profile={activeProfile}
+                boardLang={settings.aacLibrary.prefs.boardLang === 'es' ? 'es' : 'en'}
+                onChange={(next) => {
+                  upsertProfile(next)
+                  setSaved(
+                    next.autoAgeEnabled
+                      ? 'Birthday age updates saved for this profile.'
+                      : 'Birthday age updates turned off for this profile.',
+                  )
+                }}
+              />
             </>
           ) : null}
         </article>
@@ -725,7 +741,7 @@ export function ParentDashboard() {
             {copyForProfile(profileKindFromAge(settings.ageBand)).ageLevelHeading}
           </h2>
           <p className="fine-print">
-            Child bands (3–13) keep age-based progression. Adults use a caregiver-picked starting
+            Child bands (3–18) keep age-based progression. Adult (18+) uses a caregiver-picked starting
             level with adult vocabulary — they do not follow child age progression. Core slots never
             rearrange.
           </p>
@@ -739,7 +755,7 @@ export function ParentDashboard() {
                 applyAgeOrAdult(band as AgeSetting)
               }}
             >
-              Child (3–13)
+              Child (3–18)
             </button>
             <button
               type="button"

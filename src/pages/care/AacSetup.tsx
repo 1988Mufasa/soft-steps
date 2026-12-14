@@ -29,6 +29,7 @@ import {
   saveAacProgress,
   setAacProgressLevel,
 } from '../../data/aacProgress'
+import { AutoAgeProfileControls } from '../../components/AutoAgeProfileControls'
 import { useApp } from '../../store/AppContext'
 
 type Props = {
@@ -45,7 +46,7 @@ type SetupStep = 'presets' | 'fine-tune'
  * Keyboard surface is additive; symbol modes keep fixed 4×4.
  */
 export function AacSetup({ onDone, embedded }: Props) {
-  const { settings, updateSettings } = useApp()
+  const { settings, updateSettings, upsertProfile } = useApp()
   const initialAge = normalizeAgeSetting(
     settings.ageBand || settings.aacLibrary.prefs.ageRange,
   )
@@ -221,7 +222,7 @@ export function AacSetup({ onDone, embedded }: Props) {
               className={`chip ${!isAdultAgeSetting(ageSetting) ? 'is-active' : ''}`}
               onClick={() => setAgeSetting(ageSetting === 'adult' ? '5-6' : ageSetting)}
             >
-              Child (3–13)
+              Child (3–18)
             </button>
             <button
               type="button"
@@ -257,6 +258,22 @@ export function AacSetup({ onDone, embedded }: Props) {
                   {childMeta.peerPacksEnabled ? 'on' : 'off'} · mask {childMeta.maskPreset}
                 </p>
               </div>
+              {(() => {
+                const active =
+                  settings.profiles.find((p) => p.id === settings.activeProfileId) ??
+                  settings.profiles[0]
+                if (!active) return null
+                return (
+                  <AutoAgeProfileControls
+                    embedded
+                    profile={{ ...active, ageBand: ageSetting }}
+                    boardLang={settings.aacLibrary.prefs.boardLang === 'es' ? 'es' : 'en'}
+                    onChange={(next) => {
+                      upsertProfile({ ...next, ageBand: ageSetting })
+                    }}
+                  />
+                )
+              })()}
             </>
           ) : (
             <>

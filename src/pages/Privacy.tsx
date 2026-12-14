@@ -21,7 +21,7 @@ export function Privacy() {
       <article className="privacy-block">
         <h2>Who Soft Steps is for</h2>
         <p>
-          Soft Steps is an AAC communication device for children (ages 3–13), adults who use AAC, and
+          Soft Steps is an AAC communication device for children (ages 3–18), adults who use AAC, and
           the grown-ups who support them. Talk board, profiles, and progress run on the device — no
           account required.
         </p>
@@ -31,7 +31,12 @@ export function Privacy() {
         <h2>What we store on the device</h2>
         <ul>
           <li>Parent PIN (salted hash only — never plain digits)</li>
-          <li>Profiles, age setting (child 3–13 or adult) / adult starting level, favorites</li>
+          <li>Profiles, age setting (child 3–18 or adult) / adult starting level, favorites</li>
+          <li>
+            Optional birthday auto-age opt-in (flag in settings); exact birth dates stay in a
+            device-local store and are excluded from backups / Admin JSON — Soft Steps never logs
+            them
+          </li>
           <li>AAC phrases, custom photos, local word/phrase mastery &amp; streaks</li>
           <li>
             Grown-up-only usage log: daily session counts, messages spoken counts, and active
@@ -119,12 +124,13 @@ export function Privacy() {
           Grown-ups can export an AES‑GCM encrypted <code>.softsteps-backup</code> file (settings,
           AAC boards/masks, photos, voice clips, progress, check-ins, and daily usage counts — counts
           only; no spoken message text; SLP usage-log labels redacted; precise favorite-place
-          coordinates excluded). Encryption uses a caregiver-chosen passphrase (PBKDF2); the Grown-ups
-          PIN only authorizes export/import and is not the file key. PIN hashes are stripped from the
-          payload. Soft Steps never logs or stores the passphrase. You choose where to keep the file
-          (device Files, AirDrop, USB, or your own iCloud Drive / Google Drive folder via the OS share
-          sheet). Soft Steps does not embed cloud SDKs and never uploads backups to Soft Steps
-          servers.
+          coordinates excluded; exact birth dates excluded — optional birthday auto-age opt-in flags
+          may be included). Encryption uses a caregiver-chosen passphrase (PBKDF2); the Grown-ups PIN
+          only authorizes export/import and is not the file key. PIN hashes are stripped from the
+          payload. Soft Steps never logs or stores the passphrase or birth dates. You choose where to
+          keep the file (device Files, AirDrop, USB, or your own iCloud Drive / Google Drive folder via
+          the OS share sheet). Soft Steps does not embed cloud SDKs and never uploads backups to Soft
+          Steps servers.
         </p>
       </article>
 

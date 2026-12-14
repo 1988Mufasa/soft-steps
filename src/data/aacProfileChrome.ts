@@ -109,7 +109,7 @@ export function copyForProfile(kind: UserProfileKind): ProfileCopy {
   return {
     profileNoun: 'child',
     profilesHeading: 'Kid profiles',
-    ageLevelHeading: 'Age level (3–13)',
+    ageLevelHeading: 'Age level (3–18)',
     setupTitle: 'Set up Talk AAC',
     setupBlurb:
       'Parents, speech therapists, and educators: pick the age band that fits your learner. Younger levels hide some tiles (they stay in place) and use larger symbols. The fixed 4×4 core never rearranges.',

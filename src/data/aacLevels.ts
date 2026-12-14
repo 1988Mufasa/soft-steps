@@ -1,5 +1,5 @@
 /**
- * Age-band levels for Soft Steps AAC (children 3–13).
+ * Age-band levels for Soft Steps AAC (children 3–18; Adult is 18+ caregiver choice).
  * Adults use communication levels in aacCommunicationLevels.ts — not age progression.
  * Never rearrange core motor-planning slots — only mask, symbol size, folders, voice, peer packs.
  */
@@ -127,11 +127,11 @@ export const AAC_LEVELS: AacLevelConfig[] = [
     audioLabels: false,
   },
   {
-    id: '11-13',
-    label: 'Ages 11–13',
+    id: '11-18',
+    label: 'Ages 11–18',
     blurb: 'Full board, peer packs, teen-leaning voice.',
     stage: 'expanded',
-    ageRange: '11-13',
+    ageRange: '11-18',
     maskPreset: 'clear',
     symbolTextBalance: 0.58,
     largeButtons: false,

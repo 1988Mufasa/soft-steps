@@ -25,6 +25,8 @@ import {
   normalizeProfileTalkChrome,
 } from '../data/aacProfileTalkChrome'
 import { markGuidedSetupCustomized } from '../data/aacGuidedSetup'
+import { runAutoAgePass } from '../data/autoAgeApply'
+import { removeProfileBirthDate } from '../data/profileBirthDate'
 import { hashPin, verifyPin } from '../security/pinCrypto'
 import { markEditsSinceBackup } from '../utils/backup'
 import { pickRoutineForHour } from '../utils/routines'
@@ -107,7 +109,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void ensurePinHashed(loadSettings())
       .then((next) => {
         if (!cancelled) {
-          setSettings(withActiveProfileSynced(next))
+          // Catch up birthday age advances while the app was closed.
+          const aged = runAutoAgePass(withActiveProfileSynced(next))
+          if (aged.changed) {
+            saveSettings(aged.settings)
+            setSettings(withActiveProfileSynced(aged.settings))
+          } else {
+            setSettings(withActiveProfileSynced(next))
+          }
           setPinReady(true)
         }
       })
@@ -117,13 +126,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     const onOnline = () => setOnline(true)
     const onOffline = () => setOnline(false)
+    const applyAutoAge = () => {
+      setSettings((prev) => {
+        const aged = runAutoAgePass(prev)
+        if (!aged.changed) return prev
+        saveSettings(aged.settings)
+        return withActiveProfileSynced(aged.settings)
+      })
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') applyAutoAge()
+    }
     window.addEventListener('online', onOnline)
     window.addEventListener('offline', onOffline)
-    const tick = window.setInterval(() => setNow(Date.now()), 15_000)
+    document.addEventListener('visibilitychange', onVisibility)
+    const tick = window.setInterval(() => {
+      setNow(Date.now())
+      applyAutoAge()
+    }, 60_000)
     return () => {
       cancelled = true
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
+      document.removeEventListener('visibilitychange', onVisibility)
       window.clearInterval(tick)
     }
   }, [])
@@ -414,6 +439,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const map = loadAllProgress()
       delete map[profileId]
       saveAllProgress(map)
+      removeProfileBirthDate(profileId)
       const next = withActiveProfileSynced({ ...prev, profiles, activeProfileId })
       saveSettings(next)
       setProgress(loadProgress(activeProfileId))

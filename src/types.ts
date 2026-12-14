@@ -1,6 +1,6 @@
 import { createDefaultAacLibrary, type AacLibrary } from './data/aacPresets'
 import type { AacCommLevel } from './data/aacCommunicationLevels'
-import type { AgeSetting } from './data/ageBands'
+import type { AgeBand, AgeSetting } from './data/ageBands'
 import {
   DEFAULT_KID_AAC_VOICE,
   type KidAacVoice,
@@ -120,13 +120,28 @@ export type KidProfile = {
   id: string
   name: string
   emoji: string
-  /** Child age band (3–13) or adult — caregiver gated. */
+  /** Child age band (3–18) or adult — caregiver gated. */
   ageBand: AgeSetting
   /**
    * Adult communication starting level. Ignored for child age bands
    * (children keep age-based progression).
    */
   communicationLevel?: AacCommLevel
+  /**
+   * Opt-in: advance this child’s age band on their birthday (default off).
+   * Exact birth date is device-local only — never stored on the profile for backup.
+   */
+  autoAgeEnabled?: boolean
+  /**
+   * Caregiver-only notice after an automatic age-band advance.
+   * Never shown on the Talk screen.
+   */
+  ageAdvanceNotice?: {
+    fromBand: AgeBand
+    toBand: AgeBand
+    years: number
+    noticedAt: string
+  }
   home: HomePrefs
   interestTheme: InterestTheme
   /** Speak rate / volume — persists per profile (grown-up gated). */
@@ -216,7 +231,7 @@ export type ParentSettings = {
   pinIsDefault: boolean
   /** PBKDF2 iterations for pinHash (defaults to legacy 120k if missing) */
   pinIterations?: number
-  /** Active profile age: child 3–13 band or adult. */
+  /** Active profile age: child 3–18 band or adult. */
   ageBand: AgeSetting
   enabledModules: Record<ModuleId, boolean>
   enabledCareModules: Record<CareModuleId, boolean>

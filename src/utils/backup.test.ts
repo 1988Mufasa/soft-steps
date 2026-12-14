@@ -15,6 +15,7 @@ import {
   assertEncryptedBackupIntegrity,
   applyBackupPayload,
   backupFilename,
+  backupPayloadOmitsBirthDates,
   backupPayloadOmitsStrictLockSecrets,
   buildBackupPayload,
   commitBackupRestore,
@@ -150,6 +151,37 @@ describe('backup sanitize + validate', () => {
     expect(newer.messageHistoryByProfile).toBeUndefined()
     applyBackupPayload(newer, DEFAULT_SETTINGS, 'replace')
     expect(loadAllMessageHistory()['kid-1']?.entries[0]?.text).toBe('still-here')
+  })
+
+  it('excludes exact birth dates from backup payloads (keeps autoAgeEnabled flag)', () => {
+    const dirty = {
+      ...DEFAULT_SETTINGS,
+      profiles: [
+        {
+          ...DEFAULT_SETTINGS.profiles[0]!,
+          autoAgeEnabled: true,
+          birthDate: '2018-06-15',
+          dateOfBirth: '2018-06-15',
+          dob: '2018-06-15',
+          birthIsoDate: '2018-06-15',
+        } as (typeof DEFAULT_SETTINGS.profiles)[0] & {
+          birthDate: string
+          dateOfBirth: string
+          dob: string
+          birthIsoDate: string
+        },
+      ],
+    }
+    const clean = sanitizeSettingsForBackup(dirty)
+    expect(clean.profiles[0]?.autoAgeEnabled).toBe(true)
+    const raw = JSON.stringify(clean)
+    expect(raw).not.toContain('2018-06-15')
+    expect(raw).not.toMatch(/"birthDate"/)
+    expect(raw).not.toMatch(/"dateOfBirth"/)
+    expect(raw).not.toMatch(/"birthIsoDate"/)
+    expect(backupPayloadOmitsBirthDates(buildBackupPayload(dirty, { 'kid-1': emptyProgress() }))).toBe(
+      true,
+    )
   })
 
   it('keeps strict-lock recovery hash device-local — never in backup/export payload', async () => {

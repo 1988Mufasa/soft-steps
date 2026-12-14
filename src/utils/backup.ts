@@ -35,6 +35,10 @@ import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage
 import type { ParentSettings, ProgressState } from '../types'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
 import { redactUsageLogForExport } from './aacExportSanitize'
+import {
+  PROFILE_BIRTHDATE_STORAGE_KEY,
+  stripBirthDateFieldsFromProfile,
+} from '../data/profileBirthDate'
 
 /** Custom offline backup extension — open with Soft Steps Grown-ups → Backup. */
 export const BACKUP_FILE_EXTENSION = '.softsteps-backup'
@@ -196,6 +200,19 @@ export function sanitizeSettingsForBackup(
   const library = settings.aacLibrary
   const prefs = library?.prefs
   const redactUsageLabels = opts.redactUsageLabels === true
+  const profiles = Array.isArray(settings.profiles)
+    ? settings.profiles.map((p) => {
+        const cleaned = stripBirthDateFieldsFromProfile({
+          ...(p as unknown as Record<string, unknown>),
+        }) as typeof p
+        // Keep opt-in flag + caregiver notice; never exact DOB.
+        return {
+          ...cleaned,
+          autoAgeEnabled: p.autoAgeEnabled === true ? true : undefined,
+          ageAdvanceNotice: p.ageAdvanceNotice,
+        }
+      })
+    : settings.profiles
   return {
     ...settings,
     pin: '',
@@ -203,7 +220,9 @@ export function sanitizeSettingsForBackup(
     pinSalt: '',
     pinIsDefault: settings.pinIsDefault,
     pinIterations: undefined,
+    profiles,
     // Strict-lock recovery hash lives only in soft-steps-strict-lock-v1 (never backed up).
+    // Exact birth dates live only in soft-steps-profile-birthdates-v1 (never backed up).
     // Also clear the prefs flag so a restore cannot re-arm lock without device-local secrets.
     aacLibrary: library
       ? {
@@ -228,6 +247,21 @@ export function backupPayloadOmitsStrictLockSecrets(payload: unknown): boolean {
   if (raw.includes('soft-steps-strict-lock-v1')) return false
   if (raw.includes('recoveryHash') || raw.includes('recoverySalt')) return false
   if (/"strictLockMode"\s*:\s*true/.test(raw)) return false
+  return true
+}
+
+/**
+ * Backup / export payloads must never include exact birth dates or the device-local store key.
+ * `autoAgeEnabled` on profiles is fine; YYYY-MM-DD birth dates are not.
+ */
+export function backupPayloadOmitsBirthDates(payload: unknown): boolean {
+  const raw = JSON.stringify(payload)
+  if (raw.includes(PROFILE_BIRTHDATE_STORAGE_KEY)) return false
+  // Common accidental field names on profiles / settings.
+  if (/"birthDate"\s*:/.test(raw)) return false
+  if (/"birthIsoDate"\s*:/.test(raw)) return false
+  if (/"dateOfBirth"\s*:/.test(raw)) return false
+  if (/"dob"\s*:/.test(raw)) return false
   return true
 }
 
