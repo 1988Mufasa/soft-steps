@@ -5,15 +5,18 @@ Paste into Play Console. Application id: `com.softsteps.aac`.
 ## App name (≤30 characters)
 Soft Steps
 
+## Pricing (Play Console — Daniel sets live price)
+**One-time purchase: $9.99 USD.** Paid app — not a subscription, not a free trial, and **no in-app products**. This repo cannot change the live storefront price; set default price to $9.99 USD in Play Console → Monetize / App pricing.
+
 ## Short description (≤80 characters)
-Offline AAC Talk board for autistic & non-verbal kids. No accounts. No ads.
+Offline AAC Talk board · one-time $9.99 · no accounts or ads
 
 ## Full description
 Soft Steps is an AAC communication device for autistic and non-verbal kids (ages 3–13), adults who use AAC, and the grown-ups who support them.
 
 Built as a talk device, not a learning-games app. Kids always open to the Talk board. The core 4×4 Fitzgerald slots never rearrange, so motor planning stays consistent. Soft Steps includes Mulberry symbols, folders, QuickFires, phrases and scripts, First–Then, feelings check-in, and calm tools — all available offline after install.
 
-Speech is on-device TTS or grown-up voice-bank clips recorded locally. Profiles, progress, custom photos, and a grown-up-only usage log (daily counts and active time — no message text) stay in on-device storage. Soft Steps does not create accounts, does not send AAC taps or usage totals to the cloud, does not show ads, and has no in-app purchases or payments.
+Speech is on-device TTS or grown-up voice-bank clips recorded locally. Profiles, progress, custom photos, and a grown-up-only usage log (daily counts and active time — no message text) stay in on-device storage. Soft Steps does not create accounts, does not send AAC taps or usage totals to the cloud, does not show ads, and has no in-app purchases or subscriptions. Soft Steps is a one-time $9.99 (USD) paid download.
 
 Grown-ups unlock setup with a math gate / PIN. Camera and microphone are used only when adding a photo or voice clip; Soft Steps does not upload that media to Soft Steps servers.
 
@@ -36,7 +39,7 @@ autism, AAC, non-verbal, communication board, offline AAC, COPPA, first then, ca
 | Gambling | Not present |
 | User interaction / sharing | No — no social features, no accounts, no user-generated public sharing |
 | Shares user location | No — optional on-device place matching only; Soft Steps never shares or transmits location |
-| Digital purchases | No |
+| Digital purchases | No (paid app download only — no IAP / subscriptions; list price $9.99 USD set in Play Console) |
 | Age target | Ages 3–13 + adult AAC profiles with grown-up setup |
 
 Expected: **Everyone** / **PEGI 3** class outcome (confirm after IARC questionnaire).

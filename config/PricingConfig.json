@@ -1,0 +1,9 @@
+{
+  "model": "one-time",
+  "price": 9.99,
+  "currency": "USD",
+  "subscription": false,
+  "inAppPurchases": false,
+  "trial": null,
+  "note": "Live storefront price must be set in App Store Connect and Google Play Console; this file is documentation only and is not fetched at runtime."
+}

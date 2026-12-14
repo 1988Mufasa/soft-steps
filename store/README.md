@@ -10,7 +10,9 @@ Self-contained assets and copy for Apple App Store + Google Play. **Does not cha
 | `listing/` | App Store + Play title/subtitle/descriptions/keywords/ratings |
 | `privacy/` | Privacy policy, COPPA, Apple App Privacy, Play Data Safety |
 | `support/support-page.md` | Support / contact page text to host |
-| `SUBMISSION_CHECKLIST.md` | Items only Daniel can do (accounts, signing, upload) |
+| `SUBMISSION_CHECKLIST.md` | Items only Daniel can do (accounts, signing, upload, **$9.99 USD price**) |
+
+**Pricing:** one-time **$9.99 USD** paid download — no subscriptions / IAP. Source of truth: [`config/PricingConfig.json`](../config/PricingConfig.json) (see [`docs/PRICING.md`](../docs/PRICING.md)). Live storefront price is set only in App Store Connect / Play Console.
 
 ## Regenerate
 

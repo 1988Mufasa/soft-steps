@@ -24,7 +24,8 @@
 
 ## Privacy URL (in-app)
 - Route: `/privacy`  
-- Copy covers on-device storage, camera/mic, offline-first, no IAP / no payments, backup files  
+- Copy covers on-device storage, camera/mic, offline-first, one-time $9.99 USD paid download (no IAP / no subscriptions / no in-app payments), backup files  
+- Pricing canon: [`docs/PRICING.md`](./PRICING.md) — Daniel sets live $9.99 in App Store Connect / Play Console
 - Link also from Grown-ups → Security & privacy
 
 ## Permissions checklist (real device)
@@ -36,9 +37,9 @@
 ## Store listing blurbs (draft)
 **Subtitle:** Autism AAC communication device  
 
-**Description (short):** Soft Steps is an AAC communication device for autistic and non-verbal kids (ages 3–18) and adults who use AAC. Fixed-position Talk board, Mulberry symbols, First–Then, feelings check-in, and calm supports — offline-first after install. No learning-games hub, no account, no IAP. Grown-ups unlock setup with a math gate / PIN.
+**Description (short):** Soft Steps is an AAC communication device for autistic and non-verbal kids (ages 3–18) and adults who use AAC. Fixed-position Talk board, Mulberry symbols, First–Then, feelings check-in, and calm supports — offline-first after install. One-time $9.99 USD. No learning-games hub, no account, no IAP, no subscriptions. Grown-ups unlock setup with a math gate / PIN.
 
-**Description (long — AAC / COPPA trust angle):** Soft Steps is built as an AAC device, not a learning app. The Talk board uses fixed motor-planning slots, Fitzgerald Key colors, Mulberry symbols, folders, QuickFires, phrases/scripts, First–Then, body/feelings check-in, and calm tools. Speech is on-device TTS (or grown-up voice-bank clips). Soft Steps is offline-first after install — the Talk board works without network; optional grown-up tools may use OS services (camera, mic, coarse location) only when enabled. It does not create child accounts, does not collect payments, does not send AAC usage to the cloud, and does not embed YouTube Kids.
+**Description (long — AAC / COPPA trust angle):** Soft Steps is built as an AAC device, not a learning app. The Talk board uses fixed motor-planning slots, Fitzgerald Key colors, Mulberry symbols, folders, QuickFires, phrases/scripts, First–Then, body/feelings check-in, and calm tools. Speech is on-device TTS (or grown-up voice-bank clips). Soft Steps is offline-first after install — the Talk board works without network; optional grown-up tools may use OS services (camera, mic, coarse location) only when enabled. It does not create child accounts, does not sell subscriptions or in-app purchases, does not collect payments inside the app, does not send AAC usage to the cloud, and does not embed YouTube Kids. Soft Steps is a one-time $9.99 (USD) paid download (live price set in store consoles).
 
 **Keywords:** autism, AAC, non-verbal, communication board, first then, calm, offline AAC, COPPA
 
@@ -46,7 +47,7 @@
 - Web PWA: `npm run build`  
 - Native shells: Capacitor **8.x** (`ios/`, `android/`) — Cap 9 tracked as a planned upgrade, not in this pilot stream
 - **`npx cap sync` has been run** after the latest web build — Android + iOS public assets updated  
-- No payment server / Stripe / in-app purchases  
+- No payment server / Stripe / in-app purchases (paid download only — $9.99 USD one-time; see `docs/PRICING.md`)  
 - **Apple / Google developer credentials are not required in the cloud VM** — Daniel signs and uploads on a Mac
 
 ## TestFlight prep (needs Mac + Apple Developer — Daniel)

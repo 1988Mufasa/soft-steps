@@ -8,7 +8,7 @@ Soft Steps is **not** a learning / school-games app.
 
 - Preview: `http://127.0.0.1:4173/`
 - Parent PIN (Grown-ups): **1234**
-- No in-app purchases / no payment collection
+- One-time **$9.99 USD** paid download · no subscriptions · no in-app purchases / no in-app payment collection (see [`PRICING.md`](./PRICING.md))
 
 ```bash
 git clone https://github.com/1988Mufasa/soft-steps.git

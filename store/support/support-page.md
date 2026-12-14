@@ -16,7 +16,7 @@ Publish this as a simple hosted page (GitHub Pages, Notion public page, or stati
 ### What Soft Steps does **not** do
 - No child accounts  
 - No cloud backup operated by Soft Steps  
-- No ads or in-app purchases  
+- No ads, no in-app purchases, no subscriptions (one-time $9.99 USD paid download)  
 - Soft Steps staff cannot “reset” a device PIN remotely — change or clear it on the device, or reinstall (local data is wiped on uninstall)
 
 ### Common grown-up tips

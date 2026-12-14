@@ -39,4 +39,4 @@ Play Console → App content → Data safety. Soft Steps: **no data shared / no 
 - Optional encrypted backup export is user-initiated and stored where the grown-up chooses.
 
 ## Families / Kids
-Declare as appropriate for Families Policy: education / AAC communication aid; no ads; no IAP; parental gate for settings.
+Declare as appropriate for Families Policy: education / AAC communication aid; no ads; no IAP / no subscriptions; one-time $9.99 USD paid download (Play Console price); parental gate for settings.

@@ -1620,7 +1620,8 @@ export function ParentDashboard() {
         <article className="dash-card security-card" data-testid="security-destructive-card">
           <h2>Security & privacy</h2>
           <p>
-            Soft Steps has no in-app purchases and never collects payments. AAC and profile data stays on
+            Soft Steps is a one-time $9.99 (USD) paid download with no in-app purchases or
+            subscriptions, and never collects payments inside the app. AAC and profile data stays on
             this device unless you export a backup yourself.
           </p>
           <p className="fine-print">{SOFT_GATE_HONEST_COPY}</p>

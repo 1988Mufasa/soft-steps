@@ -6,7 +6,7 @@ Paste into App Store Connect → TestFlight → What to Test. Keep under 4000 ch
 
 Soft Steps beta — AAC Talk board (com.softsteps.aac)
 
-Soft Steps is an offline AAC device (not a learning-games hub). After install you should land on Talk with a fixed 4×4 Core Words board. No accounts, no Soft Steps cloud sync, no ads, no IAP.
+Soft Steps is an offline AAC device (not a learning-games hub). After install you should land on Talk with a fixed 4×4 Core Words board. No accounts, no Soft Steps cloud sync, no ads, no IAP / no subscriptions (store list price is a one-time $9.99 USD paid download).
 
 Please try:
 1) Open from the home icon → Talk (Core 4×4), landscape. Confirm the 16 slots never rearrange.

@@ -28,6 +28,8 @@ Cloud / agent prep in this repo is done under `store/`. These items need **Danie
 ## Listing copy
 - [ ] Paste Apple copy from `store/listing/apple-app-store.md`  
 - [ ] Paste Play copy from `store/listing/google-play.md`  
+- [ ] **Pricing:** App Store Connect → set Soft Steps to **one-time $9.99 USD** (paid app; no IAP products) — see `docs/PRICING.md`  
+- [ ] **Pricing:** Play Console → set Soft Steps default price to **one-time $9.99 USD** (paid app; no in-app products / subscriptions)  
 - [ ] Complete Apple age rating using answers in that file  
 - [ ] Complete Play IARC / Data Safety using `store/privacy/data-safety-google-play.md`  
 - [ ] Complete Apple App Privacy using `store/privacy/app-privacy-apple.md`  
@@ -66,7 +68,7 @@ Beta pack: [`docs/beta/README.md`](../docs/beta/README.md).
 - [ ] Core 4×4 slots never rearrange; landscape board fits without page scroll  
 - [ ] Airplane mode: Talk still works after install  
 - [ ] Camera / mic prompts only when those features are used; no Soft Steps upload  
-- [ ] No IAP / payment UI anywhere  
+- [ ] No IAP / payment UI anywhere (paid download is storefront-only; $9.99 set in consoles)  
 - [ ] Privacy page readable behind grown-up gate  
 
 ## Submit for review

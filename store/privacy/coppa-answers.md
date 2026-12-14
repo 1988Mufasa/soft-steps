@@ -6,7 +6,7 @@ Internal checklist for App Store / Play Kids / Families review. Soft Steps is an
 - Soft Steps is **directed in part to children under 13**.  
 - Soft Steps **does not collect personal information from children** for Soft Steps-operated online services.  
 - Soft Steps is **offline after install**; AAC and profiles live in **local storage**.  
-- Soft Steps has **no child accounts**, **no ads**, **no IAP**, **no behavioral advertising**.
+- Soft Steps has **no child accounts**, **no ads**, **no IAP**, **no subscriptions**, **no behavioral advertising**. Soft Steps is a one-time **$9.99 USD** paid download (set in store consoles).
 
 ## Operator questions (ready answers)
 
