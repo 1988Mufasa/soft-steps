@@ -21,7 +21,7 @@ export function Privacy() {
       <article className="privacy-block">
         <h2>Who Soft Steps is for</h2>
         <p>
-          Soft Steps is an AAC communication device for children (ages 3–21), adults who use AAC, and
+          Soft Steps is an AAC communication device for children (ages 3–18), adults who use AAC, and
           the grown-ups who support them. Talk board, profiles, and progress run on the device — no
           account required.
         </p>
@@ -31,7 +31,7 @@ export function Privacy() {
         <h2>What we store on the device</h2>
         <ul>
           <li>Parent PIN (salted hash only — never plain digits)</li>
-          <li>Profiles, age setting (child 3–21 or adult) / adult starting level, favorites</li>
+          <li>Profiles, age setting (child 3–18 or adult) / adult starting level, favorites</li>
           <li>
             Optional birthday auto-age opt-in (flag in settings); exact birth dates stay in a
             device-local store and are excluded from backups / Admin JSON — Soft Steps never logs

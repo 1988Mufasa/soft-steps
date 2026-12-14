@@ -1,6 +1,6 @@
 /**
  * Existing-user migration fixtures — older Soft Steps saves must load without
- * crashing and keep child 3–21 progression + fixed core slots.
+ * crashing and keep child 3–18 progression + fixed core slots.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { AAC_MASTER_COLS, mergeAacLibrary, type AacButton } from '../data/aacPresets'
@@ -217,8 +217,8 @@ describe('loadSettings migration from older saved data', () => {
     expect(coreSlots(recovered.aacLibrary.buttons)).toEqual(EXPECTED_CORE)
   })
 
-  it('keeps child 3–21 progression fields intact across a v0 → current merge', () => {
-    for (const band of ['3-4', '5-6', '7-8', '9-10', '11-17', '18-21'] as const) {
+  it('keeps child 3–18 progression fields intact across a v0 → current merge', () => {
+    for (const band of ['3-4', '5-6', '7-8', '9-10', '11-18'] as const) {
       const lib = mergeAacLibrary({
         prefs: {
           setupComplete: true,

@@ -1,6 +1,6 @@
 # Soft Steps — SLP / Parent pilot guide
 
-**Soft Steps** is an offline AAC Talk board for non-verbal children (about ages 3–21) **and adults**. Fixed **4×4 core** slots never rearrange. No accounts, no cloud.
+**Soft Steps** is an offline AAC Talk board for non-verbal children (about ages 3–18) **and adults**. Fixed **4×4 core** slots never rearrange. No accounts, no cloud.
 
 Use this one-pager for a first real session with a speech-language pathologist (SLP) or parent caregiver.
 

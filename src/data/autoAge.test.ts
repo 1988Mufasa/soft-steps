@@ -100,11 +100,9 @@ describe('age math', () => {
     expect(ageYearsToBand(5)).toBe('5-6')
     expect(ageYearsToBand(8)).toBe('7-8')
     expect(ageYearsToBand(10)).toBe('9-10')
-    expect(ageYearsToBand(11)).toBe('11-17')
-    expect(ageYearsToBand(17)).toBe('11-17')
-    expect(ageYearsToBand(18)).toBe('18-21')
-    expect(ageYearsToBand(21)).toBe('18-21')
-    expect(ageYearsToBand(25)).toBe('18-21') // still child band — never auto Adult
+    expect(ageYearsToBand(11)).toBe('11-18')
+    expect(ageYearsToBand(18)).toBe('11-18')
+    expect(ageYearsToBand(25)).toBe('11-18') // still child band — never auto Adult
     expect(targetAgeBandFromBirth('2019-01-01', new Date(2025, 0, 1))).toBe('5-6')
   })
 
@@ -123,32 +121,22 @@ describe('age math', () => {
       birthIso: '2014-05-01',
       currentBand: '3-4',
       autoAgeEnabled: true,
-      now: new Date(2025, 5, 1), // 11 years old → 11-17
+      now: new Date(2025, 5, 1), // 11 years old → 11-18
     })
     expect(resolved?.advanced).toBe(true)
-    expect(resolved?.nextBand).toBe('11-17')
+    expect(resolved?.nextBand).toBe('11-18')
     expect(resolved?.years).toBe(11)
   })
 
-  it('advances to 18-21 at 18 and never jumps to adult', () => {
-    const to18 = resolveAutoAgeBand({
+  it('stays on 11-18 at 18+ and never auto-jumps to Adult', () => {
+    const at18 = resolveAutoAgeBand({
       birthIso: '2007-05-01',
-      currentBand: '11-17',
+      currentBand: '11-18',
       autoAgeEnabled: true,
       now: new Date(2025, 5, 1), // 18
     })
-    expect(to18?.advanced).toBe(true)
-    expect(to18?.nextBand).toBe('18-21')
-    expect(to18?.years).toBe(18)
-
-    const at21 = resolveAutoAgeBand({
-      birthIso: '2004-05-01',
-      currentBand: '18-21',
-      autoAgeEnabled: true,
-      now: new Date(2025, 5, 1), // 21
-    })
-    expect(at21).toEqual({ nextBand: '18-21', years: 21, advanced: false })
-    expect(targetAgeBandFromBirth('2004-05-01', new Date(2025, 5, 1))).toBe('18-21')
+    expect(at18).toEqual({ nextBand: '11-18', years: 18, advanced: false })
+    expect(targetAgeBandFromBirth('2007-05-01', new Date(2025, 5, 1))).toBe('11-18')
   })
 
   it('skips adults and disabled opt-in', () => {

@@ -8,7 +8,7 @@
 - **Bundle / application id:** `com.softsteps.aac`  
 - **Orientation:** landscape-only (Android `sensorLandscape`, iOS landscape Left/Right, PWA `orientation: landscape`)  
 - **Category:** Education / Kids  
-- **Age:** 3–21 children + adult AAC profiles (grown-up gated controls)
+- **Age:** 3–18 children + adult AAC profiles (grown-up gated controls)
 
 ## Beta testing
 - TestFlight / Play Internal pack: [`docs/beta/README.md`](./beta/README.md)  
@@ -36,7 +36,7 @@
 ## Store listing blurbs (draft)
 **Subtitle:** Autism AAC communication device  
 
-**Description (short):** Soft Steps is an AAC communication device for autistic and non-verbal kids (ages 3–21) and adults who use AAC. Fixed-position Talk board, Mulberry symbols, First–Then, feelings check-in, and calm supports — offline-first after install. No learning-games hub, no account, no IAP. Grown-ups unlock setup with a math gate / PIN.
+**Description (short):** Soft Steps is an AAC communication device for autistic and non-verbal kids (ages 3–18) and adults who use AAC. Fixed-position Talk board, Mulberry symbols, First–Then, feelings check-in, and calm supports — offline-first after install. No learning-games hub, no account, no IAP. Grown-ups unlock setup with a math gate / PIN.
 
 **Description (long — AAC / COPPA trust angle):** Soft Steps is built as an AAC device, not a learning app. The Talk board uses fixed motor-planning slots, Fitzgerald Key colors, Mulberry symbols, folders, QuickFires, phrases/scripts, First–Then, body/feelings check-in, and calm tools. Speech is on-device TTS (or grown-up voice-bank clips). Soft Steps is offline-first after install — the Talk board works without network; optional grown-up tools may use OS services (camera, mic, coarse location) only when enabled. It does not create child accounts, does not collect payments, does not send AAC usage to the cloud, and does not embed YouTube Kids.
 

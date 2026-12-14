@@ -83,7 +83,7 @@ export function TherapistEducatorGuideModal({ onClose }: Props) {
         <p className="eyebrow">For therapists &amp; educators</p>
         <h2 id="therapist-guide-title">Built for Clinics, Classrooms &amp; Home</h2>
         <p className="therapist-guide-lede">
-          Soft Steps is an AAC-only Talk board for ages 3–21 — offline, no accounts — with Snap &amp;
+          Soft Steps is an AAC-only Talk board for ages 3–18 — offline, no accounts — with Snap &amp;
           Add, voice banking, First–Then, Partner Mode, and device handoff so clinics, classrooms,
           and families stay aligned without rebuilding boards.
         </p>

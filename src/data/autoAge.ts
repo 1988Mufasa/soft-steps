@@ -75,16 +75,16 @@ export function chronologicalAgeYears(
 }
 
 /**
- * Map chronological age to Soft Steps child bands.
- * Clamps under-3 → 3-4; ages 18+ → 18-21. Never returns adult.
+ * Map chronological age to Soft Steps child bands (ages 3–18).
+ * Clamps under-3 → 3-4; ages 11+ → 11-18. Never returns adult
+ * (Adult 18+ is a caregiver-selected profile, not an auto-age step).
  */
 export function ageYearsToBand(years: number): AgeBand {
   if (years <= 4) return '3-4'
   if (years <= 6) return '5-6'
   if (years <= 8) return '7-8'
   if (years <= 10) return '9-10'
-  if (years <= 17) return '11-17'
-  return '18-21'
+  return '11-18'
 }
 
 export function bandRank(band: AgeBand): number {

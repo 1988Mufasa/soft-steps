@@ -21,7 +21,7 @@ type Props = {
 }
 
 const STYLES: { id: VoiceStyle; label: string; blurb: string }[] = [
-  { id: 'child', label: 'Kid-aged', blurb: 'Warmer pitch, moderate rate (ages 3–21)' },
+  { id: 'child', label: 'Kid-aged', blurb: 'Warmer pitch, moderate rate (ages 3–18)' },
   { id: 'expressive', label: 'Expressive', blurb: 'Slightly brighter — still Web Speech limits' },
   { id: 'gentle', label: 'Gentle', blurb: 'Softer and slower' },
   { id: 'clear', label: 'Clear', blurb: 'Natural & easy to hear' },

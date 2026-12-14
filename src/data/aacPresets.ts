@@ -57,8 +57,8 @@ export type AacMoodBoardPrefsSnapshot = {
 /** Growth stages — unlock more cells without moving existing words */
 export type AacStage = 'starter' | 'developing' | 'expanded'
 
-/** Age ranges shown during parent / SLP / educator setup (fine bands 3–21 + adult) */
-export type AacAgeRange = '3-4' | '5-6' | '7-8' | '9-10' | '11-17' | '18-21' | 'adult'
+/** Age ranges shown during parent / SLP / educator setup (fine bands 3–18 + adult 18+) */
+export type AacAgeRange = '3-4' | '5-6' | '7-8' | '9-10' | '11-18' | 'adult'
 
 /** Core page is a fixed 4 x 4 map; stages reveal more of the same slots */
 export const AAC_MASTER_COLS = 4
@@ -1211,12 +1211,19 @@ function normalizePrefs(saved?: Partial<AacPrefs> | null): AacPrefs {
   if (!['starter', 'developing', 'expanded'].includes(merged.stage)) {
     merged.stage = DEFAULT_AAC_PREFS.stage
   }
-  // Migrate legacy coarse AAC age ranges → fine 3–21 bands (+ adult)
+  // Migrate legacy coarse AAC age ranges → fine 3–18 bands (+ adult 18+)
   const legacyAge = merged.ageRange as string
   if (legacyAge === '5-7') merged.ageRange = '7-8'
   else if (legacyAge === '8-12') merged.ageRange = '9-10'
-  else if (legacyAge === '11-13' || legacyAge === '11-19') merged.ageRange = '11-17'
-  if (!['3-4', '5-6', '7-8', '9-10', '11-17', '18-21', 'adult'].includes(merged.ageRange)) {
+  else if (
+    legacyAge === '11-13' ||
+    legacyAge === '11-17' ||
+    legacyAge === '11-19' ||
+    legacyAge === '18-21'
+  ) {
+    merged.ageRange = '11-18'
+  }
+  if (!['3-4', '5-6', '7-8', '9-10', '11-18', 'adult'].includes(merged.ageRange)) {
     const fromStage = AAC_STAGES.find((s) => s.id === merged.stage)
     merged.ageRange = fromStage?.ageRange ?? '5-6'
   }

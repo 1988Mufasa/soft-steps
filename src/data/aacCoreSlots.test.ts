@@ -57,7 +57,7 @@ describe('fixed 4×4 core slots', () => {
 
   it('never rearranges core slots when age levels or masks change', () => {
     const baseline = coreSlotMap(createDefaultAacLibrary().buttons)
-    const bands = ['3-4', '5-6', '7-8', '9-10', '11-17', '18-21'] as const
+    const bands = ['3-4', '5-6', '7-8', '9-10', '11-18'] as const
     for (const band of bands) {
       const leveled = applyAgeLevelToLibrary(createDefaultAacLibrary(), band)
       expect(coreSlotMap(leveled.buttons)).toEqual(baseline)
