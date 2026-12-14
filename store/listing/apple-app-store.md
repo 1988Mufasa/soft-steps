@@ -8,15 +8,18 @@ Soft Steps
 ## Subtitle (≤30 characters)
 Autism AAC device
 
+## Pricing (App Store Connect — Daniel sets live price)
+**One-time purchase: $9.99 USD.** Paid app download — not a subscription, not a free trial, and **no in-app purchases**. This repo cannot change the live storefront price; set the $9.99 tier in App Store Connect → Pricing and Availability.
+
 ## Promotional text (optional, updatable without review)
-Offline AAC Talk board for non-verbal kids — fixed motor-planning slots, Mulberry symbols, First–Then, and grown-up controls. No accounts. No ads. No IAP.
+Offline AAC Talk board for non-verbal kids — fixed motor-planning slots, Mulberry symbols, First–Then, and grown-up controls. One-time $9.99. No accounts. No ads. No IAP.
 
 ## Description
 Soft Steps is an AAC communication device for autistic and non-verbal children (ages 3–13), adults who use AAC, and the grown-ups who support them.
 
 It is built as a talk device — not a learning-games hub. Kids land on the Talk board every time. The core 4×4 Fitzgerald slots stay fixed for motor planning. Mulberry symbols, folders, QuickFires, phrases and scripts, First–Then, feelings check-in, and calm tools are available offline after install.
 
-Speech uses on-device text-to-speech, or grown-up voice-bank clips recorded on the device. Profiles, progress, custom photos, and a grown-up-only usage log (daily session / spoken-message counts and active time — no message text) stay in local storage on this install. Soft Steps does not create accounts, does not upload AAC usage to the cloud, does not show ads, and has no in-app purchases.
+Speech uses on-device text-to-speech, or grown-up voice-bank clips recorded on the device. Profiles, progress, custom photos, and a grown-up-only usage log (daily session / spoken-message counts and active time — no message text) stay in local storage on this install. Soft Steps does not create accounts, does not upload AAC usage to the cloud, does not show ads, and has no in-app purchases or subscriptions. Soft Steps is a one-time $9.99 (USD) paid download.
 
 Grown-ups unlock setup with a math gate / PIN so kids stay on Talk. Pair with Guided Access (iPad) for kiosk use.
 
@@ -53,7 +56,7 @@ Use these when filling Apple’s age rating form:
 Suggested rating outcome: **4+** (Kids 5–8 / 9–11 friendly). Soft Steps targets ages ~3–13 plus adult AAC profiles, with grown-up setup.
 
 ## What’s New (1.0)
-First store release: landscape Talk AAC board with fixed 4×4 core, Mulberry symbols, voice banking, Find strip, switch scanning, First–Then, feelings/calm supports, and grown-up PIN/math gate. Offline-first after install — no Soft Steps accounts, no ads, no IAP.
+First store release: landscape Talk AAC board with fixed 4×4 core, Mulberry symbols, voice banking, Find strip, switch scanning, First–Then, feelings/calm supports, and grown-up PIN/math gate. Offline-first after install — one-time $9.99 (USD) paid download; no Soft Steps accounts, no ads, no IAP, no subscriptions.
 
 ## Copyright
 © Soft Steps. Mulberry Symbols © Steve Lee (CC BY-SA 4.0).

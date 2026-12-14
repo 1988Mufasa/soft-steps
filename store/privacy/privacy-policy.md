@@ -13,7 +13,7 @@ Soft Steps does **not** collect personal information for Soft Steps servers. Sof
 - No accounts  
 - No cloud sync operated by Soft Steps  
 - No ads  
-- No in-app purchases or payment collection  
+- One-time **$9.99 USD** paid download (App Store / Google Play) — **no** subscriptions, free trials, or in-app purchases; Soft Steps never collects payments inside the app  
 - No third-party analytics SDKs for behavioral tracking  
 
 ## Who Soft Steps is for
@@ -60,6 +60,9 @@ GPS / approximate location is **off by default**. Soft Steps does **not** reques
 
 ## Network
 Soft Steps is offline-first after install. Soft Steps does not embed YouTube Kids or other external video hosts for core AAC use. Soft Steps does not sell personal data and does not show third-party ads. Optional Mic / Speech Map controls stay off when only cloud ASR would be available.
+
+## Pricing
+Soft Steps is sold as a **one-time $9.99 (USD)** paid download on the App Store and Google Play. There are no subscriptions, no free trials, and no in-app purchases. Soft Steps has no checkout, Stripe, or card entry inside the app. The live storefront price must be set in App Store Connect and Google Play Console (not from this repository).
 
 ## Backups
 Grown-ups may export an encrypted backup (AES‑GCM, passphrase-derived key; PIN only authorizes the action) as a `.softsteps-backup` file containing boards, settings, progress, check-ins, and **daily usage counts** — not spoken message text, not SLP usage-log labels, not precise favorite-place coordinates, and not exact birth dates (auto-age opt-in flags may be included). Soft Steps does not embed Drive/iCloud SDKs, does not hold OAuth tokens, and does not sync to Soft Steps-operated cloud storage.

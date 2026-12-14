@@ -3,7 +3,8 @@ import { GatedExternalLink } from '../components/GatedExternalLink'
 
 /**
  * Store-facing privacy copy for TestFlight / Play Internal / App Store review.
- * Device-local by design — no child accounts, no in-app purchases.
+ * Device-local by design — no child accounts, no in-app purchases / subscriptions
+ * (store list price is a one-time $9.99 USD paid download).
  */
 export function Privacy() {
   return (
@@ -101,20 +102,21 @@ export function Privacy() {
         <h2>Network</h2>
         <p>
           Soft Steps is offline-first after install — AAC Talk, Speak (on-device TTS), routines, and
-          caregiver tools run on the device without Soft Steps servers. Soft Steps has no accounts,
-          no in-app purchases, and does not collect payments. Soft Steps does not sell personal data
-          and does not show third-party ads. Soft Steps does not embed YouTube Kids or other external
-          video hosts. Optional partner Mic / Speech Map listening runs only with on-device speech
-          recognition; when that is unavailable Soft Steps disables those controls instead of using
-          cloud ASR.
+          caregiver tools run on the device without Soft Steps servers. Soft Steps has no accounts
+          and no in-app purchases or subscriptions. Soft Steps does not collect payments inside the
+          app. Soft Steps does not sell personal data and does not show third-party ads. Soft Steps
+          does not embed YouTube Kids or other external video hosts. Optional partner Mic / Speech
+          Map listening runs only with on-device speech recognition; when that is unavailable Soft
+          Steps disables those controls instead of using cloud ASR.
         </p>
       </article>
 
       <article className="privacy-block">
-        <h2>No payments</h2>
+        <h2>Pricing</h2>
         <p>
-          Soft Steps does not sell subscriptions or one-time purchases inside the app. There is no
-          checkout, no Stripe, and no card entry of any kind.
+          Soft Steps is sold as a one-time $9.99 (USD) paid download on the App Store and Google
+          Play. Soft Steps does not sell subscriptions, free trials, or one-time unlocks inside the
+          app. There is no checkout, no Stripe, and no card entry of any kind.
         </p>
       </article>
 

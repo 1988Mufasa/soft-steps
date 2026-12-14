@@ -1,7 +1,7 @@
 # Soft Steps security
 
 ## Threat model
-Curious kids on a shared device. Soft Steps does **not** host child accounts or learning data in the cloud, and has **no in-app purchases** / payment collection.
+Curious kids on a shared device. Soft Steps does **not** host child accounts or learning data in the cloud, and has **no in-app purchases**, **no subscriptions**, and **no in-app payment collection**. Soft Steps is sold as a **one-time $9.99 USD** paid download (store consoles — see [`PRICING.md`](./PRICING.md)).
 
 **Honest limit:** the Talk math gate, Grown-ups PIN, and **strict lock mode** are a **hardened in-app deterrent**, not full device security. They slow casual exits and settings edits. A web/Capacitor app **cannot** fully stop leaving Soft Steps without OS support. They do **not** protect against DevTools, sessionStorage forgery, or a determined user who can leave the app. Always pair Soft Steps with **iOS Guided Access** or **Android screen pinning** (see the in-app Guided Access guide). Soft Steps has no MDM and no cloud accounts. Soft Steps **cannot** block a factory reset — see [OS_PROTECTION.md](./OS_PROTECTION.md) for Screen Time, MDM, and Android Enterprise limits.
 
@@ -27,6 +27,6 @@ Curious kids on a shared device. Soft Steps does **not** host child accounts or 
 
 ## Ops tips
 - Change the default PIN (`1234`) immediately
-- Soft Steps never asks for card numbers or payment info
+- Soft Steps never asks for card numbers or payment info inside the app (store paid download is $9.99 USD one-time)
 - Pair Lock-to-Talk / strict lock + OS Guided Access / screen pin; soft kiosk and strict lock are not MDM
 - Store the strict-lock recovery code offline when enabling; losing PIN + code means clearing app data (no remote reset)

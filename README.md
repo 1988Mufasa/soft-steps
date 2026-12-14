@@ -57,6 +57,10 @@ Kids should not stay in a browser tab. Use Home Screen install or the native pro
 | Open Android Studio / emulator | ❌ | ✅ |
 | TestFlight / Play upload | ❌ | ✅ (signing) |
 
+## Pricing
+
+**One-time $9.99 USD** paid download on the App Store / Google Play. No subscriptions, free trials, or in-app purchases. See [`docs/PRICING.md`](docs/PRICING.md). Live storefront price must be set in App Store Connect and Google Play Console.
+
 ## Offline (100%)
 
 After install / first load, Soft Steps works without Wi‑Fi: Talk AAC, Learn games, routines, check-ins, stories, videos, and extras. Progress stays on the device.

@@ -30,7 +30,7 @@ Run on a real **iPhone** and **Android** device before TestFlight / Play Interna
 ## Videos & offline
 - [ ] Airplane mode: Talk board, folders, First–Then, check-in, calm all usable offline
 - [ ] No learning-games hub / videos / extra games reachable from kid UI
-- [ ] No billing / purchase screens anywhere in the app
+- [ ] No billing / purchase screens anywhere in the app (paid download is storefront-only — $9.99 USD one-time)
 
 ## Profiles & content
 - [ ] Add sibling profile; progress stays separate
