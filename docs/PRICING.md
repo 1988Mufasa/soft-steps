@@ -1,18 +1,27 @@
 # Soft Steps — pricing
 
-**Model:** one-time paid download  
-**Price:** **$9.99 USD**  
-**Not used:** subscriptions, monthly/yearly plans, free trials, freemium unlocks, or in-app purchases (IAP)
+**Source of truth:** [`config/PricingConfig.json`](../config/PricingConfig.json)
+
+| Field | Value |
+|-------|-------|
+| Model | `one-time` paid download |
+| Price | **9.99** |
+| Currency | **USD** |
+| Subscription | `false` |
+| In-app purchases | `false` |
+| Trial | `null` (none) |
+
+**Not used:** subscriptions, monthly/yearly plans, free trials, freemium unlocks, or in-app purchases (IAP).
 
 ## What this repo documents
 
-Soft Steps has **no pricing config, billing SDK, or payment network code** in the app. The product is offline-first AAC: no accounts, no analytics/telemetry, no Soft Steps cloud.
+Soft Steps has **no billing SDK or payment network code** in the app. `PricingConfig.json` is static metadata only — it is **not** fetched at runtime and does not drive a checkout. The product is offline-first AAC: no accounts, no analytics/telemetry, no Soft Steps cloud.
 
-Store list price is metadata for App Store Connect and Google Play Console. Listing copy and privacy text in this repo should say **one-time $9.99 (USD)** and **no IAP / no subscriptions**.
+Listing copy and privacy text in this repo should match `config/PricingConfig.json` (**one-time $9.99 USD**, no IAP / no subscriptions).
 
 ## What Daniel must set in the store consoles
 
-Agents and this repository **cannot** change the live store price.
+Agents and this repository **cannot** change the live store price. The `note` field in `PricingConfig.json` says the same:
 
 1. **App Store Connect** → Soft Steps → Pricing and Availability → set price tier to **$9.99 USD** (one-time paid app; no IAP products).  
 2. **Google Play Console** → Soft Steps → Monetize / App pricing → set default price to **$9.99 USD** (paid app; no in-app products or subscriptions).
