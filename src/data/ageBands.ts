@@ -1,10 +1,10 @@
 /**
- * Soft Steps age settings: child bands (3–19) and adult.
+ * Soft Steps age settings: child bands (3–21) and adult.
  * Used for AAC levels, voice, Grown-ups override, and profile chrome.
- * Legacy '3-6' / '7-12' / '11-13' migrate on load — learning helpers map through toLegacyAgeBand.
+ * Legacy '3-6' / '7-12' / '11-13' / '11-19' migrate on load — learning helpers map through toLegacyAgeBand.
  */
 
-export const KID_AGE_BANDS = ['3-4', '5-6', '7-8', '9-10', '11-19'] as const
+export const KID_AGE_BANDS = ['3-4', '5-6', '7-8', '9-10', '11-17', '18-21'] as const
 
 export type AgeBand = (typeof KID_AGE_BANDS)[number]
 
@@ -23,7 +23,8 @@ export const AGE_BAND_META: {
   { id: '5-6', label: 'Ages 5–6', blurb: 'More core words, still large symbols' },
   { id: '7-8', label: 'Ages 7–8', blurb: 'Fuller vocab, folders open up' },
   { id: '9-10', label: 'Ages 9–10', blurb: 'Peer packs + more text' },
-  { id: '11-19', label: 'Ages 11–19', blurb: 'Full board, peer packs, teen voice' },
+  { id: '11-17', label: 'Ages 11–17', blurb: 'Full board, peer packs, teen voice' },
+  { id: '18-21', label: 'Ages 18–21', blurb: 'Full board, peer packs — still a child profile, not Adult' },
 ]
 
 export const ADULT_AGE_META = {
@@ -39,11 +40,13 @@ export function normalizeAgeBand(raw: string | undefined | null): AgeBand {
     case '5-6':
     case '7-8':
     case '9-10':
-    case '11-19':
+    case '11-17':
+    case '18-21':
       return raw
     case '11-13':
-      // Renamed top child band — keep existing profiles on the teen full-board level.
-      return '11-19'
+    case '11-19':
+      // Prior top teen bands → 11–17; auto-age can later advance to 18–21 from DOB.
+      return '11-17'
     case '3-6':
       return '5-6'
     case '7-12':

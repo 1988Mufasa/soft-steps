@@ -222,7 +222,7 @@ export function AacSetup({ onDone, embedded }: Props) {
               className={`chip ${!isAdultAgeSetting(ageSetting) ? 'is-active' : ''}`}
               onClick={() => setAgeSetting(ageSetting === 'adult' ? '5-6' : ageSetting)}
             >
-              Child (3–19)
+              Child (3–21)
             </button>
             <button
               type="button"

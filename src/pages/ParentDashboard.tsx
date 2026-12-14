@@ -741,7 +741,7 @@ export function ParentDashboard() {
             {copyForProfile(profileKindFromAge(settings.ageBand)).ageLevelHeading}
           </h2>
           <p className="fine-print">
-            Child bands (3–19) keep age-based progression. Adults use a caregiver-picked starting
+            Child bands (3–21) keep age-based progression. Adults use a caregiver-picked starting
             level with adult vocabulary — they do not follow child age progression. Core slots never
             rearrange.
           </p>
@@ -755,7 +755,7 @@ export function ParentDashboard() {
                 applyAgeOrAdult(band as AgeSetting)
               }}
             >
-              Child (3–19)
+              Child (3–21)
             </button>
             <button
               type="button"

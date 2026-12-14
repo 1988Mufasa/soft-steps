@@ -120,7 +120,7 @@ export type KidProfile = {
   id: string
   name: string
   emoji: string
-  /** Child age band (3–19) or adult — caregiver gated. */
+  /** Child age band (3–21) or adult — caregiver gated. */
   ageBand: AgeSetting
   /**
    * Adult communication starting level. Ignored for child age bands
@@ -231,7 +231,7 @@ export type ParentSettings = {
   pinIsDefault: boolean
   /** PBKDF2 iterations for pinHash (defaults to legacy 120k if missing) */
   pinIterations?: number
-  /** Active profile age: child 3–19 band or adult. */
+  /** Active profile age: child 3–21 band or adult. */
   ageBand: AgeSetting
   enabledModules: Record<ModuleId, boolean>
   enabledCareModules: Record<CareModuleId, boolean>
