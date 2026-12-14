@@ -175,11 +175,12 @@ For a shorter sign-off that separates **Playwright emulation** from **hardware-o
 1. Grown-ups → Age & starting level → **Child** band (e.g. 5–6): confirm today’s child look, Potty/Play/Chewy wording, kid-leaning voice defaults.
 2. Switch to **Adult** + a starting level (Early / Developing…): confirm Bathroom/Break/Fidget overlays, adult fringe folders (Work / Community / Daily living), calmer tile look, adult voice defaults. **4×4 slots unchanged.**
 3. Phone + tablet landscape: Talk still one-screen; adult chrome readable.
-4. Grown-ups → **Usage log for parents and therapists**: today + last 7/14/30 days show sessions, messages spoken, and active time (e.g. `1h 12m`). Confirm this panel is **not** on Talk, sentence bar, or onboarding.
-5. Background Soft Steps 15+ minutes → return: session count can increment; active time paused while hidden.
-6. Clear usage log for this profile; confirm zeros. Export encrypted backup → restore → counts return (no message text stored).
+4. Grown-ups → **Kid profiles** → optional **Update age automatically on their birthday** (default off): enter a birthday, confirm Talk does **not** show a popup; caregiver notice only appears in Grown-ups after an advance. Export backup → confirm birth date is **not** in the file; restore keeps opt-in flag but needs birthday re-entered on device.
+5. Grown-ups → **Usage log for parents and therapists**: today + last 7/14/30 days show sessions, messages spoken, and active time (e.g. `1h 12m`). Confirm this panel is **not** on Talk, sentence bar, or onboarding.
+6. Background Soft Steps 15+ minutes → return: session count can increment; active time paused while hidden.
+7. Clear usage log for this profile; confirm zeros. Export encrypted backup → restore → counts return (no message text stored).
 
-**Pass if:** child and adult boards both usable; usage log only after math/PIN gate; core slots fixed.
+**Pass if:** child and adult boards both usable; usage log only after math/PIN gate; core slots fixed; auto-age opt-in stays caregiver-only.
 
 ---
 

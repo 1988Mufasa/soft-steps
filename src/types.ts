@@ -1,6 +1,6 @@
 import { createDefaultAacLibrary, type AacLibrary } from './data/aacPresets'
 import type { AacCommLevel } from './data/aacCommunicationLevels'
-import type { AgeSetting } from './data/ageBands'
+import type { AgeBand, AgeSetting } from './data/ageBands'
 import {
   DEFAULT_KID_AAC_VOICE,
   type KidAacVoice,
@@ -127,6 +127,21 @@ export type KidProfile = {
    * (children keep age-based progression).
    */
   communicationLevel?: AacCommLevel
+  /**
+   * Opt-in: advance this child’s age band on their birthday (default off).
+   * Exact birth date is device-local only — never stored on the profile for backup.
+   */
+  autoAgeEnabled?: boolean
+  /**
+   * Caregiver-only notice after an automatic age-band advance.
+   * Never shown on the Talk screen.
+   */
+  ageAdvanceNotice?: {
+    fromBand: AgeBand
+    toBand: AgeBand
+    years: number
+    noticedAt: string
+  }
   home: HomePrefs
   interestTheme: InterestTheme
   /** Speak rate / volume — persists per profile (grown-up gated). */

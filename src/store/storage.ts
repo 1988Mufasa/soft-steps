@@ -27,6 +27,7 @@ import {
 } from '../types'
 import { normalizeCommLevel } from '../data/aacCommunicationLevels'
 import { isAdultAgeSetting } from '../data/ageBands'
+import { stripBirthDateFieldsFromProfile } from '../data/profileBirthDate'
 
 function mergeStories(parsed: Story[] | undefined, base: Story[]): Story[] {
   if (!parsed?.length) return base.map((s) => ({ ...s, pages: s.pages.map((p) => ({ ...p })) }))
@@ -189,10 +190,18 @@ function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings):
       const communicationLevel: AacCommLevel | undefined = isAdultAgeSetting(ageBand)
         ? normalizeCommLevel(p.communicationLevel)
         : undefined
+      // Drop any accidental DOB fields that may have been written before redaction.
+      const cleaned = stripBirthDateFieldsFromProfile({ ...(p as Record<string, unknown>) })
       return {
-        ...p,
+        ...(cleaned as typeof p),
+        id: p.id,
+        name: p.name,
+        emoji: p.emoji,
         ageBand,
         communicationLevel,
+        autoAgeEnabled: p.autoAgeEnabled === true,
+        ageAdvanceNotice: p.ageAdvanceNotice,
+        interestTheme: p.interestTheme,
         home: {
           ...DEFAULT_HOME,
           ...p.home,

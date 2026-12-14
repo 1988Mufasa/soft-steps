@@ -426,6 +426,72 @@ test.describe('Soft Steps smoke', () => {
     }
   })
 
+  test('birthday auto-age controls are caregiver-only (not on Talk)', async ({ page }) => {
+    const pin = '5678'
+    await page.goto('/')
+    await page.evaluate(async (p) => {
+      const toHex = (buf: ArrayBuffer) =>
+        [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+      const saltBytes = crypto.getRandomValues(new Uint8Array(16))
+      const salt = toHex(saltBytes.buffer)
+      const enc = new TextEncoder()
+      const baseKey = await crypto.subtle.importKey('raw', enc.encode(p), 'PBKDF2', false, [
+        'deriveBits',
+      ])
+      const bits = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt: saltBytes, iterations: 210_000, hash: 'SHA-256' },
+        baseKey,
+        256,
+      )
+      const pinHash = toHex(bits)
+      const raw = localStorage.getItem('soft-steps-settings')
+      const settings = raw ? JSON.parse(raw) : {}
+      settings.pin = ''
+      settings.pinHash = pinHash
+      settings.pinSalt = salt
+      settings.pinIterations = 210_000
+      settings.pinIsDefault = false
+      settings.aacLibrary = settings.aacLibrary ?? {}
+      settings.aacLibrary.prefs = {
+        ...(settings.aacLibrary.prefs ?? {}),
+        setupComplete: true,
+      }
+      localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+    }, pin)
+
+    await page.goto('/')
+    await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+    await expect(page.getByTestId('auto-age-controls')).toHaveCount(0)
+    await expect(page.getByTestId('auto-age-notice')).toHaveCount(0)
+
+    await page.goto('/parent')
+    await page.locator('#pin').fill(pin)
+    await page.getByRole('button', { name: 'Unlock' }).click()
+    await expect(page).toHaveURL(/\/parent\/dashboard/)
+    await expect(page.getByTestId('auto-age-controls')).toBeVisible()
+    await expect(page.getByTestId('auto-age-opt-in')).not.toBeChecked()
+    await page.getByTestId('auto-age-opt-in').check()
+    await expect(page.getByTestId('auto-age-birth-date')).toBeVisible()
+    await page.getByTestId('auto-age-birth-date').fill('2018-06-15')
+    const stored = await page.evaluate(() => {
+      const raw = localStorage.getItem('soft-steps-profile-birthdates-v1')
+      const settings = JSON.parse(localStorage.getItem('soft-steps-settings') || '{}')
+      return {
+        birthStore: raw,
+        settingsRaw: JSON.stringify(settings),
+        autoAge: settings.profiles?.[0]?.autoAgeEnabled,
+      }
+    })
+    expect(stored.autoAge).toBe(true)
+    expect(stored.birthStore).toContain('2018-06-15')
+    expect(stored.settingsRaw).not.toContain('2018-06-15')
+
+    await page.goto('/')
+    await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+    await expect(page.getByTestId('auto-age-controls')).toHaveCount(0)
+    await expect(page.getByTestId('auto-age-notice')).toHaveCount(0)
+  })
+
   test('strict lock off keeps Grown-ups reachable', async ({ page }) => {
     await page.addInitScript(() => {
       try {

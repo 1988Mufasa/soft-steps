@@ -24,6 +24,7 @@ Soft Steps may store locally (browser `localStorage` / app sandbox):
 
 - Parent PIN (salted hash only — never plain digits)  
 - Profiles, age setting (child 3–13 or adult) / adult starting level, favorites  
+- Optional birthday auto-age opt-in (flag only in settings); exact birth dates stay in a **device-local** store and are **excluded** from caregiver backups / Admin JSON (Soft Steps never logs them)  
 - AAC phrases, custom photos, local mastery / streaks  
 - Grown-up-only usage log: per-day session counts, messages-spoken counts, and active foreground time (no utterance text), plus local integrity notes (clears / gaps / clock skew / lock-mode event counts — not cryptographic security). Viewable only in Grown-ups settings after the math/PIN gate so parents and therapists can confirm the tablet is actually being used (for example at school). Soft Steps does not show these totals on Talk.  
 - Strict lock recovery code: salted hash only, **device-local** (plaintext shown once when enabling; never included in backups/exports); no Soft Steps cloud reset  
@@ -61,7 +62,7 @@ GPS / approximate location is **off by default**. Soft Steps does **not** reques
 Soft Steps is offline-first after install. Soft Steps does not embed YouTube Kids or other external video hosts for core AAC use. Soft Steps does not sell personal data and does not show third-party ads. Optional Mic / Speech Map controls stay off when only cloud ASR would be available.
 
 ## Backups
-Grown-ups may export an encrypted backup (AES‑GCM, passphrase-derived key; PIN only authorizes the action) as a `.softsteps-backup` file containing boards, settings, progress, check-ins, and **daily usage counts** — not spoken message text, not SLP usage-log labels, and not precise favorite-place coordinates. Soft Steps does not embed Drive/iCloud SDKs, does not hold OAuth tokens, and does not sync to Soft Steps-operated cloud storage.
+Grown-ups may export an encrypted backup (AES‑GCM, passphrase-derived key; PIN only authorizes the action) as a `.softsteps-backup` file containing boards, settings, progress, check-ins, and **daily usage counts** — not spoken message text, not SLP usage-log labels, not precise favorite-place coordinates, and not exact birth dates (auto-age opt-in flags may be included). Soft Steps does not embed Drive/iCloud SDKs, does not hold OAuth tokens, and does not sync to Soft Steps-operated cloud storage.
 
 ## Grown-up unlock
 Parent settings require a PIN (salted PBKDF2). Unlock sessions expire. Soft Steps is not a medical device and does not diagnose or treat any condition.
