@@ -113,6 +113,26 @@ describe('aac export sanitize', () => {
     expect(JSON.stringify(safe)).not.toContain('modeled I want more')
   })
 
+  it('scrubs Speech Map hear/say text from library export', () => {
+    const dirty = {
+      ...createDefaultAacLibrary(),
+      speechMap: [
+        {
+          id: 'sm-1',
+          hear: 'nana',
+          say: 'I want a banana',
+          emoji: '🗣️',
+        },
+      ],
+    }
+    const safe = sanitizeAacLibraryForExport(dirty)
+    expect(safe.speechMap[0]?.id).toBe('sm-1')
+    expect(safe.speechMap[0]?.hear).toBe('')
+    expect(safe.speechMap[0]?.say).toBe('')
+    expect(JSON.stringify(safe)).not.toContain('nana')
+    expect(JSON.stringify(safe)).not.toContain('I want a banana')
+  })
+
   it('redacts check-in sentences and partner-model labels while keeping ids', () => {
     const checkIns = redactCheckInsForExport([
       {

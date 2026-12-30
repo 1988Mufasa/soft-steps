@@ -11,14 +11,23 @@ const CSP_CONNECT_PROD = "connect-src 'self'"
 /** Dev-only: Vite HMR websocket. Never shipped in dist/index.html. */
 const CSP_CONNECT_DEV = "connect-src 'self' ws: wss:"
 
+/**
+ * Meta CSP cannot enforce frame-ancestors (browsers ignore it there).
+ * Vite preview/dev send it as an HTTP header. Hosted PWA hosts must do the same.
+ * Capacitor WebView is not iframed; client frame-busting remains in headers.ts.
+ */
+const CSP_HTTP_PROD =
+  "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'none'; form-action 'self'"
+
 function securityHeaders(): Plugin {
   const apply = (_req: unknown, res: { setHeader: (k: string, v: string) => void }, next: () => void) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+    res.setHeader('Content-Security-Policy', CSP_HTTP_PROD)
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
     res.setHeader(
       'Permissions-Policy',
-      'camera=(self), microphone=(self), geolocation=(self), payment=()',
+      'camera=(self), microphone=(self), geolocation=(self), payment=(), on-device-speech-recognition=(self)',
     )
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
     next()

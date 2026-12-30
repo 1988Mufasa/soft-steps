@@ -27,6 +27,9 @@ export function sanitizeAacLibraryForExport(library: AacLibrary): AacLibrary {
   clone.sessionNotes = Array.isArray(clone.sessionNotes)
     ? clone.sessionNotes.map((note) => ({ ...note, text: '' }))
     : []
+  clone.speechMap = Array.isArray(clone.speechMap)
+    ? clone.speechMap.map((entry) => ({ ...entry, hear: '', say: '' }))
+    : []
   return clone
 }
 

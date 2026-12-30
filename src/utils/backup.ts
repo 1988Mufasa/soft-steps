@@ -39,6 +39,7 @@ import {
   redactPartnerModelLogsForExport,
   redactUsageLogForExport,
 } from './aacExportSanitize'
+import { sanitizeMessageHistoryByProfile } from '../data/aacMessageHistory'
 import {
   PROFILE_BIRTHDATE_STORAGE_KEY,
   stripBirthDateFieldsFromProfile,
@@ -243,6 +244,11 @@ export function sanitizeSettingsForBackup(
                 ? library.sessionNotes.map((note) => ({ ...note, text: '' }))
                 : library.sessionNotes)
             : library.sessionNotes,
+          speechMap: redactUsageLabels
+            ? (Array.isArray(library.speechMap)
+                ? library.speechMap.map((entry) => ({ ...entry, hear: '', say: '' }))
+                : library.speechMap)
+            : library.speechMap,
         }
       : library,
   }
@@ -454,7 +460,8 @@ function normalizeDecryptedPayload(parsed: SoftStepsBackupPayload): SoftStepsBac
   }
   // Preserve presence/absence so restore can leave device history alone when omitted.
   if (parsed.messageHistoryByProfile !== undefined) {
-    normalized.messageHistoryByProfile = parsed.messageHistoryByProfile
+    normalized.messageHistoryByProfile =
+      sanitizeMessageHistoryByProfile(parsed.messageHistoryByProfile) ?? {}
   }
   return normalized
 }
@@ -469,6 +476,14 @@ export async function decryptBackup(
     const iterations =
       file.iterations ||
       (file.version >= 3 ? BACKUP_PASSPHRASE_ITERATIONS : PIN_ITERATIONS_CURRENT)
+    if (
+      typeof iterations !== 'number' ||
+      !Number.isFinite(iterations) ||
+      iterations < 10_000 ||
+      iterations > BACKUP_MAX_KDF_ITERATIONS
+    ) {
+      return null
+    }
     const key = await deriveBackupKey(passphrase, file.salt, iterations)
     const iv = new Uint8Array(base64ToBuffer(file.iv))
     const cipher = base64ToBuffer(file.ciphertext)
@@ -828,7 +843,7 @@ export function applyBackupPayload(
     // Only replace message history when the backup includes the field (older files).
     // New exports omit it so restore must not wipe on-device utterance history.
     if (payload.messageHistoryByProfile !== undefined) {
-      saveAllMessageHistory(payload.messageHistoryByProfile)
+      saveAllMessageHistory(sanitizeMessageHistoryByProfile(payload.messageHistoryByProfile) ?? {})
     }
     saveAllPartnerModelLogs(payload.partnerModelByProfile ?? {})
     replaceCheckInHistory(payload.checkIns)
@@ -838,7 +853,7 @@ export function applyBackupPayload(
     if (payload.messageHistoryByProfile !== undefined) {
       saveAllMessageHistory({
         ...loadAllMessageHistory(),
-        ...payload.messageHistoryByProfile,
+        ...(sanitizeMessageHistoryByProfile(payload.messageHistoryByProfile) ?? {}),
       })
     }
     saveAllPartnerModelLogs({

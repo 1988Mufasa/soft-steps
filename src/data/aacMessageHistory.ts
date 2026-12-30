@@ -52,7 +52,25 @@ export function loadMessageHistory(profileId: string): AacMessageHistoryState {
   return {
     profileId,
     paused: Boolean(existing.paused),
-    entries: Array.isArray(existing.entries) ? existing.entries.slice(0, AAC_MESSAGE_HISTORY_MAX) : [],
+    entries: Array.isArray(existing.entries)
+      ? existing.entries
+          .filter(
+            (entry): entry is AacMessageHistoryEntry =>
+              Boolean(entry) &&
+              typeof entry.id === 'string' &&
+              typeof entry.text === 'string',
+          )
+          .map((entry) => ({
+            id: entry.id.slice(0, 64),
+            at: typeof entry.at === 'number' && Number.isFinite(entry.at) ? entry.at : 0,
+            text: entry.text.trim().slice(0, 200),
+            buttonIds: Array.isArray(entry.buttonIds)
+              ? entry.buttonIds.filter((id): id is string => typeof id === 'string').slice(0, 24)
+              : undefined,
+          }))
+          .filter((entry) => entry.text)
+          .slice(0, AAC_MESSAGE_HISTORY_MAX)
+      : [],
   }
 }
 
@@ -61,7 +79,21 @@ export function saveMessageHistory(state: AacMessageHistoryState) {
   map[state.profileId] = {
     profileId: state.profileId,
     paused: Boolean(state.paused),
-    entries: state.entries.slice(0, AAC_MESSAGE_HISTORY_MAX),
+    entries: (Array.isArray(state.entries) ? state.entries : [])
+      .filter(
+        (entry): entry is AacMessageHistoryEntry =>
+          Boolean(entry) && typeof entry.id === 'string' && typeof entry.text === 'string',
+      )
+      .map((entry) => ({
+        id: entry.id.slice(0, 64),
+        at: typeof entry.at === 'number' && Number.isFinite(entry.at) ? entry.at : 0,
+        text: entry.text.trim().slice(0, 200),
+        buttonIds: Array.isArray(entry.buttonIds)
+          ? entry.buttonIds.filter((id): id is string => typeof id === 'string').slice(0, 24)
+          : undefined,
+      }))
+      .filter((entry) => entry.text)
+      .slice(0, AAC_MESSAGE_HISTORY_MAX),
   }
   saveMap(map)
 }
@@ -102,4 +134,50 @@ export function loadAllMessageHistory(): Record<string, AacMessageHistoryState> 
 
 export function saveAllMessageHistory(map: Record<string, AacMessageHistoryState>) {
   saveMap(map)
+}
+
+function isPlainHistoryObject(v: unknown): v is Record<string, unknown> {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v)
+}
+
+function sanitizeHistoryEntry(raw: unknown): AacMessageHistoryEntry | null {
+  if (!isPlainHistoryObject(raw)) return null
+  if (typeof raw.id !== 'string' || !raw.id) return null
+  if (typeof raw.text !== 'string') return null
+  const text = raw.text.trim().slice(0, 200)
+  if (!text) return null
+  const buttonIds = Array.isArray(raw.buttonIds)
+    ? raw.buttonIds.filter((id): id is string => typeof id === 'string').slice(0, 24)
+    : undefined
+  return {
+    id: raw.id.slice(0, 64),
+    at: typeof raw.at === 'number' && Number.isFinite(raw.at) ? raw.at : 0,
+    text,
+    buttonIds,
+  }
+}
+
+/** Coerce restored / imported history so `text` is always a bounded string. */
+export function sanitizeMessageHistoryByProfile(
+  raw: unknown,
+): Record<string, AacMessageHistoryState> | undefined {
+  if (raw === undefined) return undefined
+  if (!isPlainHistoryObject(raw)) return undefined
+  const out: Record<string, AacMessageHistoryState> = {}
+  for (const [profileId, value] of Object.entries(raw)) {
+    if (typeof profileId !== 'string' || !profileId || profileId.length > 64) continue
+    if (!isPlainHistoryObject(value)) continue
+    const entries = Array.isArray(value.entries)
+      ? value.entries
+          .map(sanitizeHistoryEntry)
+          .filter((entry): entry is AacMessageHistoryEntry => Boolean(entry))
+          .slice(0, AAC_MESSAGE_HISTORY_MAX)
+      : []
+    out[profileId] = {
+      profileId,
+      paused: Boolean(value.paused),
+      entries,
+    }
+  }
+  return out
 }
