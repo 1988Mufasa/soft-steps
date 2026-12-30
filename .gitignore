@@ -21,6 +21,8 @@ server/node_modules
 .capacitor
 *.keystore
 *.jks
+keystore.properties
+android/keystore.properties
 android/.gradle
 android/app/build
 android/build

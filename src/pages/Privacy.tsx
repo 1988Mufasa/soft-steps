@@ -128,7 +128,7 @@ export function Privacy() {
           Grown-ups can export an AES‑GCM encrypted <code>.softsteps-backup</code> file (settings,
           AAC boards/masks, photos, voice clips, progress, check-in ids / feeling fields, and daily
           usage counts — counts only; no spoken message text, check-in sentences, partner-model
-          labels, last partner utterance, or session-note text; SLP usage-log labels redacted;
+          labels, last partner utterance, session-note text, or Speech Map hear/say text; SLP usage-log labels redacted;
           precise favorite-place coordinates excluded; exact birth dates excluded — optional
           birthday auto-age opt-in flags may be included). Older backups that still contain
           check-in sentences or partner-model labels restore for compatibility. Board, device-package,

@@ -10,6 +10,11 @@ import {
 } from './mulberrySymbols'
 import mulberryLookup from './mulberry-lookup.json'
 import { migrateFavoritePlacesOffSettings } from './aacFavoritePlaceCoords'
+import {
+  sanitizeAudioMediaUrl,
+  sanitizeImageMediaUrl,
+  sanitizeMulberryFile,
+} from '../utils/aacMediaAllowlist'
 
 /** Fitzgerald Key–style part of speech for color coding */
 export type AacPartOfSpeech =
@@ -1134,7 +1139,7 @@ function normalizeFirstThenSlot(raw: unknown): AacFirstThenSlot | null {
   return {
     label: s.label.trim().slice(0, 40),
     emoji: (typeof s.emoji === 'string' && s.emoji ? s.emoji : '💬').slice(0, 8),
-    photoDataUrl: typeof s.photoDataUrl === 'string' ? s.photoDataUrl : undefined,
+    photoDataUrl: sanitizeImageMediaUrl(s.photoDataUrl),
     buttonId: typeof s.buttonId === 'string' ? s.buttonId : undefined,
   }
 }
@@ -1572,10 +1577,10 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
               prev.source === 'preset'
                 ? (prev.boardContext ?? btn.boardContext ?? 'both')
                 : (btn.boardContext ?? prev.boardContext ?? 'both'),
-            photoDataUrl: btn.photoDataUrl ?? prev.photoDataUrl,
-            signPhotoDataUrl: btn.signPhotoDataUrl ?? prev.signPhotoDataUrl,
-            audioDataUrl: btn.audioDataUrl ?? prev.audioDataUrl,
-            mulberryFile: btn.mulberryFile ?? prev.mulberryFile,
+            photoDataUrl: sanitizeImageMediaUrl(btn.photoDataUrl ?? prev.photoDataUrl),
+            signPhotoDataUrl: sanitizeImageMediaUrl(btn.signPhotoDataUrl ?? prev.signPhotoDataUrl),
+            audioDataUrl: sanitizeAudioMediaUrl(btn.audioDataUrl ?? prev.audioDataUrl),
+            mulberryFile: sanitizeMulberryFile(btn.mulberryFile ?? prev.mulberryFile),
           }
         : {
             ...btn,
@@ -1586,6 +1591,10 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
             partOfSpeech,
             minStage: btn.minStage ?? 'developing',
             boardContext: btn.boardContext ?? 'both',
+            photoDataUrl: sanitizeImageMediaUrl(btn.photoDataUrl),
+            signPhotoDataUrl: sanitizeImageMediaUrl(btn.signPhotoDataUrl),
+            audioDataUrl: sanitizeAudioMediaUrl(btn.audioDataUrl),
+            mulberryFile: sanitizeMulberryFile(btn.mulberryFile),
           },
     )
   }
@@ -1609,12 +1618,21 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
       ? ((saved as AacLibrary).usageLog as import('./aacUsage').AacUsageEvent[])
       : baseExtras.usageLog,
     vsdScenes: Array.isArray((saved as { vsdScenes?: unknown }).vsdScenes)
-      ? ((saved as AacLibrary).vsdScenes as import('./aacVsd').AacVsdScene[])
+      ? ((saved as AacLibrary).vsdScenes as import('./aacVsd').AacVsdScene[]).map((scene) => ({
+          ...scene,
+          photoDataUrl: sanitizeImageMediaUrl(scene.photoDataUrl),
+          sampleSrc: sanitizeImageMediaUrl(scene.sampleSrc),
+        }))
       : baseExtras.vsdScenes,
     partnerModelPath: Array.isArray(saved.partnerModelPath)
       ? saved.partnerModelPath.filter((x): x is string => typeof x === 'string')
       : baseExtras.partnerModelPath,
-    gestalts: Array.isArray(saved.gestalts) ? saved.gestalts : baseExtras.gestalts,
+    gestalts: Array.isArray(saved.gestalts)
+      ? saved.gestalts.map((g) => ({
+          ...g,
+          audioDataUrl: sanitizeAudioMediaUrl(g.audioDataUrl),
+        }))
+      : baseExtras.gestalts,
     speechMap: Array.isArray(saved.speechMap) ? saved.speechMap : baseExtras.speechMap,
     lastPartnerUtterance:
       typeof saved.lastPartnerUtterance === 'string' ? saved.lastPartnerUtterance : '',
@@ -1623,8 +1641,15 @@ export function mergeAacLibrary(saved?: Partial<AacLibrary> | null): AacLibrary 
           saved.favoritePlaces as import('./aacTherapist').AacFavoritePlace[],
         )
       : [],
-    voiceBank:
-      saved.voiceBank && typeof saved.voiceBank === 'object' ? { ...saved.voiceBank } : {},
+    voiceBank: (() => {
+      if (!saved.voiceBank || typeof saved.voiceBank !== 'object') return {}
+      const out: Record<string, string> = {}
+      for (const [id, url] of Object.entries(saved.voiceBank)) {
+        const safe = sanitizeAudioMediaUrl(url)
+        if (safe) out[id] = safe
+      }
+      return out
+    })(),
   }
 }
 

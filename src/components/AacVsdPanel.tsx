@@ -6,6 +6,7 @@ import {
 } from '../data/aacVsd'
 import { resolveAacLabel, type AacBoardLang } from '../data/aacI18n'
 import type { AacButton } from '../data/aacPresets'
+import { cssBackgroundImageUrl } from '../utils/aacMediaAllowlist'
 
 const DEFAULT_SUGGEST = ['look', 'want', 'more', 'help', 'i']
 
@@ -247,10 +248,10 @@ export function AacVsdPanel({
               scene.sampleSrc && !scene.photoDataUrl ? ' has-sample' : ''
             }`}
             style={
-              scene.photoDataUrl
-                ? { backgroundImage: `url(${scene.photoDataUrl})` }
-                : scene.sampleSrc
-                  ? { backgroundImage: `url(${scene.sampleSrc})` }
+              cssBackgroundImageUrl(scene.photoDataUrl)
+                ? { backgroundImage: cssBackgroundImageUrl(scene.photoDataUrl) }
+                : cssBackgroundImageUrl(scene.sampleSrc)
+                  ? { backgroundImage: cssBackgroundImageUrl(scene.sampleSrc) }
                   : undefined
             }
             onClick={editMode ? placeHotspot : undefined}

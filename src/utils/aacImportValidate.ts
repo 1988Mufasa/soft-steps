@@ -6,12 +6,16 @@
 import type { AacLibrary } from '../data/aacPresets'
 import type { AacProgressState } from '../data/aacProgress'
 import {
-  AAC_MESSAGE_HISTORY_MAX,
-  type AacMessageHistoryEntry,
   type AacMessageHistoryState,
+  sanitizeMessageHistoryByProfile as sanitizeHistoryMap,
 } from '../data/aacMessageHistory'
 import { BACKUP_MAX_RAW_CHARS } from './backup'
 import type { SoftStepsFolderTransfer, SoftStepsQrChunk } from './aacQrTransfer'
+import {
+  isAllowedAudioMediaUrl,
+  isAllowedImageMediaUrl,
+  isAllowedMulberryFile,
+} from './aacMediaAllowlist'
 
 /** Same ceiling as encrypted backups (~40 MiB of text). */
 export const AAC_BOARD_IMPORT_MAX_CHARS = BACKUP_MAX_RAW_CHARS
@@ -67,10 +71,65 @@ export function validateAacLibraryImport(raw: unknown): raw is Partial<AacLibrar
     if (typeof btn.label !== 'string' || btn.label.length > AAC_IMPORT_MAX_LABEL_CHARS) return false
     if (optionalCappedString(btn.speak, AAC_IMPORT_MAX_LABEL_CHARS) === null) return false
     if (optionalCappedString(btn.emoji, 32) === null) return false
-    for (const mediaKey of ['photoDataUrl', 'signPhotoDataUrl', 'audioDataUrl'] as const) {
+    for (const mediaKey of ['photoDataUrl', 'signPhotoDataUrl'] as const) {
       const media = btn[mediaKey]
       if (media === undefined || media === null) continue
       if (typeof media !== 'string' || media.length > AAC_IMPORT_MAX_MEDIA_CHARS) return false
+      if (!isAllowedImageMediaUrl(media)) return false
+    }
+    if (btn.audioDataUrl !== undefined && btn.audioDataUrl !== null) {
+      if (typeof btn.audioDataUrl !== 'string' || btn.audioDataUrl.length > AAC_IMPORT_MAX_MEDIA_CHARS) {
+        return false
+      }
+      if (!isAllowedAudioMediaUrl(btn.audioDataUrl)) return false
+    }
+    if (typeof btn.mulberryFile === 'string' && btn.mulberryFile) {
+      if (!isAllowedMulberryFile(btn.mulberryFile)) return false
+    }
+  }
+
+  if (raw.vsdScenes !== undefined) {
+    if (!Array.isArray(raw.vsdScenes)) return false
+    for (const scene of raw.vsdScenes) {
+      if (!isPlainObject(scene)) return false
+      if (scene.photoDataUrl !== undefined && scene.photoDataUrl !== null) {
+        if (
+          typeof scene.photoDataUrl !== 'string' ||
+          scene.photoDataUrl.length > AAC_IMPORT_MAX_MEDIA_CHARS ||
+          !isAllowedImageMediaUrl(scene.photoDataUrl)
+        ) {
+          return false
+        }
+      }
+      if (scene.sampleSrc !== undefined && scene.sampleSrc !== null) {
+        if (typeof scene.sampleSrc !== 'string' || !isAllowedImageMediaUrl(scene.sampleSrc)) {
+          return false
+        }
+      }
+    }
+  }
+
+  if (raw.gestalts !== undefined) {
+    if (!Array.isArray(raw.gestalts)) return false
+    for (const g of raw.gestalts) {
+      if (!isPlainObject(g)) return false
+      if (g.audioDataUrl !== undefined && g.audioDataUrl !== null) {
+        if (
+          typeof g.audioDataUrl !== 'string' ||
+          g.audioDataUrl.length > AAC_IMPORT_MAX_MEDIA_CHARS ||
+          !isAllowedAudioMediaUrl(g.audioDataUrl)
+        ) {
+          return false
+        }
+      }
+    }
+  }
+
+  if (raw.voiceBank !== undefined) {
+    if (!isPlainObject(raw.voiceBank)) return false
+    for (const url of Object.values(raw.voiceBank)) {
+      if (typeof url !== 'string' || url.length > AAC_IMPORT_MAX_MEDIA_CHARS) return false
+      if (!isAllowedAudioMediaUrl(url)) return false
     }
   }
   return true
@@ -133,44 +192,10 @@ export function sanitizeProgressByProfile(
   return out
 }
 
-function sanitizeHistoryEntry(raw: unknown): AacMessageHistoryEntry | null {
-  if (!isPlainObject(raw)) return null
-  if (typeof raw.id !== 'string' || !raw.id) return null
-  if (typeof raw.text !== 'string') return null
-  const text = raw.text.trim().slice(0, AAC_IMPORT_MAX_HISTORY_TEXT)
-  if (!text) return null
-  const buttonIds = Array.isArray(raw.buttonIds)
-    ? raw.buttonIds.filter((id): id is string => typeof id === 'string').slice(0, 24)
-    : undefined
-  return {
-    id: raw.id.slice(0, 64),
-    at: typeof raw.at === 'number' && Number.isFinite(raw.at) ? raw.at : 0,
-    text,
-    buttonIds,
-  }
-}
-
 export function sanitizeMessageHistoryByProfile(
   raw: unknown,
 ): Record<string, AacMessageHistoryState> | undefined {
-  if (raw === undefined) return undefined
-  if (!isPlainObject(raw)) return undefined
-  const out: Record<string, AacMessageHistoryState> = {}
-  for (const [profileId, value] of Object.entries(raw)) {
-    if (!cappedString(profileId, 64) || !isPlainObject(value)) continue
-    const entries = Array.isArray(value.entries)
-      ? value.entries
-          .map(sanitizeHistoryEntry)
-          .filter((entry): entry is AacMessageHistoryEntry => Boolean(entry))
-          .slice(0, AAC_MESSAGE_HISTORY_MAX)
-      : []
-    out[profileId] = {
-      profileId,
-      paused: Boolean(value.paused),
-      entries,
-    }
-  }
-  return out
+  return sanitizeHistoryMap(raw)
 }
 
 export function validateFolderTransfer(raw: unknown): SoftStepsFolderTransfer | null {
@@ -189,6 +214,10 @@ export function validateFolderTransfer(raw: unknown): SoftStepsFolderTransfer | 
     if (typeof btn.label !== 'string' || btn.label.length > AAC_IMPORT_MAX_LABEL_CHARS) return null
     if (optionalCappedString(btn.speak, AAC_IMPORT_MAX_LABEL_CHARS) === null) return null
     if (optionalCappedString(btn.audioDataUrl, AAC_IMPORT_MAX_MEDIA_CHARS) === null) return null
+    if (typeof btn.audioDataUrl === 'string' && !isAllowedAudioMediaUrl(btn.audioDataUrl)) return null
+    if (typeof btn.mulberryFile === 'string' && btn.mulberryFile && !isAllowedMulberryFile(btn.mulberryFile)) {
+      return null
+    }
     buttons.push({
       id: String(btn.id),
       label: btn.label,

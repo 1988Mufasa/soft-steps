@@ -53,6 +53,39 @@ describe('AAC import schema caps', () => {
     ).toBeNull()
   })
 
+  it('rejects off-origin media URLs and path-like mulberry filenames', () => {
+    const library = createDefaultAacLibrary()
+    expect(
+      validateAacLibraryImport({
+        ...library,
+        buttons: [
+          {
+            ...library.buttons[0]!,
+            photoDataUrl: 'https://evil.example/kid.png',
+          },
+        ],
+      }),
+    ).toBe(false)
+    expect(
+      validateAacLibraryImport({
+        ...library,
+        buttons: [{ ...library.buttons[0]!, mulberryFile: '../secret.svg' }],
+      }),
+    ).toBe(false)
+    expect(
+      validateAacLibraryImport({
+        ...library,
+        buttons: [
+          {
+            ...library.buttons[0]!,
+            photoDataUrl: 'data:image/png;base64,AAAA',
+            mulberryFile: 'want_,_to.svg',
+          },
+        ],
+      }),
+    ).toBe(true)
+  })
+
   it('parseQrText accepts a well-formed folder transfer', () => {
     const parsed = parseQrText(
       JSON.stringify({

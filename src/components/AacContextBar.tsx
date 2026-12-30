@@ -26,6 +26,7 @@ import {
   type SoftStepsCoords,
 } from '../native/geolocation'
 import {
+  confirmOnDeviceSpeechAvailable,
   createOnDeviceSpeechRecognition,
   ON_DEVICE_SPEECH_UNAVAILABLE_COPY,
   supportsOnDeviceSpeechRecognition,
@@ -81,7 +82,18 @@ export function AacContextBar({
   const [gpsStatus, setGpsStatus] = useState('')
   const [gpsPlaceLabel, setGpsPlaceLabel] = useState<string | null>(null)
   const [listening, setListening] = useState(false)
-  const [onDeviceMic] = useState(() => supportsOnDeviceSpeechRecognition())
+  const [onDeviceMic, setOnDeviceMic] = useState(() => supportsOnDeviceSpeechRecognition())
+  const recogLang = boardLang === 'es' ? 'es-ES' : 'en-US'
+
+  useEffect(() => {
+    let cancelled = false
+    void confirmOnDeviceSpeechAvailable(recogLang).then((ok) => {
+      if (!cancelled) setOnDeviceMic(ok)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [recogLang])
   /** Start collapsed so Talk stays calm until an adult expands Context. */
   const [collapsed, setCollapsed] = useState(true)
   const recogRef = useRef<SoftStepsSpeechRecog | null>(null)
@@ -169,40 +181,47 @@ export function AacContextBar({
   }
 
   const startMic = () => {
-    if (!onDeviceMic) {
-      setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
-      return
-    }
-    const recog = createOnDeviceSpeechRecognition()
-    if (!recog) {
-      setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
-      return
-    }
-    recogRef.current = recog
-    recog.lang = boardLang === 'es' ? 'es-ES' : 'en-US'
-    recog.continuous = false
-    recog.interimResults = false
-    recog.onresult = (ev) => {
-      const transcript = ev.results?.[0]?.[0]?.transcript ?? ''
-      if (transcript.trim()) onPartnerUtterance(transcript.trim())
-    }
-    recog.onerror = (ev) => {
-      setListening(false)
-      if (ev.error === 'not-allowed') {
-        setGpsStatus('Mic permission denied.')
-      } else if (ev.error) {
-        // On-device-only: treat engine failures as unavailable — never retry without processLocally.
+    void (async () => {
+      if (!onDeviceMic) {
+        setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
+        return
+      }
+      const recog = createOnDeviceSpeechRecognition()
+      if (!recog) {
+        setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
+        return
+      }
+      if (!(await confirmOnDeviceSpeechAvailable(recogLang))) {
+        setOnDeviceMic(false)
+        setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
+        return
+      }
+      recogRef.current = recog
+      recog.lang = recogLang
+      recog.continuous = false
+      recog.interimResults = false
+      recog.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript ?? ''
+        if (transcript.trim()) onPartnerUtterance(transcript.trim())
+      }
+      recog.onerror = (ev) => {
+        setListening(false)
+        if (ev.error === 'not-allowed') {
+          setGpsStatus('Mic permission denied.')
+        } else if (ev.error) {
+          // On-device-only: treat engine failures as unavailable — never retry without processLocally.
+          setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
+        }
+      }
+      recog.onend = () => setListening(false)
+      try {
+        recog.start()
+        setListening(true)
+      } catch {
+        setListening(false)
         setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
       }
-    }
-    recog.onend = () => setListening(false)
-    try {
-      recog.start()
-      setListening(true)
-    } catch {
-      setListening(false)
-      setGpsStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
-    }
+    })()
   }
 
   const saveHereAsFavorite = async (placeId: AacPlaceId) => {

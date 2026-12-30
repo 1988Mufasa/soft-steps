@@ -152,6 +152,22 @@ describe('backup sanitize + validate', () => {
     expect(raw).not.toContain('secret session note')
   })
 
+  it('redacts Speech Map hear/say from caregiver backup export', () => {
+    const dirty = {
+      ...DEFAULT_SETTINGS,
+      aacLibrary: {
+        ...DEFAULT_SETTINGS.aacLibrary,
+        speechMap: [{ id: 'sm-1', hear: 'secret-hear', say: 'secret-say', emoji: '🗣️' }],
+      },
+    }
+    const payload = buildBackupPayload(dirty, { 'kid-1': emptyProgress() })
+    expect(payload.settings.aacLibrary.speechMap[0]?.id).toBe('sm-1')
+    expect(payload.settings.aacLibrary.speechMap[0]?.hear).toBe('')
+    expect(payload.settings.aacLibrary.speechMap[0]?.say).toBe('')
+    expect(JSON.stringify(payload)).not.toContain('secret-hear')
+    expect(JSON.stringify(payload)).not.toContain('secret-say')
+  })
+
   it('keeps check-in sentences on a device-local safety snapshot', () => {
     saveCheckIn({
       at: '2026-12-01T12:00:00.000Z',
@@ -307,6 +323,30 @@ describe('backup sanitize + validate', () => {
     expect(newer.messageHistoryByProfile).toBeUndefined()
     applyBackupPayload(newer, DEFAULT_SETTINGS, 'replace')
     expect(loadAllMessageHistory()['kid-1']?.entries[0]?.text).toBe('still-here')
+  })
+
+  it('sanitizes restored message history so text is a bounded string', () => {
+    const older: SoftStepsBackupPayload = {
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      settings: sanitizeSettingsForBackup(DEFAULT_SETTINGS, { redactUsageLabels: false }),
+      progressByProfile: { 'kid-1': emptyProgress() },
+      checkIns: [],
+      messageHistoryByProfile: {
+        'kid-1': {
+          profileId: 'kid-1',
+          paused: false,
+          entries: [
+            { id: 'bad', at: 1, text: 42 as unknown as string },
+            { id: 'ok', at: 2, text: 'kept utterance' },
+          ],
+        },
+      },
+    }
+    applyBackupPayload(older, DEFAULT_SETTINGS, 'replace')
+    const entries = loadAllMessageHistory()['kid-1']?.entries ?? []
+    expect(entries).toHaveLength(1)
+    expect(entries[0]?.text).toBe('kept utterance')
   })
 
   it('excludes exact birth dates from backup payloads (keeps autoAgeEnabled flag)', () => {
@@ -498,6 +538,12 @@ describe('backup encrypt / decrypt round trip (v3 passphrase)', () => {
 
     const wrong = await decryptBackup(encrypted, 'wrong passphrase')
     expect(wrong).toBeNull()
+
+    const capped = await decryptBackup(
+      { ...encrypted, iterations: BACKUP_MAX_KDF_ITERATIONS + 1 },
+      'correct horse battery',
+    )
+    expect(capped).toBeNull()
 
     const plain = await decryptBackup(encrypted, 'correct horse battery')
     expect(plain).not.toBeNull()

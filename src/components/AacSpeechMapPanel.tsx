@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   matchSpeechMap,
   uidTherapist,
@@ -6,6 +6,7 @@ import {
 } from '../data/aacTherapist'
 import type { AacBoardLang } from '../data/aacI18n'
 import {
+  confirmOnDeviceSpeechAvailable,
   createOnDeviceSpeechRecognition,
   ON_DEVICE_SPEECH_UNAVAILABLE_COPY,
   supportsOnDeviceSpeechRecognition,
@@ -39,6 +40,17 @@ export function AacSpeechMapPanel({
   const [say, setSay] = useState('')
   const [status, setStatus] = useState('')
   const recogRef = useRef<SoftStepsSpeechRecog | null>(null)
+  const recogLang = boardLang === 'es' ? 'es-ES' : 'en-US'
+
+  useEffect(() => {
+    let cancelled = false
+    void confirmOnDeviceSpeechAvailable(recogLang).then((ok) => {
+      if (!cancelled) setSupported(ok)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [recogLang])
 
   const stopListen = () => {
     try {
@@ -50,14 +62,20 @@ export function AacSpeechMapPanel({
   }
 
   const startListen = () => {
+    void (async () => {
     const recog = createOnDeviceSpeechRecognition()
     if (!recog) {
       setSupported(false)
       setStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
       return
     }
+    if (!(await confirmOnDeviceSpeechAvailable(recogLang))) {
+      setSupported(false)
+      setStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
+      return
+    }
     recogRef.current = recog
-    recog.lang = boardLang === 'es' ? 'es-ES' : 'en-US'
+    recog.lang = recogLang
     recog.continuous = false
     recog.interimResults = false
     recog.onresult = (ev) => {
@@ -91,6 +109,7 @@ export function AacSpeechMapPanel({
       setStatus(ON_DEVICE_SPEECH_UNAVAILABLE_COPY)
       setListening(false)
     }
+    })()
   }
 
   const addEntry = () => {
