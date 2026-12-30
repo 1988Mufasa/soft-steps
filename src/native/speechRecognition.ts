@@ -57,6 +57,21 @@ export function supportsOnDeviceSpeechRecognition(): boolean {
 }
 
 /**
+ * Playwright's Chromium headless shell kills the renderer when a page calls
+ * `SpeechRecognition.available({ processLocally: true })` (missing OnDeviceSpeechRecognition
+ * binder). Skip that query under WebDriver outside Vitest; processLocally lock still applies.
+ * Real iPad / Android / desktop Chrome still run the availability check.
+ */
+function shouldQueryOnDeviceAvailabilityApi(): boolean {
+  try {
+    if (import.meta.env.MODE === 'test') return true
+    return !navigator.webdriver
+  } catch {
+    return true
+  }
+}
+
+/**
  * Prove on-device ASR is actually usable. When `SpeechRecognition.available` exists,
  * Soft Steps requires status `available` with `processLocally: true` — not downloadable
  * (that would need a network pack install). Never falls back to cloud recognition.
@@ -67,6 +82,9 @@ export async function confirmOnDeviceSpeechAvailable(lang = 'en-US'): Promise<bo
   if (!Ctor) return false
   if (typeof Ctor.available !== 'function') {
     // No availability API: require the engine to honor processLocally (already probed).
+    return true
+  }
+  if (!shouldQueryOnDeviceAvailabilityApi()) {
     return true
   }
   try {

@@ -149,4 +149,28 @@ describe('on-device speech recognition', () => {
       expect(await confirmOnDeviceSpeechAvailable('en-US')).toBe(true)
     })
   })
+
+  it('still queries available() under Vitest even when navigator.webdriver is set', async () => {
+    const prev = navigator.webdriver
+    Object.defineProperty(navigator, 'webdriver', { configurable: true, value: true })
+    class UnavailableRecog {
+      static available = async () => 'unavailable' as const
+      processLocally = false
+      start() {}
+      stop() {}
+      onresult = null
+      onerror = null
+      onend = null
+      lang = ''
+      continuous = false
+      interimResults = false
+    }
+    try {
+      await withSpeechCtor(UnavailableRecog, async () => {
+        expect(await confirmOnDeviceSpeechAvailable('en-US')).toBe(false)
+      })
+    } finally {
+      Object.defineProperty(navigator, 'webdriver', { configurable: true, value: prev })
+    }
+  })
 })
