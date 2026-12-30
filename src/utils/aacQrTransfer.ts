@@ -5,6 +5,11 @@
 
 import QRCode from 'qrcode'
 import type { AacButton, AacCategory } from '../data/aacPresets'
+import {
+  AAC_QR_IMPORT_MAX_CHARS,
+  validateFolderTransfer,
+  validateQrChunk,
+} from './aacImportValidate'
 
 export const AAC_FOLDER_QR_KIND = 'soft-steps-aac-folder' as const
 /** Max length of the *encoded* QR string (JSON.stringify of chunk), not just body. */
@@ -145,13 +150,11 @@ export async function qrDataUrlForChunk(chunk: SoftStepsQrChunk): Promise<string
 
 export function parseQrText(raw: string): SoftStepsFolderTransfer | SoftStepsQrChunk | null {
   try {
-    const obj = JSON.parse(raw) as Partial<SoftStepsQrChunk & SoftStepsFolderTransfer>
-    if (obj.softStepsQr === 1 && obj.kind === AAC_FOLDER_QR_KIND && typeof obj.body === 'string') {
-      return obj as SoftStepsQrChunk
-    }
-    if (obj.kind === AAC_FOLDER_QR_KIND && obj.version === 1 && obj.folder) {
-      return obj as SoftStepsFolderTransfer
-    }
+    if (typeof raw !== 'string' || raw.length > AAC_QR_IMPORT_MAX_CHARS) return null
+    const obj = JSON.parse(raw) as unknown
+    const chunk = validateQrChunk(obj)
+    if (chunk) return chunk
+    return validateFolderTransfer(obj)
   } catch {
     /* ignore */
   }
@@ -178,9 +181,9 @@ export function assembleChunks(chunks: SoftStepsQrChunk[]): SoftStepsFolderTrans
   if (ordered.length < n) return null
   for (let i = 0; i < n; i++) if (ordered[i].i !== i) return null
   try {
-    const transfer = JSON.parse(ordered.map((c) => c.body).join('')) as SoftStepsFolderTransfer
-    if (transfer.kind !== AAC_FOLDER_QR_KIND) return null
-    return transfer
+    const joined = ordered.map((c) => c.body).join('')
+    if (joined.length > AAC_QR_IMPORT_MAX_CHARS) return null
+    return validateFolderTransfer(JSON.parse(joined))
   } catch {
     return null
   }

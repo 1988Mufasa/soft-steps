@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { AppProvider } from './store/AppContext'
+import { openParentSession } from './security/parentSession'
 import {
   enableStrictLockMode,
   generateRecoveryCode,
@@ -99,10 +100,27 @@ describe('legacy learning routes → Talk', () => {
     await waitFor(() => expect(screen.getByTestId('parent-gate')).toBeInTheDocument())
     cleanup()
     renderAt('/privacy')
-    await waitFor(() => expect(screen.getByTestId('privacy')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByTestId('parent-gate')).toBeInTheDocument())
+    expect(screen.queryByTestId('privacy')).not.toBeInTheDocument()
     cleanup()
     renderAt('/talk/edit')
     await waitFor(() => expect(screen.getByTestId('aac-editor')).toBeInTheDocument())
+  })
+
+  it('opens privacy only after a full Grown-ups PIN session', async () => {
+    localStorage.setItem(
+      'soft-steps-settings',
+      JSON.stringify({
+        pinHash: 'test-hash',
+        pinSalt: 'test-salt',
+        pinIterations: 210_000,
+        pinIsDefault: false,
+        pin: '',
+      }),
+    )
+    openParentSession()
+    renderAt('/privacy')
+    await waitFor(() => expect(screen.getByTestId('privacy')).toBeInTheDocument())
   })
 
   it('strict lock redirects caregiver deep links to Talk', async () => {

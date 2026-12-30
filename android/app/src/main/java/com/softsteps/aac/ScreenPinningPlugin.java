@@ -1,6 +1,9 @@
 package com.softsteps.aac;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.Context;
+import android.os.Build;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -24,8 +27,15 @@ public class ScreenPinningPlugin extends Plugin {
         }
         try {
             activity.startLockTask();
+            boolean pinned = isLockTaskActive(activity);
             JSObject ret = new JSObject();
-            ret.put("ok", true);
+            ret.put("ok", pinned);
+            if (!pinned) {
+                ret.put(
+                    "message",
+                    "Android did not enter lock-task / screen pin. Turn on App pinning, then pin Soft Steps. In-app strict lock stays on."
+                );
+            }
             call.resolve(ret);
         } catch (Exception e) {
             JSObject ret = new JSObject();
@@ -63,5 +73,17 @@ public class ScreenPinningPlugin extends Plugin {
         ret.put("supported", false);
         ret.put("message", "Guided Access is iOS-only. Use startLockTask on Android.");
         call.resolve(ret);
+    }
+
+    /** True only when the OS reports pinned or locked — startLockTask() not throwing is not enough. */
+    private boolean isLockTaskActive(Activity activity) {
+        ActivityManager am = (ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            int state = am.getLockTaskModeState();
+            return state == ActivityManager.LOCK_TASK_MODE_LOCKED
+                || state == ActivityManager.LOCK_TASK_MODE_PINNED;
+        }
+        return am.isInLockTaskMode();
     }
 }

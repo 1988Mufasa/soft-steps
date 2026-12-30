@@ -1,9 +1,9 @@
 # Soft Steps
 
-**Soft Steps is a native-capable AAC communication app** for kids ages 3–12 (autism-friendly).  
+**Soft Steps is a native-capable AAC communication app** for children ages 3–18 and adults who use AAC.  
 It ships as:
 
-1. **iOS / Android app** via Capacitor (`ios/` + `android/`, app id `com.softsteps.learn`)
+1. **iOS / Android app** via Capacitor (`ios/` + `android/`, app id `com.softsteps.aac`)
 2. **Home Screen app** (PWA install / Add to Home Screen) for full-screen offline use
 3. A browser preview only for development — not the intended kid experience
 
@@ -61,9 +61,9 @@ Kids should not stay in a browser tab. Use Home Screen install or the native pro
 
 **One-time $9.99 USD** paid download on the App Store / Google Play. No subscriptions, free trials, or in-app purchases. See [`docs/PRICING.md`](docs/PRICING.md). Live storefront price must be set in App Store Connect and Google Play Console.
 
-## Offline (100%)
+## Offline-first
 
-After install / first load, Soft Steps works without Wi‑Fi: Talk AAC, Learn games, routines, check-ins, stories, videos, and extras. Progress stays on the device.
+After install / first load, Soft Steps is offline-first: Talk AAC, First–Then, check-ins, and calm supports work without Wi‑Fi. Progress stays on the device. Soft Steps has no Soft Steps cloud.
 
 ## Stack
 

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { GatedExternalLink } from '../components/GatedExternalLink'
+import { useParentSessionGuard } from '../hooks/useParentSessionGuard'
 
 /**
  * Store-facing privacy copy for TestFlight / Play Internal / App Store review.
@@ -7,6 +8,7 @@ import { GatedExternalLink } from '../components/GatedExternalLink'
  * (store list price is a one-time $9.99 USD paid download).
  */
 export function Privacy() {
+  useParentSessionGuard()
   return (
     <section className="care-page privacy-page">
       <header className="activity-header">
@@ -42,8 +44,8 @@ export function Privacy() {
           <li>
             Grown-up-only usage log: daily session counts, messages spoken counts, and active
             foreground time (no message text), plus local integrity notes (clears / gaps / clock
-            skew / lock-mode counts — not cryptographic security) — visible only after the math/PIN
-            gate
+            skew / lock-mode counts — not cryptographic security) — visible only after the Grown-ups
+            PIN session
           </li>
           <li>
             Strict lock recovery code: salted hash only, device-local (plaintext shown once when
@@ -91,9 +93,9 @@ export function Privacy() {
         <p>
           AAC Talk includes Mulberry Symbols (© Steve Lee), licensed under Creative Commons
           Attribution-ShareAlike 4.0 — see{' '}
-          <a href="https://mulberrysymbols.org" rel="noreferrer">
+          <GatedExternalLink href="https://mulberrysymbols.org">
             mulberrysymbols.org
-          </a>{' '}
+          </GatedExternalLink>{' '}
           and the in-app license at <code>/symbols/MULBERRY-LICENSE.txt</code>.
         </p>
       </article>
@@ -124,10 +126,14 @@ export function Privacy() {
         <h2>Backups</h2>
         <p>
           Grown-ups can export an AES‑GCM encrypted <code>.softsteps-backup</code> file (settings,
-          AAC boards/masks, photos, voice clips, progress, check-ins, and daily usage counts — counts
-          only; no spoken message text; SLP usage-log labels redacted; precise favorite-place
-          coordinates excluded; exact birth dates excluded — optional birthday auto-age opt-in flags
-          may be included). Encryption uses a caregiver-chosen passphrase (PBKDF2); the Grown-ups PIN
+          AAC boards/masks, photos, voice clips, progress, check-in ids / feeling fields, and daily
+          usage counts — counts only; no spoken message text, check-in sentences, partner-model
+          labels, last partner utterance, or session-note text; SLP usage-log labels redacted;
+          precise favorite-place coordinates excluded; exact birth dates excluded — optional
+          birthday auto-age opt-in flags may be included). Older backups that still contain
+          check-in sentences or partner-model labels restore for compatibility. Board, device-package,
+          and Full Admin JSON exports use the same last-partner-utterance and session-note redaction.
+          Encryption uses a caregiver-chosen passphrase (PBKDF2); the Grown-ups PIN
           only authorizes export/import and is not the file key. PIN hashes are stripped from the
           payload. Soft Steps never logs or stores the passphrase or birth dates. You choose where to
           keep the file (device Files, AirDrop, USB, or your own iCloud Drive / Google Drive folder via

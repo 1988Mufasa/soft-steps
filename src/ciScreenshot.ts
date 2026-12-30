@@ -3,8 +3,9 @@
  *
  * - sessionStorage `soft-steps-ci` is set by CI-injected `/ci-boot.js` inside the
  *   simulator app bundle (production `public/ci-boot.js` is a no-op).
- * - Public `?ci=` query is DEV / Vitest / VITE_SOFT_STEPS_CI only so shipped
- *   installs cannot bypass caregiver gates from a typed URL.
+ * - Public `?ci=` query and sessionStorage `soft-steps-ci` are DEV / Vitest /
+ *   VITE_SOFT_STEPS_CI only so shipped installs cannot bypass caregiver gates.
+ *   CI smoke and iOS simulator builds must set VITE_SOFT_STEPS_CI=1.
  */
 
 export type CiScreenshotTarget = 'talk' | 'gate' | 'settings'
@@ -24,14 +25,14 @@ export function resolveCiScreenshotTarget(input: {
   queryValue: string | null
   sessionValue: string | null
 }): CiScreenshotTarget | null {
-  if (input.allowPublicQuery) {
-    const fromQuery = asCiTarget(input.queryValue)
-    if (fromQuery) return fromQuery
-  }
+  if (!input.allowPublicQuery) return null
+  const fromQuery = asCiTarget(input.queryValue)
+  if (fromQuery) return fromQuery
   return asCiTarget(input.sessionValue)
 }
 
-function allowPublicCiQuery(): boolean {
+/** DEV, Vitest, or an explicit CI build flag — never production store installs. */
+export function allowSoftStepsCiHooks(): boolean {
   return Boolean(
     import.meta.env.DEV ||
       import.meta.env.MODE === 'test' ||
@@ -39,7 +40,12 @@ function allowPublicCiQuery(): boolean {
   )
 }
 
+function allowPublicCiQuery(): boolean {
+  return allowSoftStepsCiHooks()
+}
+
 export function readCiScreenshotTarget(): CiScreenshotTarget | null {
+  const allow = allowSoftStepsCiHooks()
   let queryValue: string | null = null
   try {
     queryValue = new URLSearchParams(window.location.search).get('ci')
@@ -47,10 +53,12 @@ export function readCiScreenshotTarget(): CiScreenshotTarget | null {
     /* ignore */
   }
   let sessionValue: string | null = null
-  try {
-    sessionValue = sessionStorage.getItem(STORAGE_KEY)
-  } catch {
-    /* ignore */
+  if (allow) {
+    try {
+      sessionValue = sessionStorage.getItem(STORAGE_KEY)
+    } catch {
+      /* ignore */
+    }
   }
   return resolveCiScreenshotTarget({
     allowPublicQuery: allowPublicCiQuery(),

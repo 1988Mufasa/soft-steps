@@ -8,7 +8,7 @@ See also [`AUDIT_GAPS.md`](./AUDIT_GAPS.md) and [`VERSIONING.md`](./VERSIONING.m
 
 - AAC-only Talk home, fixed 4×4, offline, no Soft Steps cloud accounts/analytics
 - Store pack under `store/` (icons, splash, screenshots, listing, privacy drafts — location described as on-device only / not collected)
-- CI on PR/main; `npm audit` 0 on `8dbf8eda`
+- CI on PR/main. `npm audit` is **not** zero after the Capacitor 8 / assets toolchain: see remaining advisories in the latest health-review PR. `tar` is overridden to 8.1.9. `@capacitor/assets` → `domutils` highs currently have no upstream fix.
 - PRs #16, #24, #28, #29, #32, #33 squash-merged; no open PRs blocking beta at audit time
 - This pack: `docs/beta/`, ExportOptions, bump/archive/bundle scripts, fastlane stubs, manual `beta-release.yml`
 - `ITSAppUsesNonExemptEncryption` = false (AES-GCM local backups documented)

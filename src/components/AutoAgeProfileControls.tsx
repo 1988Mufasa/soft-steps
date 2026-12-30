@@ -14,6 +14,7 @@ import {
 import type { AacBoardLang } from '../data/aacI18n'
 import type { KidProfile } from '../types'
 import { isAdultAgeSetting } from '../data/ageBands'
+import { autoAgeMissingLocalBirthDate } from '../data/autoAge'
 
 type Props = {
   profile: KidProfile
@@ -47,7 +48,7 @@ export function AutoAgeProfileControls({
     const next = loadProfileBirthDate(profile.id)
     setBirthInput(next?.isoDate ?? '')
     setBirthError('')
-  }, [profile.id])
+  }, [profile.id, profile.autoAgeEnabled])
 
   if (adult) return null
 
@@ -137,7 +138,11 @@ export function AutoAgeProfileControls({
               {birthError}
             </p>
           ) : null}
-          {!birthInput ? (
+          {autoAgeMissingLocalBirthDate({
+            autoAgeEnabled: enabled,
+            birthIso: birthInput || stored?.isoDate,
+            ageBand: profile.ageBand,
+          }) ? (
             <p className="fine-print" role="status" data-testid="auto-age-missing-dob">
               {copy.missingBirthDate}
             </p>

@@ -3078,6 +3078,7 @@ export function TalkAac() {
               includeAudio={prefs.includeAudioInQr}
               onClose={() => setQrShareOpen(false)}
               onImport={(transfer) => {
+                if (!transfer?.folder?.id || !Array.isArray(transfer.buttons)) return
                 const id = transfer.folder.id.startsWith('custom')
                   ? transfer.folder.id
                   : `custom-${transfer.folder.id}`
@@ -3088,21 +3089,23 @@ export function TalkAac() {
                   order: library.categories.length + 1,
                   source: 'custom' as const,
                 }
-                const buttons = transfer.buttons.map((b, i) => ({
-                  id: b.id.startsWith(id) ? b.id : `${id}-${b.id}`,
-                  label: b.label,
-                  speak: b.speak,
-                  emoji: b.emoji || '💬',
-                  partOfSpeech: (b.partOfSpeech as AacButton['partOfSpeech']) || 'misc',
-                  mulberryFile: b.mulberryFile,
-                  audioDataUrl: b.audioDataUrl,
-                  categoryId: id,
-                  order: i,
-                  source: 'custom' as const,
-                  // Never disturb core slots
-                  row: undefined,
-                  col: undefined,
-                }))
+                const buttons = transfer.buttons
+                  .filter((b) => typeof b?.id === 'string' && typeof b.label === 'string')
+                  .map((b, i) => ({
+                    id: b.id.startsWith(id) ? b.id : `${id}-${b.id}`,
+                    label: b.label,
+                    speak: b.speak,
+                    emoji: b.emoji || '💬',
+                    partOfSpeech: (b.partOfSpeech as AacButton['partOfSpeech']) || 'misc',
+                    mulberryFile: b.mulberryFile,
+                    audioDataUrl: b.audioDataUrl,
+                    categoryId: id,
+                    order: i,
+                    source: 'custom' as const,
+                    // Never disturb core slots
+                    row: undefined,
+                    col: undefined,
+                  }))
                 updateSettings({
                   aacLibrary: {
                     ...library,

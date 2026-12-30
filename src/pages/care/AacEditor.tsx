@@ -41,6 +41,11 @@ import {
   libraryFromAacBoardFile,
   parseAacBoardFile,
 } from '../../utils/aacBoardTransfer'
+import {
+  AAC_BOARD_IMPORT_MAX_CHARS,
+  importFileExceedsCap,
+  importTextExceedsCap,
+} from '../../utils/aacImportValidate'
 import { readPhotoAsDataUrl } from '../../utils/imageFile'
 import { AacSetup } from './AacSetup'
 
@@ -310,10 +315,19 @@ export function AacEditor() {
 
   const importBoard = (file: File | null) => {
     if (!file) return
+    if (importFileExceedsCap(file, AAC_BOARD_IMPORT_MAX_CHARS)) {
+      setMsg('That board file is too large to import safely on this device.')
+      return
+    }
     const reader = new FileReader()
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result))
+        const raw = String(reader.result ?? '')
+        if (importTextExceedsCap(raw, AAC_BOARD_IMPORT_MAX_CHARS)) {
+          setMsg('That board file is too large to import safely on this device.')
+          return
+        }
+        const parsed = JSON.parse(raw)
         const board = parseAacBoardFile(parsed)
         if (!board) {
           setMsg('That file is not a Soft Steps AAC board.')

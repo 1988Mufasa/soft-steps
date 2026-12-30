@@ -59,10 +59,12 @@ const config: PlaywrightTestConfig = {
     trace: 'on-first-retry',
   },
   webServer: {
-    command: `npm run preview -- --host 127.0.0.1 --port ${PORT}`,
+    // Preview serves dist. E2E math seeds need VITE_SOFT_STEPS_CI=1 at build time;
+    // store / beta builds leave the flag unset so production ignores the hooks.
+    command: `VITE_SOFT_STEPS_CI=1 npm run build && npm run preview -- --host 127.0.0.1 --port ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 180_000,
   },
   projects: [
     {

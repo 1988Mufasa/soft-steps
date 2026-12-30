@@ -44,4 +44,14 @@ describe('mergeIncomingQrChunk', () => {
     const done = assembleChunks(pending)
     expect(done?.folder.title).toBe('Family')
   })
+
+  it('does not assemble a folder payload that is missing buttons', () => {
+    const payload = JSON.stringify({
+      kind: AAC_FOLDER_QR_KIND,
+      version: 1,
+      folder: { id: 'f1', title: 'Family' },
+    })
+    const done = assembleChunks([chunk('xfer', 0, 1, payload)])
+    expect(done).toBeNull()
+  })
 })

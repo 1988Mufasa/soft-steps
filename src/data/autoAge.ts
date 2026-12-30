@@ -104,6 +104,17 @@ export function targetAgeBandFromBirth(
   return ageYearsToBand(years)
 }
 
+/** True when opt-in is on but this device has no usable YYYY-MM-DD birthday. */
+export function autoAgeMissingLocalBirthDate(opts: {
+  autoAgeEnabled: boolean
+  birthIso: string | null | undefined
+  ageBand?: string | null
+}): boolean {
+  if (!opts.autoAgeEnabled) return false
+  if (isAdultAgeSetting(opts.ageBand)) return false
+  return !opts.birthIso || !isValidBirthIsoDate(opts.birthIso)
+}
+
 /**
  * Decide whether auto-age should advance the stored band.
  * - Only advances (never demotes caregiver-set older bands).
@@ -118,6 +129,7 @@ export function resolveAutoAgeBand(opts: {
 }): { nextBand: AgeBand; years: number; advanced: boolean } | null {
   if (!opts.autoAgeEnabled) return null
   if (isAdultAgeSetting(opts.currentBand)) return null
+  // Restore can leave the opt-in on with no device-local birthday — never auto-age without a date.
   if (!opts.birthIso || !isValidBirthIsoDate(opts.birthIso)) return null
 
   const years = chronologicalAgeYears(opts.birthIso, opts.now ?? new Date())
