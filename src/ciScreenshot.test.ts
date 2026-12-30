@@ -22,11 +22,21 @@ describe('ci screenshot hooks', () => {
     ).toBe('gate')
   })
 
-  it('honors sessionStorage soft-steps-ci for simulator CI boot even without public query', () => {
+  it('ignores sessionStorage soft-steps-ci when CI hooks are disallowed (production)', () => {
     expect(
       resolveCiScreenshotTarget({
         allowPublicQuery: false,
-        queryValue: 'settings',
+        queryValue: null,
+        sessionValue: 'settings',
+      }),
+    ).toBeNull()
+  })
+
+  it('honors sessionStorage soft-steps-ci when CI hooks are allowed', () => {
+    expect(
+      resolveCiScreenshotTarget({
+        allowPublicQuery: true,
+        queryValue: null,
         sessionValue: 'settings',
       }),
     ).toBe('settings')

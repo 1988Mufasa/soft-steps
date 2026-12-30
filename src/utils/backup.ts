@@ -34,7 +34,11 @@ import {
 import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
 import type { ParentSettings, ProgressState } from '../types'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
-import { redactUsageLogForExport } from './aacExportSanitize'
+import {
+  redactCheckInsForExport,
+  redactPartnerModelLogsForExport,
+  redactUsageLogForExport,
+} from './aacExportSanitize'
 import {
   PROFILE_BIRTHDATE_STORAGE_KEY,
   stripBirthDateFieldsFromProfile,
@@ -233,6 +237,12 @@ export function sanitizeSettingsForBackup(
           usageLog: redactUsageLabels
             ? redactUsageLogForExport(library.usageLog)
             : library.usageLog,
+          lastPartnerUtterance: redactUsageLabels ? '' : library.lastPartnerUtterance,
+          sessionNotes: redactUsageLabels
+            ? (Array.isArray(library.sessionNotes)
+                ? library.sessionNotes.map((note) => ({ ...note, text: '' }))
+                : library.sessionNotes)
+            : library.sessionNotes,
         }
       : library,
   }
@@ -308,11 +318,17 @@ export function buildBackupPayload(
     includeMessageHistory?: boolean
     /** When false, keep on-device usageLog labels (safety snapshot only). Default: redact. */
     redactUsageLabels?: boolean
+    /**
+     * Device-local safety snapshots may keep check-in sentences and partner-model labels.
+     * Caregiver exports redact that text (same idea as includeMessageHistory).
+     */
+    includeCommunicationText?: boolean
   } = {},
 ): SoftStepsBackupPayload {
   const scope = opts.scope ?? 'all-profiles'
   const includeMessageHistory = opts.includeMessageHistory === true
   const redactUsageLabels = opts.redactUsageLabels !== false
+  const includeCommunicationText = opts.includeCommunicationText === true
   const activeId = settings.activeProfileId
   const scopedSettings =
     scope === 'active-profile' ? filterSettingsToActiveProfile(settings, activeId) : settings
@@ -323,7 +339,12 @@ export function buildBackupPayload(
       : progressByProfile
 
   const aacProgress = loadAllAacProgress()
-  const partnerModel = loadAllPartnerModelLogs()
+  const partnerModel = includeCommunicationText
+    ? loadAllPartnerModelLogs()
+    : redactPartnerModelLogsForExport(loadAllPartnerModelLogs())
+  const checkIns = includeCommunicationText
+    ? loadCheckInHistory()
+    : redactCheckInsForExport(loadCheckInHistory())
 
   const pickProfileMap = <T,>(map: Record<string, T>): Record<string, T> => {
     if (scope !== 'active-profile' || !activeId) return map
@@ -346,8 +367,8 @@ export function buildBackupPayload(
     exportedAt: new Date().toISOString(),
     settings: sanitizeSettingsForBackup(scopedSettings, { redactUsageLabels }),
     progressByProfile: progress,
-    // Check-ins are device-global (not keyed by profile) — always include the local history.
-    checkIns: loadCheckInHistory(),
+    // Check-ins are device-global (not keyed by profile). Caregiver exports redact sentences.
+    checkIns,
     dailyUse: scopedDaily,
     aacProgressByProfile: pickProfileMap(aacProgress),
     partnerModelByProfile: pickProfileMap(partnerModel),
@@ -869,6 +890,7 @@ export async function commitBackupRestore(
     // Device-local rollback snapshot may keep utterance text + usage labels.
     includeMessageHistory: true,
     redactUsageLabels: false,
+    includeCommunicationText: true,
   })
   if (!(await writePreRestoreSafetySnapshot(safety))) {
     return {

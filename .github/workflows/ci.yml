@@ -41,6 +41,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Build CI preview (screenshot / e2e hooks)
+        run: npm run build
+        env:
+          VITE_SOFT_STEPS_CI: '1'
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 

@@ -24,6 +24,15 @@ function empty(): AacPartnerModelLogState {
   return { entries: [] }
 }
 
+function keepPartnerModelEntry(
+  entry: AacPartnerModelEntry | undefined,
+): entry is AacPartnerModelEntry {
+  if (!entry || typeof entry !== 'object') return false
+  if (!entry.id) return false
+  // Caregiver backups may redact labels to []; keep ids / button ids for restore.
+  return Array.isArray(entry.labels) || Array.isArray(entry.buttonIds)
+}
+
 export function loadPartnerModelLog(profileId: string): AacPartnerModelLogState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -33,7 +42,12 @@ export function loadPartnerModelLog(profileId: string): AacPartnerModelLogState 
     if (!state || !Array.isArray(state.entries)) return empty()
     return {
       entries: state.entries
-        .filter((e) => e && Array.isArray(e.labels) && e.labels.length)
+        .filter(keepPartnerModelEntry)
+        .map((e) => ({
+          ...e,
+          labels: Array.isArray(e.labels) ? e.labels : [],
+          buttonIds: Array.isArray(e.buttonIds) ? e.buttonIds : [],
+        }))
         .slice(0, PARTNER_MODEL_LOG_MAX),
     }
   } catch {
@@ -104,7 +118,12 @@ export function saveAllPartnerModelLogs(map: Record<string, AacPartnerModelLogSt
     cleaned[id] = {
       entries: Array.isArray(state.entries)
         ? state.entries
-            .filter((e) => e && Array.isArray(e.labels) && e.labels.length)
+            .filter(keepPartnerModelEntry)
+            .map((e) => ({
+              ...e,
+              labels: Array.isArray(e.labels) ? e.labels : [],
+              buttonIds: Array.isArray(e.buttonIds) ? e.buttonIds : [],
+            }))
             .slice(0, PARTNER_MODEL_LOG_MAX)
         : [],
     }

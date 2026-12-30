@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultAacLibrary } from '../data/aacPresets'
-import { redactUsageLogForExport, sanitizeAacLibraryForExport } from './aacExportSanitize'
+import {
+  redactCheckInsForExport,
+  redactPartnerModelLogsForExport,
+  redactUsageLogForExport,
+  sanitizeAacLibraryForExport,
+} from './aacExportSanitize'
 import { buildAacBoardExport } from './aacBoardTransfer'
 import { buildDevicePackage } from './aacDevicePackage'
 
@@ -70,14 +75,77 @@ describe('aac export sanitize', () => {
       favoritePlaces: [
         { id: 'f1', placeId: 'home' as const, label: 'Home', lat: 1.23, lng: 4.56, radiusM: 100 },
       ],
+      lastPartnerUtterance: 'admin partner text',
+      sessionNotes: [{ id: 'n-admin', at: 1, text: 'admin session text', author: 'SLP' }],
     }
     const board = buildAacBoardExport(dirty)
     expect(JSON.stringify(board)).not.toContain('board-label')
     expect(JSON.stringify(board)).not.toContain('1.23')
+    expect(board.library.lastPartnerUtterance).toBe('')
+    expect(board.library.sessionNotes[0]?.text).toBe('')
+    expect(JSON.stringify(board)).not.toContain('admin partner text')
+    expect(JSON.stringify(board)).not.toContain('admin session text')
 
     const device = buildDevicePackage(dirty)
     expect(device.messageHistoryByProfile).toBeUndefined()
     expect(JSON.stringify(device)).not.toContain('board-label')
     expect(JSON.stringify(device)).not.toContain('1.23')
+    expect(device.library.lastPartnerUtterance).toBe('')
+    expect(device.library.sessionNotes[0]?.text).toBe('')
+    expect(JSON.stringify(device)).not.toContain('admin partner text')
+    expect(JSON.stringify(device)).not.toContain('admin session text')
+  })
+
+  it('scrubs last partner utterance and session-note text from library export', () => {
+    const dirty = {
+      ...createDefaultAacLibrary(),
+      lastPartnerUtterance: 'partner said juice please',
+      sessionNotes: [
+        { id: 'n1', at: 1, text: 'modeled I want more', author: 'SLP' },
+      ],
+    }
+    const safe = sanitizeAacLibraryForExport(dirty)
+    expect(safe.lastPartnerUtterance).toBe('')
+    expect(safe.sessionNotes[0]?.id).toBe('n1')
+    expect(safe.sessionNotes[0]?.author).toBe('SLP')
+    expect(safe.sessionNotes[0]?.text).toBe('')
+    expect(JSON.stringify(safe)).not.toContain('partner said juice please')
+    expect(JSON.stringify(safe)).not.toContain('modeled I want more')
+  })
+
+  it('redacts check-in sentences and partner-model labels while keeping ids', () => {
+    const checkIns = redactCheckInsForExport([
+      {
+        at: '2026-12-01T00:00:00.000Z',
+        feelingId: 'happy',
+        feelingLabel: 'Happy',
+        bodyId: 'ok',
+        bodyLabel: 'OK',
+        bodyLevel: 1,
+        needId: 'break',
+        needLabel: 'Break',
+        sentence: 'I feel happy. I need a break.',
+      },
+    ])
+    expect(checkIns[0]?.feelingId).toBe('happy')
+    expect(checkIns[0]?.sentence).toBe('')
+
+    const logs = redactPartnerModelLogsForExport({
+      'kid-1': {
+        entries: [
+          {
+            id: 'pm-1',
+            at: 1,
+            labels: ['I', 'want', 'help'],
+            buttonIds: ['i', 'want', 'help'],
+            profileId: 'kid-1',
+          },
+        ],
+      },
+    })
+    expect(logs['kid-1']?.entries[0]?.id).toBe('pm-1')
+    expect(logs['kid-1']?.entries[0]?.buttonIds).toEqual(['i', 'want', 'help'])
+    expect(logs['kid-1']?.entries[0]?.labels).toEqual([])
   })
 })
+

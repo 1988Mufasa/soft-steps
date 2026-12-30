@@ -1,6 +1,7 @@
 import { mergeAacLibrary, type AacLibrary } from '../data/aacPresets'
 import { sanitizeAacLibraryForExport } from './aacExportSanitize'
 import { downloadText } from './backup'
+import { validateAacLibraryImport } from './aacImportValidate'
 
 export const AAC_BOARD_KIND = 'soft-steps-aac-board' as const
 
@@ -36,6 +37,7 @@ export function parseAacBoardFile(raw: unknown): SoftStepsAacBoardFile | null {
   if (!raw || typeof raw !== 'object') return null
   const obj = raw as Partial<SoftStepsAacBoardFile>
   if (obj.kind !== AAC_BOARD_KIND || obj.version !== 1 || !obj.library) return null
+  if (!validateAacLibraryImport(obj.library)) return null
   return {
     kind: AAC_BOARD_KIND,
     version: 1,

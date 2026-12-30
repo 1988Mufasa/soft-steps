@@ -24,9 +24,6 @@ export function AacEmergencyCard({ onSpeak, onBackToBoard }: Props) {
         <p className="fine-print">
           Core 4×4 is paused underneath — slots stay put. Tap a phrase to speak. Offline only.
         </p>
-        <button type="button" className="btn btn-primary" onClick={onBackToBoard}>
-          Back to Talk board
-        </button>
       </header>
       <div className="aac-emergency-grid" role="list">
         {AAC_EMERGENCY_PHRASES.map((p) => (
@@ -43,6 +40,14 @@ export function AacEmergencyCard({ onSpeak, onBackToBoard }: Props) {
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        className="btn btn-ghost aac-emergency-back"
+        data-testid="aac-emergency-back"
+        onClick={onBackToBoard}
+      >
+        Back to Talk board
+      </button>
     </div>
   )
 }

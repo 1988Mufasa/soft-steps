@@ -7,6 +7,7 @@ import {
   isLeapYear,
   localYmdFromDate,
   parseBirthIsoDate,
+  autoAgeMissingLocalBirthDate,
   resolveAutoAgeBand,
   targetAgeBandFromBirth,
 } from './autoAge'
@@ -137,6 +138,31 @@ describe('age math', () => {
     })
     expect(at18).toEqual({ nextBand: '11-18', years: 18, advanced: false })
     expect(targetAgeBandFromBirth('2007-05-01', new Date(2025, 5, 1))).toBe('11-18')
+  })
+
+  it('does not auto-age when opt-in is on but no birthday is stored', () => {
+    expect(
+      resolveAutoAgeBand({
+        birthIso: null,
+        currentBand: '5-6',
+        autoAgeEnabled: true,
+        now: new Date(2025, 0, 1),
+      }),
+    ).toBeNull()
+    expect(
+      autoAgeMissingLocalBirthDate({
+        autoAgeEnabled: true,
+        birthIso: null,
+        ageBand: '5-6',
+      }),
+    ).toBe(true)
+    expect(
+      autoAgeMissingLocalBirthDate({
+        autoAgeEnabled: true,
+        birthIso: '2018-06-15',
+        ageBand: '5-6',
+      }),
+    ).toBe(false)
   })
 
   it('skips adults and disabled opt-in', () => {

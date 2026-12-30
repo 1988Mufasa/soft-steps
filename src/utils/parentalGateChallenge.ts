@@ -14,7 +14,7 @@ export type ParentalChallenge = {
 
 export type ParentalChallengeDifficulty = 'easy' | 'medium' | 'hard'
 
-/** Optional Playwright / Vitest hook — never used by production UI paths. */
+/** Optional Playwright / Vitest hook — ignored unless DEV, test, or VITE_SOFT_STEPS_CI=1. */
 export type SoftStepsE2EHooks = {
   /** When set, challenge factories return this instead of a random problem. */
   parentalChallenge?: ParentalChallenge
@@ -26,8 +26,17 @@ declare global {
   }
 }
 
+function allowE2EChallengeOverride(): boolean {
+  return Boolean(
+    import.meta.env.DEV ||
+      import.meta.env.MODE === 'test' ||
+      import.meta.env.VITE_SOFT_STEPS_CI === '1',
+  )
+}
+
 function e2eChallengeOverride(): ParentalChallenge | null {
   if (typeof window === 'undefined') return null
+  if (!allowE2EChallengeOverride()) return null
   return window.__SOFT_STEPS_E2E__?.parentalChallenge ?? null
 }
 

@@ -166,6 +166,15 @@ async function assertTouchTargets(page: Page, grid: Locator) {
   expect(moreBox!.width).toBeGreaterThanOrEqual(MIN_TOUCH)
   expect(moreBox!.height).toBeGreaterThanOrEqual(MIN_TOUCH)
 
+  const regulate = page.getByRole('button', { name: 'Regulation mode' })
+  if (await regulate.count()) {
+    await expect(regulate).toBeVisible()
+    const regulateBox = await regulate.boundingBox()
+    expect(regulateBox).toBeTruthy()
+    expect(regulateBox!.width).toBeGreaterThanOrEqual(MIN_TOUCH)
+    expect(regulateBox!.height).toBeGreaterThanOrEqual(MIN_TOUCH)
+  }
+
   // Core tiles fill 100cqh / 4. Short landscape phones shrink tiles to keep one-screen AAC;
   // Speak / More stay ≥44 (asserted above). Tall viewports still require core ≥44.
   const viewport = page.viewportSize()

@@ -13,8 +13,8 @@ type Props = {
 const HIGHLIGHTS: { icon: string; title: string; body: string }[] = [
   {
     icon: '🔒',
-    title: '100% Offline & COPPA-Safe',
-    body: 'Zero internet required after install — Talk AAC, First–Then, and voice clips stay on-device. No accounts, no ads, no AI, and zero cloud tracking.',
+    title: 'Offline-first — no Soft Steps cloud',
+    body: 'Offline-first after install — Talk AAC, First–Then, and voice clips stay on-device. No Soft Steps accounts, no Soft Steps cloud, no ads, and no AI tracking.',
   },
   {
     icon: '🧩',

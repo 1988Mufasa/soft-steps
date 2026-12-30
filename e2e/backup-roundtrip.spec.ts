@@ -10,6 +10,18 @@ const BAD_PASSPHRASE = 'wrong-passphrase-xx'
 /** Seed a non-default PBKDF2 PIN so ParentGate skips the first-time change step. */
 async function seedGrownUpPin(page: Page, pin = CAREGIVER_PIN) {
   await page.goto('/')
+  await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+  // Default PIN hash is written asynchronously on first load; wait so it cannot overwrite the seed.
+  await page.waitForFunction(() => {
+    try {
+      const raw = localStorage.getItem('soft-steps-settings')
+      if (!raw) return false
+      const settings = JSON.parse(raw) as { pinHash?: string; pinSalt?: string }
+      return Boolean(settings.pinHash && settings.pinSalt)
+    } catch {
+      return false
+    }
+  })
   await page.evaluate(async (p) => {
     const toHex = (buf: ArrayBuffer) =>
       [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -42,6 +54,9 @@ async function seedGrownUpPin(page: Page, pin = CAREGIVER_PIN) {
 }
 
 async function unlockParentDashboard(page: Page, pin = CAREGIVER_PIN) {
+  // Reload so AppContext reads the seeded hash after the async default-PIN migrate.
+  await page.goto('/')
+  await expect(page.getByTestId('aac-core-grid')).toBeVisible()
   await page.goto('/parent')
   await expect(page.getByRole('heading', { name: /Grown-up area/i })).toBeVisible()
   await page.locator('#pin').fill(pin)

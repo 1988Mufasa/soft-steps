@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AacButton, AacCategory, AacLibrary } from '../data/aacPresets'
+import { AAC_QR_IMPORT_MAX_CHARS } from '../utils/aacImportValidate'
 import {
   AAC_QR_LIMITS_NOTE,
   assembleChunks,
@@ -87,12 +88,17 @@ export function AacQrSharePanel({
   }, [category?.id, includeAudio])
 
   const ingestText = (raw: string) => {
-    const parsed = parseQrText(raw.trim())
+    const trimmed = raw.trim()
+    if (trimmed.length > AAC_QR_IMPORT_MAX_CHARS) {
+      setStatus('That QR/JSON paste is too large to import safely.')
+      return
+    }
+    const parsed = parseQrText(trimmed)
     if (!parsed) {
       setStatus('Could not read Soft Steps QR/JSON.')
       return
     }
-    if ('folder' in parsed && parsed.folder) {
+    if ('folder' in parsed && parsed.folder && Array.isArray(parsed.buttons)) {
       onImport(parsed)
       setStatus(`Imported “${parsed.folder.title}”.`)
       return

@@ -4,8 +4,19 @@ import type { AacUsageEvent } from '../data/aacUsage'
 import { downloadBlob, generateIepProgressPdf, summarizeUsage } from '../data/aacUsage'
 import { AacMotorSandbox } from './AacMotorSandbox'
 import { AAC_COACHING_PROMPTS } from '../data/aacCoaching'
-import { downloadDevicePackage, parseFlexibleAacImport } from '../utils/aacDevicePackage'
+import {
+  applyFlexibleAacImport,
+  downloadDevicePackage,
+  parseFlexibleAacImport,
+} from '../utils/aacDevicePackage'
+import {
+  AAC_BOARD_IMPORT_MAX_CHARS,
+  importFileExceedsCap,
+} from '../utils/aacImportValidate'
 import { AacDeviceHandoff } from './AacDeviceHandoff'
+import { DestructiveConfirmModal } from './DestructiveConfirmModal'
+import { DESTRUCTIVE_ACTIONS } from '../security/destructiveActions'
+import { isParentSessionValid } from '../security/parentSession'
 import {
   AAC_SENSORY_THEMES,
   AAC_STIM_DAMPENING,
@@ -48,6 +59,7 @@ export function AacAdminPortal({
 }: Props) {
   const [tab, setTab] = useState<'unlock' | 'motor' | 'reports' | 'team' | 'customize'>('reports')
   const [importMsg, setImportMsg] = useState('')
+  const [pendingImport, setPendingImport] = useState<ReturnType<typeof parseFlexibleAacImport>>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const summary30 = useMemo(() => summarizeUsage(usageLog, 30), [usageLog])
 
@@ -66,6 +78,10 @@ export function AacAdminPortal({
 
   const onPickImport = (file: File | null) => {
     if (!file) return
+    if (importFileExceedsCap(file, AAC_BOARD_IMPORT_MAX_CHARS)) {
+      setImportMsg('That board file is too large to import safely on this device.')
+      return
+    }
     const reader = new FileReader()
     reader.onload = () => {
       const parsed = parseFlexibleAacImport(String(reader.result ?? ''))
@@ -73,14 +89,25 @@ export function AacAdminPortal({
         setImportMsg('That file is not a Soft Steps AAC package.')
         return
       }
-      onImportLibrary(parsed.library)
-      setImportMsg(
-        parsed.appliedProgress
-          ? `Board + progress restored (${parsed.library.buttons.length} words). Stay here or Close when ready.`
-          : `Board restored (${parsed.library.buttons.length} words; no progress in file).`,
-      )
+      if (!isParentSessionValid()) {
+        setImportMsg('Grown-up math unlock required before importing a board.')
+        return
+      }
+      setPendingImport(parsed)
     }
     reader.readAsText(file)
+  }
+
+  const confirmAdminImport = () => {
+    if (!pendingImport) return
+    const library = applyFlexibleAacImport(pendingImport)
+    onImportLibrary(library)
+    setImportMsg(
+      pendingImport.hasProgress
+        ? `Board + progress restored (${library.buttons.length} words). Stay here or Close when ready.`
+        : `Board restored (${library.buttons.length} words; no progress in file).`,
+    )
+    setPendingImport(null)
   }
 
   return (
@@ -335,6 +362,17 @@ export function AacAdminPortal({
             Open full AAC editor
           </button>
         </div>
+      ) : null}
+      {pendingImport ? (
+        <DestructiveConfirmModal
+          spec={DESTRUCTIVE_ACTIONS['import-board']}
+          confirmLabel="Import now"
+          onCancel={() => {
+            setPendingImport(null)
+            setImportMsg('Import cancelled — board and progress were left unchanged.')
+          }}
+          onConfirm={confirmAdminImport}
+        />
       ) : null}
     </div>
   )

@@ -47,6 +47,13 @@ import {
   STRICT_LOCK_GUARD,
 } from '../security/strictLockMode'
 import { loadSettings, saveSettings } from '../store/storage'
+import { saveCheckIn, loadCheckInHistory } from '../data/checkIn'
+import {
+  appendPartnerModel,
+  loadAllPartnerModelLogs,
+  saveAllPartnerModelLogs,
+} from '../data/aacPartnerModelLog'
+import { loadProfileBirthDate } from '../data/profileBirthDate'
 
 afterEach(() => {
   localStorage.clear()
@@ -104,6 +111,155 @@ describe('backup sanitize + validate', () => {
     expect(clean.aacLibrary.favoritePlaces[0]?.label).toBe('Home')
     expect(JSON.stringify(clean)).not.toContain('I want juice')
     expect(JSON.stringify(clean)).not.toContain('39.768')
+  })
+
+  it('redacts check-in sentences, partner-model labels, last utterance, and session notes', () => {
+    saveCheckIn({
+      at: '2026-12-01T12:00:00.000Z',
+      feelingId: 'sad',
+      feelingLabel: 'Sad',
+      bodyId: 'tummy',
+      bodyLabel: 'Tummy',
+      bodyLevel: 3,
+      needId: 'hug',
+      needLabel: 'Hug',
+      sentence: 'secret check-in sentence',
+    })
+    appendPartnerModel('kid-1', ['I', 'need', 'help'], ['i', 'need', 'help'])
+    const dirty = {
+      ...DEFAULT_SETTINGS,
+      aacLibrary: {
+        ...DEFAULT_SETTINGS.aacLibrary,
+        lastPartnerUtterance: 'secret partner utterance',
+        sessionNotes: [{ id: 'n1', at: 1, text: 'secret session note', author: 'SLP' }],
+      },
+    }
+    const payload = buildBackupPayload(dirty, { 'kid-1': emptyProgress() })
+    expect(payload.checkIns[0]?.feelingId).toBe('sad')
+    expect(payload.checkIns[0]?.sentence).toBe('')
+    expect(payload.partnerModelByProfile?.['kid-1']?.entries[0]?.id).toBeTruthy()
+    expect(payload.partnerModelByProfile?.['kid-1']?.entries[0]?.labels).toEqual([])
+    expect(payload.partnerModelByProfile?.['kid-1']?.entries[0]?.buttonIds).toEqual([
+      'i',
+      'need',
+      'help',
+    ])
+    expect(payload.settings.aacLibrary.lastPartnerUtterance).toBe('')
+    expect(payload.settings.aacLibrary.sessionNotes[0]?.text).toBe('')
+    const raw = JSON.stringify(payload)
+    expect(raw).not.toContain('secret check-in sentence')
+    expect(raw).not.toContain('secret partner utterance')
+    expect(raw).not.toContain('secret session note')
+  })
+
+  it('keeps check-in sentences on a device-local safety snapshot', () => {
+    saveCheckIn({
+      at: '2026-12-01T12:00:00.000Z',
+      feelingId: 'sad',
+      feelingLabel: 'Sad',
+      bodyId: 'tummy',
+      bodyLabel: 'Tummy',
+      bodyLevel: 3,
+      needId: 'hug',
+      needLabel: 'Hug',
+      sentence: 'keep this sentence locally',
+    })
+    const snap = buildBackupPayload(DEFAULT_SETTINGS, { 'kid-1': emptyProgress() }, {
+      includeMessageHistory: true,
+      redactUsageLabels: false,
+      includeCommunicationText: true,
+    })
+    expect(snap.checkIns[0]?.sentence).toBe('keep this sentence locally')
+  })
+
+  it('restores older backups that still contain check-in sentences and partner labels', () => {
+    const older: SoftStepsBackupPayload = {
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      settings: sanitizeSettingsForBackup(DEFAULT_SETTINGS, { redactUsageLabels: false }),
+      progressByProfile: { 'kid-1': emptyProgress() },
+      checkIns: [
+        {
+          at: '2026-11-01T00:00:00.000Z',
+          feelingId: 'happy',
+          feelingLabel: 'Happy',
+          bodyId: 'ok',
+          bodyLabel: 'OK',
+          bodyLevel: 1,
+          needId: 'break',
+          needLabel: 'Break',
+          sentence: 'legacy check-in sentence',
+        },
+      ],
+      partnerModelByProfile: {
+        'kid-1': {
+          entries: [
+            {
+              id: 'pm-old',
+              at: 2,
+              labels: ['want', 'more'],
+              buttonIds: ['want', 'more'],
+              profileId: 'kid-1',
+            },
+          ],
+        },
+      },
+    }
+    applyBackupPayload(older, DEFAULT_SETTINGS, 'replace')
+    expect(loadCheckInHistory()[0]?.sentence).toBe('legacy check-in sentence')
+    expect(loadAllPartnerModelLogs()['kid-1']?.entries[0]?.labels).toEqual(['want', 'more'])
+  })
+
+  it('restores redacted partner-model entries that kept ids and button ids', () => {
+    saveAllPartnerModelLogs({})
+    const redacted: SoftStepsBackupPayload = {
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      settings: sanitizeSettingsForBackup(DEFAULT_SETTINGS, { redactUsageLabels: false }),
+      progressByProfile: { 'kid-1': emptyProgress() },
+      checkIns: [],
+      partnerModelByProfile: {
+        'kid-1': {
+          entries: [
+            {
+              id: 'pm-redacted',
+              at: 3,
+              labels: [],
+              buttonIds: ['i', 'want'],
+              profileId: 'kid-1',
+            },
+          ],
+        },
+      },
+    }
+    applyBackupPayload(redacted, DEFAULT_SETTINGS, 'replace')
+    expect(loadAllPartnerModelLogs()['kid-1']?.entries[0]?.id).toBe('pm-redacted')
+    expect(loadAllPartnerModelLogs()['kid-1']?.entries[0]?.buttonIds).toEqual(['i', 'want'])
+  })
+
+  it('keeps autoAgeEnabled after restore without writing a birth date', () => {
+    const incoming = {
+      ...DEFAULT_SETTINGS,
+      profiles: [
+        {
+          ...DEFAULT_SETTINGS.profiles[0]!,
+          autoAgeEnabled: true,
+        },
+      ],
+    }
+    const restored = applyBackupPayload(
+      {
+        version: 3,
+        exportedAt: new Date().toISOString(),
+        settings: sanitizeSettingsForBackup(incoming),
+        progressByProfile: {},
+        checkIns: [],
+      },
+      DEFAULT_SETTINGS,
+      'replace',
+    )
+    expect(restored.profiles[0]?.autoAgeEnabled).toBe(true)
+    expect(loadProfileBirthDate(restored.profiles[0]!.id)).toBeNull()
   })
 
   it('omits message history text from caregiver backup export', () => {

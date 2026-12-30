@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { A11yShell } from './components/A11yShell'
 import { CiScreenshotBootstrap } from './components/CiScreenshotBootstrap'
 import { StrictLockRouteGuard } from './components/StrictLockRouteGuard'
+import { ParentSessionGate } from './hooks/useParentSessionGuard'
 import { TalkAac } from './pages/care/TalkAac'
 
 const AacEditor = lazy(() =>
@@ -67,7 +68,9 @@ export default function App() {
               path="/privacy"
               element={
                 <StrictLockRouteGuard>
-                  <Privacy />
+                  <ParentSessionGate>
+                    <Privacy />
+                  </ParentSessionGate>
                 </StrictLockRouteGuard>
               }
             />

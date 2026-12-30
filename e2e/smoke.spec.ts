@@ -39,6 +39,61 @@ async function enterGateDigits(page: Page, digits: string) {
   }
 }
 
+async function waitForDefaultPinHash(page: Page) {
+  await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+  await page.waitForFunction(() => {
+    try {
+      const raw = localStorage.getItem('soft-steps-settings')
+      if (!raw) return false
+      const settings = JSON.parse(raw) as { pinHash?: string; pinSalt?: string }
+      return Boolean(settings.pinHash && settings.pinSalt)
+    } catch {
+      return false
+    }
+  })
+}
+
+async function seedGrownUpPin(page: Page, pin: string) {
+  await page.goto('/')
+  await waitForDefaultPinHash(page)
+  await page.evaluate(async (p) => {
+    const toHex = (buf: ArrayBuffer) =>
+      [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+    const saltBytes = crypto.getRandomValues(new Uint8Array(16))
+    const salt = toHex(saltBytes.buffer)
+    const enc = new TextEncoder()
+    const baseKey = await crypto.subtle.importKey('raw', enc.encode(p), 'PBKDF2', false, [
+      'deriveBits',
+    ])
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: saltBytes, iterations: 210_000, hash: 'SHA-256' },
+      baseKey,
+      256,
+    )
+    const pinHash = toHex(bits)
+    const raw = localStorage.getItem('soft-steps-settings')
+    const settings = raw ? JSON.parse(raw) : {}
+    settings.pin = ''
+    settings.pinHash = pinHash
+    settings.pinSalt = salt
+    settings.pinIterations = 210_000
+    settings.pinIsDefault = false
+    settings.aacLibrary = settings.aacLibrary ?? {}
+    settings.aacLibrary.prefs = {
+      ...(settings.aacLibrary.prefs ?? {}),
+      setupComplete: true,
+    }
+    localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+  }, pin)
+}
+
+async function unlockGrownUps(page: Page, pin: string) {
+  await page.goto('/parent')
+  await page.locator('#pin').fill(pin)
+  await page.getByRole('button', { name: 'Unlock' }).click()
+  await expect(page).toHaveURL(/\/parent\/dashboard/)
+}
+
 test.describe('Soft Steps smoke', () => {
   test('fixed 4×4 core slots keep order and positions', async ({ page }) => {
     await page.goto('/')
@@ -167,6 +222,13 @@ test.describe('Soft Steps smoke', () => {
     expect(box!.width).toBeGreaterThanOrEqual(44)
     expect(box!.height).toBeGreaterThanOrEqual(44)
 
+    const regulate = page.getByRole('button', { name: 'Regulation mode' })
+    await expect(regulate).toBeVisible()
+    const regulateBox = await regulate.boundingBox()
+    expect(regulateBox).toBeTruthy()
+    expect(regulateBox!.width).toBeGreaterThanOrEqual(44)
+    expect(regulateBox!.height).toBeGreaterThanOrEqual(44)
+
     // Keyboard focus is visible on a core tile.
     await want.focus()
     await expect(want).toBeFocused()
@@ -183,15 +245,24 @@ test.describe('Soft Steps smoke', () => {
       return Boolean((await navigator.serviceWorker.ready)?.active)
     })
 
+    // Unauthenticated /privacy must not open for kids on Talk.
+    await page.goto('/privacy')
+    await expect(page).toHaveURL(/\/parent/)
+    await expect(page.getByRole('heading', { name: /grown-ups|pin/i }).or(page.locator('#pin'))).toBeVisible()
+
+    const pin = '5678'
+    await seedGrownUpPin(page, pin)
+    await unlockGrownUps(page, pin)
+
     // Warm SPA chunks while online so offline navigations hit the caches.
     await page.goto('/privacy')
-    await expect(page.getByRole('heading', { level: 1 }).or(page.locator('h1, h2').first())).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible()
     await page.goto('/')
     await expect(page.getByTestId('aac-core-grid')).toBeVisible()
 
     await context.setOffline(true)
     await page.goto('/privacy')
-    await expect(page.locator('body')).toContainText(/privacy|Soft Steps/i)
+    await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible()
     await page.goto('/')
     await expect(page.getByTestId('aac-core-grid')).toBeVisible()
   })
@@ -290,6 +361,15 @@ test.describe('Soft Steps smoke', () => {
     const beforeTheme = await talk.getAttribute('class')
     await page.getByTestId('aac-mood-medical-emergency').click()
     await expect(page.getByTestId('aac-emergency-card')).toBeVisible()
+    const emergencyCard = page.getByTestId('aac-emergency-card')
+    const firstPhrase = emergencyCard.locator('.aac-emergency-tile').first()
+    const back = emergencyCard.getByTestId('aac-emergency-back')
+    await expect(firstPhrase).toBeVisible()
+    await expect(back).toBeVisible()
+    const phraseBox = await firstPhrase.boundingBox()
+    const backBox = await back.boundingBox()
+    expect(phraseBox && backBox && phraseBox.y < backBox.y).toBe(true)
+    await expect(back).toHaveClass(/btn-ghost/)
     await page.getByTestId('aac-mood-everyday').click()
     const grid = page.getByTestId('aac-core-grid')
     await expect(grid).toBeVisible()
@@ -429,6 +509,7 @@ test.describe('Soft Steps smoke', () => {
   test('birthday auto-age controls are caregiver-only (not on Talk)', async ({ page }) => {
     const pin = '5678'
     await page.goto('/')
+    await waitForDefaultPinHash(page)
     await page.evaluate(async (p) => {
       const toHex = (buf: ArrayBuffer) =>
         [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -514,6 +595,6 @@ test.describe('Soft Steps smoke', () => {
     await expect(page.getByTestId('strict-lock-banner')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'More options' })).toBeVisible()
     await page.goto('/privacy')
-    await expect(page).toHaveURL(/\/privacy/)
+    await expect(page).toHaveURL(/\/parent/)
   })
 })

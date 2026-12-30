@@ -63,7 +63,15 @@ import {
   ROUTINE_HOUR_PRESETS,
 } from '../types'
 import { downloadText } from '../utils/backup'
-import { downloadDevicePackage, parseFlexibleAacImport } from '../utils/aacDevicePackage'
+import {
+  applyFlexibleAacImport,
+  downloadDevicePackage,
+  parseFlexibleAacImport,
+} from '../utils/aacDevicePackage'
+import {
+  AAC_BOARD_IMPORT_MAX_CHARS,
+  importFileExceedsCap,
+} from '../utils/aacImportValidate'
 import { AacDeviceHandoff } from '../components/AacDeviceHandoff'
 import { buildWeekInsightsText } from '../utils/insights'
 
@@ -671,6 +679,10 @@ export function ParentDashboard() {
               const file = e.target.files?.[0]
               e.target.value = ''
               if (!file) return
+              if (importFileExceedsCap(file, AAC_BOARD_IMPORT_MAX_CHARS)) {
+                setSaved('That board file is too large to import safely on this device.')
+                return
+              }
               const reader = new FileReader()
               reader.onload = () => {
                 const parsed = parseFlexibleAacImport(String(reader.result ?? ''))
@@ -681,9 +693,10 @@ export function ParentDashboard() {
                 const gate = requestDestructive(
                   'import-board',
                   () => {
-                    updateSettings({ aacLibrary: parsed.library })
+                    const library = applyFlexibleAacImport(parsed)
+                    updateSettings({ aacLibrary: library })
                     setSaved(
-                      parsed.appliedProgress
+                      parsed.hasProgress
                         ? 'AAC board + progress restored.'
                         : 'AAC board restored (no progress in file).',
                     )
@@ -1108,7 +1121,7 @@ export function ParentDashboard() {
             </li>
           </ol>
           <p className="fine-print">
-            App id <code>com.softsteps.learn</code>. Native projects live in <code>ios/</code> and{' '}
+            App id <code>com.softsteps.aac</code>. Native projects live in <code>ios/</code> and{' '}
             <code>android/</code>.
           </p>
         </article>
