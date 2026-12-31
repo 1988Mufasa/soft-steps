@@ -1,3 +1,4 @@
+import { keepLocalRecentPhrases } from '../../utils/aacExportSanitize'
 import { clearParentSession, isFullParentSessionValid } from '../../security/parentSession'
 import { useFullParentSession, useKeepParentSessionAlive } from '../../hooks/useCaregiverSession'
 import { PinGate } from '../../components/PinGate'
@@ -359,7 +360,7 @@ export function AacEditor() {
         const gate = requestDestructive(
           'import-board',
           () => {
-            saveLibrary(libraryFromAacBoardFile(board))
+            saveLibrary(keepLocalRecentPhrases(libraryFromAacBoardFile(board), library))
             setMsg('Board imported — layout, masks, and media applied.')
           },
           { confirmLabel: 'Import board' },

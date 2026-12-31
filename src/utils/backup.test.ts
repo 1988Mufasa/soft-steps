@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { emptyDailyUseState, saveDailyUseState } from '../data/aacDailyUse'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
+import { emptyAacProgress, loadAllAacProgress, saveAacProgress } from '../data/aacProgress'
 import { saveMessageHistory, loadAllMessageHistory } from '../data/aacMessageHistory'
 import {
   BACKUP_ENVELOPE_VERSION,
@@ -167,6 +168,47 @@ describe('backup sanitize + validate', () => {
     expect(payload.settings.aacLibrary.speechMap[0]?.say).toBe('')
     expect(JSON.stringify(payload)).not.toContain('secret-hear')
     expect(JSON.stringify(payload)).not.toContain('secret-say')
+  })
+
+  it('omits recent phrases from backups without wiping them on restore', async () => {
+    const recent = [{ id: 'r1', label: 'secretrecent', speak: 'secretrecent', words: ['secretrecent'], savedAt: 1 }]
+    const pid = DEFAULT_SETTINGS.activeProfileId
+    const phrases = { 'typed:secretrecent': { id: 'typed:secretrecent', label: 'secretrecent', taps: 3, firstAt: 1, lastAt: 1 } }
+    const words = { want: { id: 'want', label: 'want', taps: 5, firstAt: 1, lastAt: 1 } }
+    saveAacProgress({ ...emptyAacProgress(pid), masteredWords: words, masteredPhrases: phrases })
+    const local = {
+      ...DEFAULT_SETTINGS,
+      aacLibrary: { ...DEFAULT_SETTINGS.aacLibrary, recentPhrases: recent },
+    }
+    for (const scope of ['all-profiles', 'active-profile'] as const) {
+      const payload = buildBackupPayload(local, {}, { scope })
+      expect(payload.settings.aacLibrary.recentPhrases).toEqual([])
+      expect(payload.aacProgressByProfile?.[pid]?.masteredPhrases).toEqual({})
+      expect(payload.aacProgressByProfile?.[pid]?.masteredWords).toEqual(words)
+      expect(JSON.stringify(payload)).not.toContain('secretrecent')
+    }
+    const payload = buildBackupPayload(local, {})
+    for (const mode of ['replace', 'merge'] as const) {
+      expect(applyBackupPayload(payload, local, mode).aacLibrary.recentPhrases).toEqual(recent)
+      expect(loadAllAacProgress()[pid]?.masteredPhrases).toEqual(phrases)
+    }
+    expect(
+      applyBackupPayload(payload, DEFAULT_SETTINGS, 'replace').aacLibrary.recentPhrases,
+    ).toEqual([])
+
+    // Same shape as an older backup and as the device-local rollback snapshot.
+    const older = buildBackupPayload(local, {}, {
+      redactUsageLabels: false,
+      includeCommunicationText: true,
+    })
+    expect(older.settings.aacLibrary.recentPhrases).toEqual(recent)
+    localStorage.clear()
+    const file = await encryptBackup(older, 'older-backup-pass', { iterations: 10_000 })
+    const opened = await decryptBackup(file, 'older-backup-pass')
+    expect(
+      applyBackupPayload(opened!, DEFAULT_SETTINGS, 'replace').aacLibrary.recentPhrases,
+    ).toEqual(recent)
+    expect(loadAllAacProgress()[pid]?.masteredPhrases).toEqual(phrases)
   })
 
   it('keeps check-in sentences on a device-local safety snapshot', () => {

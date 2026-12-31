@@ -323,7 +323,7 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
         be opened.
       </p>
       <p className="fine-print">
-        Left out of new backups: message history, session note text, Speech Map phrases, check-in
+        Left out of new backups: message history, recent and other spoken phrases, session note text, Speech Map phrases, check-in
         sentences, birth dates, and exact place locations.
       </p>
       <p className="fine-print" data-testid="aac-backup-cloud-copy">

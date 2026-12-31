@@ -1,5 +1,5 @@
 /**
- * Unencrypted board + progress package (includes mastery labels). New exports omit message history; older files that carry it still import.
+ * Unencrypted board + progress package (includes word mastery). New exports omit message history and spoken phrases; older files that carry it still import.
  * Plain JSON download/share — no cloud accounts. Grown-up gated in UI.
  * Parse never writes side stores; apply runs only after caregiver confirm.
  */
@@ -15,7 +15,11 @@ import {
   saveAllMessageHistory,
   type AacMessageHistoryState,
 } from '../data/aacMessageHistory'
-import { sanitizeAacLibraryForExport } from './aacExportSanitize'
+import {
+  keepLocalSpokenPhrases,
+  redactSpokenPhrasesForExport,
+  sanitizeAacLibraryForExport,
+} from './aacExportSanitize'
 import { downloadText } from './backup'
 import {
   AAC_BOARD_IMPORT_MAX_CHARS,
@@ -52,7 +56,7 @@ export function buildDevicePackage(library: AacLibrary): SoftStepsAacDevicePacka
     exportedAt: new Date().toISOString(),
     // Sanitize board: no usage-log labels / no precise GPS. Omit message history text.
     library: sanitizeAacLibraryForExport(library),
-    progressByProfile: loadAllAacProgress(),
+    progressByProfile: redactSpokenPhrasesForExport(loadAllAacProgress()),
   }
 }
 
@@ -85,7 +89,10 @@ export function parseDevicePackage(raw: unknown): SoftStepsAacDevicePackage | nu
 export function applyDevicePackage(file: SoftStepsAacDevicePackage): AacLibrary {
   if (file.progressByProfile && Object.keys(file.progressByProfile).length) {
     const current = loadAllAacProgress()
-    saveAllAacProgress({ ...current, ...file.progressByProfile })
+    saveAllAacProgress({
+      ...current,
+      ...keepLocalSpokenPhrases(file.progressByProfile, current),
+    })
   }
   if (file.messageHistoryByProfile && Object.keys(file.messageHistoryByProfile).length) {
     const current = loadAllMessageHistory()

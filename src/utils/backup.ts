@@ -45,7 +45,10 @@ import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage
 import type { ParentSettings, ProgressState } from '../types'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
 import {
+  keepLocalRecentPhrases,
+  keepLocalSpokenPhrases,
   redactCheckInsForExport,
+  redactSpokenPhrasesForExport,
   redactPartnerModelLogsForExport,
   redactUsageLogForExport,
 } from './aacExportSanitize'
@@ -246,6 +249,7 @@ export function sanitizeSettingsForBackup(
             ? redactUsageLogForExport(library.usageLog)
             : library.usageLog,
           lastPartnerUtterance: redactUsageLabels ? '' : library.lastPartnerUtterance,
+          recentPhrases: redactUsageLabels ? [] : library.recentPhrases,
           sessionNotes: redactUsageLabels
             ? (Array.isArray(library.sessionNotes)
                 ? library.sessionNotes.map((note) => ({ ...note, text: '' }))
@@ -332,7 +336,7 @@ export function buildBackupPayload(
     /** When false, keep on-device usageLog labels (safety snapshot only). Default: redact. */
     redactUsageLabels?: boolean
     /**
-     * Device-local safety snapshots may keep check-in sentences and partner-model labels.
+     * Device-local safety snapshots may keep spoken phrases, check-in sentences, and partner-model labels.
      * Caregiver exports redact that text (same idea as includeMessageHistory).
      */
     includeCommunicationText?: boolean
@@ -351,7 +355,9 @@ export function buildBackupPayload(
       ? { [activeId]: progressByProfile[activeId] ?? emptyProgress() }
       : progressByProfile
 
-  const aacProgress = loadAllAacProgress()
+  const aacProgress = includeCommunicationText
+    ? loadAllAacProgress()
+    : redactSpokenPhrasesForExport(loadAllAacProgress())
   const partnerModel = includeCommunicationText
     ? loadAllPartnerModelLogs()
     : redactPartnerModelLogsForExport(loadAllPartnerModelLogs())
@@ -565,10 +571,10 @@ export function validateRestoredSettings(
         ? mergeAacLibrary(incoming.aacLibrary)
         : mergeAacLibrary(current.aacLibrary)
       // Never re-arm strict lock from a backup — recovery secrets are device-local only.
-      return {
-        ...lib,
-        prefs: { ...lib.prefs, strictLockMode: false },
-      }
+      return keepLocalRecentPhrases(
+        { ...lib, prefs: { ...lib.prefs, strictLockMode: false } },
+        current.aacLibrary,
+      )
     })(),
   }
 }
@@ -878,8 +884,13 @@ export function applyBackupPayload(
       ? mergeRestoredSettings(payload.settings, currentSettings)
       : validateRestoredSettings(payload.settings, currentSettings)
 
+  const incomingProgress = keepLocalSpokenPhrases(
+    payload.aacProgressByProfile ?? {},
+    loadAllAacProgress(),
+  )
+
   if (mode === 'replace') {
-    saveAllAacProgress(payload.aacProgressByProfile ?? {})
+    saveAllAacProgress(incomingProgress)
     // Only replace message history when the backup includes the field (older files).
     // New exports omit it so restore must not wipe on-device utterance history.
     if (payload.messageHistoryByProfile !== undefined) {
@@ -889,7 +900,7 @@ export function applyBackupPayload(
     replaceCheckInHistory(payload.checkIns)
     if (payload.dailyUse) saveDailyUseState(payload.dailyUse)
   } else {
-    saveAllAacProgress({ ...loadAllAacProgress(), ...(payload.aacProgressByProfile ?? {}) })
+    saveAllAacProgress({ ...loadAllAacProgress(), ...incomingProgress })
     if (payload.messageHistoryByProfile !== undefined) {
       saveAllMessageHistory({
         ...loadAllMessageHistory(),

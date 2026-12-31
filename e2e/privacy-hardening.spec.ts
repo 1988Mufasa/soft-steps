@@ -59,6 +59,7 @@ function legacyRecords(settings: any) {
   lib.sessionNotes = [{ id: 'n1', at: now, text: 'legacy private note', author: 'SLP' }]
   lib.speechMap = [{ id: 'sm1', hear: 'legacyhear', say: 'legacy say', emoji: '🗣️' }]
   lib.voiceBank = { help: CLIP }
+  lib.recentPhrases = [{ id: 'r1', label: 'legacyrecent', speak: 'legacyrecent', words: ['legacyrecent'], savedAt: now }]
   lib.buttons = lib.buttons.map((b: any) => (b.id === 'want' ? { ...b, photoDataUrl: PHOTO } : b))
   lib.usageLog = [{ id: 'u1', at: now, kind: 'search-miss', actor: 'child', label: 'legacysearch' }]
   return {
@@ -155,7 +156,7 @@ test.describe('Privacy hardening', () => {
     for (const k of [HISTORY, CHECKINS, BIRTH, COORDS, PROGRESS]) expect(await raw(page, k)).toMatch(/^ssenc1:k1:/)
     const disk = (await raw(page, SETTINGS))!
     expect(disk).toContain('__softStepsSealed')
-    for (const s of ['legacy private note', 'legacyhear', 'legacysearch', 'iVBORw0KGgo', 'UklGRiQAAA']) {
+    for (const s of ['legacy private note', 'legacyrecent', 'legacyhear', 'legacysearch', 'iVBORw0KGgo', 'UklGRiQAAA']) {
       expect(disk).not.toContain(s)
       expect(await plain(page, SETTINGS)).toContain(s)
     }
@@ -201,7 +202,8 @@ test.describe('Privacy hardening', () => {
     await expect(page.getByTestId('device-lock-copy')).toContainText('passcode')
     await spaGo(page, '/privacy')
     await expect(page.getByTestId('privacy-hipaa')).toContainText('does not claim HIPAA compliance')
-    await expect(page.getByTestId('privacy-plaintext-exports')).toContainText('mastered words')
+    await expect(page.getByTestId('privacy-plaintext-exports')).toContainText('recent and other spoken phrases')
+    await expect(page.getByText(/no message history, recent or other spoken phrases/)).toBeVisible()
 
     await openEditor(page)
     await expect(page.locator('img.aac-edit-thumb[src^="data:image/png"]')).toHaveCount(1)
@@ -260,6 +262,8 @@ test.describe('Privacy hardening', () => {
     expect(week).not.toContain('legacy check-in sentence')
     const pkg = await confirmedDownload(page, /Download board \+ progress/, 'device-package')
     expect(pkg).not.toContain('legacy private note')
+    expect(pkg).not.toContain('legacyrecent')
+    expect(pkg).not.toContain('legacy mastered phrase')
 
     // An app-opened file picker keeps the session.
     await page.getByRole('button', { name: /Import on this device/ }).click()
@@ -281,6 +285,7 @@ test.describe('Privacy hardening', () => {
     await openEditor(page)
     const board = await confirmedDownload(page, 'Export AAC board', 'board-json')
     expect(board).toContain('soft-steps-aac-board')
+    expect(board).not.toContain('legacyrecent')
 
     await page.evaluate(() => {
       window.print = () => {
@@ -322,6 +327,7 @@ test.describe('Privacy hardening', () => {
     await page.getByRole('tab', { name: 'Copy / Share' }).click()
     const json = await confirmedDownload(page, /Board-only JSON/, 'admin-json')
     expect(json).not.toContain('legacy private note')
+    expect(json).not.toContain('legacyrecent')
 
     await page.getByRole('button', { name: /Import on this device/ }).click()
     await expect(page.getByTestId('pin-gate')).toBeVisible()
@@ -330,7 +336,10 @@ test.describe('Privacy hardening', () => {
     await page.getByRole('button', { name: /Choose file to import/ }).click()
     await (await chooser).setFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(json, 'latin1') })
     await expect(page.getByTestId('destructive-confirm')).toBeVisible()
-    await page.getByTestId('destructive-confirm-no').click()
+    await page.getByTestId('destructive-confirm-yes').click()
+    await expect(page.getByText(/Board restored \(/)).toBeVisible()
+    await expect.poll(() => plain(page, SETTINGS)).not.toContain('legacy private note')
+    expect(await plain(page, SETTINGS)).toContain('legacyrecent')
 
     await page.getByRole('button', { name: /Folder QR/ }).click()
     await page.getByTestId('qr-reveal').click()

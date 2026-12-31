@@ -158,12 +158,12 @@ export function Privacy() {
         <p>
           Grown-ups can export an AES‑GCM encrypted <code>.softsteps-backup</code> file (settings,
           AAC boards/masks, photos, voice clips, progress, check-in ids / feeling fields, and daily
-          usage counts — counts only; no message history, check-in sentences, partner-model
+          usage counts — counts only; no message history, recent or other spoken phrases, check-in sentences, partner-model
           labels, last partner utterance, session-note text, or Speech Map hear/say text; SLP usage-log labels redacted;
           precise favorite-place coordinates excluded; exact birth dates excluded — optional
-          birthday auto-age opt-in flags may be included). Backups do include mastered words and
-          phrases and the up to 12 recent spoken phrases kept on the board. Older backups that still
-          contain check-in sentences or partner-model labels restore for compatibility.
+          birthday auto-age opt-in flags may be included). Backups do include the individual
+          words used from the board and how often. Older backups that still contain spoken phrases, check-in sentences, or
+          partner-model labels restore for compatibility.
           Encryption uses a caregiver-chosen passphrase of at least 12 characters (PBKDF2); the
           Grown-ups PIN
           only authorizes export/import and is not the file key. PIN hashes are stripped from the
@@ -183,13 +183,13 @@ export function Privacy() {
         <ul>
           <li>
             Board JSON, Full Admin JSON, and the board + progress package: custom words, names on
-            buttons, recent spoken phrases, photos, and voice recordings. They leave out message
-            history, session-note text, Speech Map text, the last partner utterance, activity-log
+            buttons, photos, and voice recordings. They leave out message history, recent and
+            other spoken phrases, session-note text, Speech Map text, the last partner utterance, activity-log
             words, and exact locations.
           </li>
           <li>
-            The board + progress package also includes mastered words and phrases, so progress can
-            move to another device.
+            The board + progress package also includes the individual words used from the board
+            and how often, so progress can move to another device.
           </li>
           <li>Folder QR codes: that folder’s words and phrases, and short audio if turned on.</li>
           <li>Printed board: the visible words on the board.</li>

@@ -1,3 +1,4 @@
+import { keepLocalRecentPhrases } from '../utils/aacExportSanitize'
 import { DEVICE_LOCK_COPY } from '../security/destructiveActions'
 import { purgeBoardSideData } from '../utils/localDataCleanup'
 import { SecureStoragePanel } from '../components/SecureStorageStatus'
@@ -705,7 +706,7 @@ export function ParentDashboard() {
                   'import-board',
                   () => {
                     const library = applyFlexibleAacImport(parsed)
-                    updateSettings({ aacLibrary: library })
+                    updateSettings({ aacLibrary: keepLocalRecentPhrases(library, settings.aacLibrary) })
                     setSaved(
                       parsed.hasProgress
                         ? 'AAC board + progress restored.'

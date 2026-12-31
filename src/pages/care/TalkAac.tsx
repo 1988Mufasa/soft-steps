@@ -221,7 +221,7 @@ import {
   type AacRoutinePackId,
 } from '../../data/aacRoutinePacks'
 import { appendUsageEvent, type AacUsageEvent } from '../../data/aacUsage'
-import { sanitizeAacLibraryForExport } from '../../utils/aacExportSanitize'
+import { keepLocalRecentPhrases, sanitizeAacLibraryForExport } from '../../utils/aacExportSanitize'
 import {
   PARTNER_ROUTINES,
   prosodyOverrides,
@@ -2930,7 +2930,7 @@ export function TalkAac() {
               onChangePrefs={patchPrefs}
               onExportBackup={exportBackup}
               onImportLibrary={(nextLib) => {
-                updateSettings({ aacLibrary: nextLib })
+                updateSettings({ aacLibrary: keepLocalRecentPhrases(nextLib, library) })
                 setAacProgress(loadAacProgress(settings.activeProfileId, settings.ageBand))
                 setMsgHistory(loadMessageHistory(settings.activeProfileId))
                 // Keep Full Admin open so the restore status line is visible

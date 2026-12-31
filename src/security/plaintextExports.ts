@@ -17,12 +17,12 @@ export type PlaintextExportSpec = {
 }
 
 const BOARD_CONTENTS =
-  'custom words and phrases, names on buttons, recent spoken phrases, photos, and voice recordings'
+  'custom words and phrases, names on buttons, photos, and voice recordings'
 
 export const PLAINTEXT_EXPORTS: Record<PlaintextExportKind, PlaintextExportSpec> = {
   'device-package': {
     title: 'Board + progress file is not encrypted',
-    contents: `Anyone who opens this file can read ${BOARD_CONTENTS}, plus mastered words and phrases.`,
+    contents: `Anyone who opens this file can read ${BOARD_CONTENTS}, plus the words used from the board.`,
     confirmLabel: 'Download unencrypted file',
   },
   'board-json': {

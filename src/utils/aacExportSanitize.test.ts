@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultAacLibrary } from '../data/aacPresets'
 import {
+  keepLocalRecentPhrases,
   redactCheckInsForExport,
   redactPartnerModelLogsForExport,
   redactUsageLogForExport,
@@ -10,6 +11,25 @@ import { buildAacBoardExport } from './aacBoardTransfer'
 import { buildDevicePackage } from './aacDevicePackage'
 
 describe('aac export sanitize', () => {
+  it('strips recent phrases from every board export and keeps local ones on import', () => {
+    const recent = [{ id: 'r1', label: 'secretrecent', speak: 'secretrecent', words: ['secretrecent'], savedAt: 1 }]
+    const saved = [{ id: 's1', label: 'kept', speak: 'kept', words: ['kept'], savedAt: 1 }]
+    const dirty = { ...createDefaultAacLibrary(), recentPhrases: recent, savedPhrases: saved }
+    for (const out of [
+      sanitizeAacLibraryForExport(dirty),
+      buildAacBoardExport(dirty).library,
+      buildDevicePackage(dirty).library,
+    ]) {
+      expect(out.recentPhrases).toEqual([])
+      expect(JSON.stringify(out)).not.toContain('secretrecent')
+      expect(out.savedPhrases).toEqual(saved)
+      expect(keepLocalRecentPhrases(out, dirty).recentPhrases).toEqual(recent)
+    }
+    expect(dirty.recentPhrases).toEqual(recent)
+    const other = { ...dirty, recentPhrases: saved }
+    expect(keepLocalRecentPhrases(other, dirty).recentPhrases).toEqual(saved)
+  })
+
   it('redacts usageLog labels but keeps metadata', () => {
     const redacted = redactUsageLogForExport([
       {

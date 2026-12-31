@@ -24,7 +24,8 @@ type SpeechRecogCtor = (new () => SoftStepsSpeechRecog) & {
 }
 
 function speechRecognitionCtor(): SpeechRecogCtor | null {
-  // The iOS app ships no speech-recognition usage string, so recognition must never start there.
+  // WebKit lacks processLocally, so Mic was already unavailable on iOS. This guard keeps it off
+  // because the iOS app ships no speech-recognition usage string.
   if (Capacitor.getPlatform() === 'ios') return null
   const w = window as unknown as {
     SpeechRecognition?: SpeechRecogCtor
