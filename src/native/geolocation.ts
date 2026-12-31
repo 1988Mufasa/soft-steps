@@ -5,6 +5,7 @@
  *
  * Permission is requested only from grown-up enable flows — never at launch.
  */
+import { expectSystemDialog, withSystemDialog } from '../security/backgroundSession'
 
 export type SoftStepsCoords = {
   latitude: number
@@ -71,12 +72,15 @@ export async function requestPlaceDetectionPermission(): Promise<PlacePermission
   const mod = await loadCapGeolocation()
   if (!mod) {
     if (!geolocationAvailable()) return 'unavailable'
+    expectSystemDialog()
     return 'prompt'
   }
   try {
-    const status = await mod.Geolocation.requestPermissions({
-      permissions: ['coarseLocation'],
-    })
+    const status = await withSystemDialog(() =>
+      mod.Geolocation.requestPermissions({
+        permissions: ['coarseLocation'],
+      }),
+    )
     const state = status.coarseLocation ?? status.location
     if (state === 'granted') return 'granted'
     if (state === 'denied') return 'denied'

@@ -2,6 +2,7 @@
  * Precise favorite-place coordinates stay in a device-local store.
  * Settings / backups / board JSON keep place labels + ids only (no lat/lng).
  */
+import { secureStorage } from '../security/secureStorage'
 
 import type { AacFavoritePlace } from './aacTherapist'
 
@@ -16,7 +17,7 @@ type CoordsMap = Record<string, FavoritePlaceCoords>
 
 function readMap(): CoordsMap {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = secureStorage.getItem(STORAGE_KEY)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as unknown
     if (!parsed || typeof parsed !== 'object') return {}
@@ -37,7 +38,7 @@ function readMap(): CoordsMap {
 
 function writeMap(map: CoordsMap) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map))
+    secureStorage.setItem(STORAGE_KEY, JSON.stringify(map))
   } catch {
     /* quota / private mode — matching simply won't work until storage works */
   }
@@ -103,11 +104,14 @@ export function favoritePlacesWithDeviceCoords(places: AacFavoritePlace[]): AacF
   })
 }
 
-/** Test helper — clear the device-local coords store. */
-export function resetFavoritePlaceCoordsForTests() {
+/** Clear every saved coordinate on this device. */
+export function clearAllFavoritePlaceCoords() {
   try {
-    localStorage.removeItem(STORAGE_KEY)
+    secureStorage.removeItem(STORAGE_KEY)
   } catch {
     /* ignore */
   }
 }
+
+/** Test helper — clear the device-local coords store. */
+export const resetFavoritePlaceCoordsForTests = clearAllFavoritePlaceCoords

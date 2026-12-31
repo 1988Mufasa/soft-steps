@@ -26,9 +26,10 @@ import { ageSettingLabel, type AgeSetting } from '../data/ageBands'
 import { isFullParentSessionValid } from '../security/parentSession'
 import { isStrictLockEnabled } from '../security/strictLockMode'
 import { useApp } from '../store/AppContext'
+import { forgetRollbackCopy } from '../utils/localDataCleanup'
 
 type Props = {
-  /** Must only be rendered inside ParentDashboard (already math/PIN gated). */
+  /** Must only be rendered inside ParentDashboard (already PIN gated). */
   gated: true
 }
 
@@ -120,6 +121,7 @@ export function AacUsageLogPanel({ gated }: Props) {
     const next = clearProfileDailyUse(loadDailyUseState(), profileId)
     saveDailyUseState(next)
     recordUsageClearFlag()
+    forgetRollbackCopy()
     setConfirmClear(false)
     refresh()
   }
@@ -128,6 +130,7 @@ export function AacUsageLogPanel({ gated }: Props) {
     if (strictLockOn) return
     saveDailyUseState(clearAllDailyUse())
     recordUsageClearFlag()
+    forgetRollbackCopy()
     setConfirmClear(false)
     refresh()
   }

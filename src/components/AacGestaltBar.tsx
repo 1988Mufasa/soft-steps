@@ -1,3 +1,4 @@
+import { getUserMediaKeepingSession } from '../security/backgroundSession'
 import { useRef, useState } from 'react'
 import type { AacGestalt, AacProsodyMood } from '../data/aacTherapist'
 import { PROSODY_MOODS } from '../data/aacTherapist'
@@ -65,7 +66,7 @@ export function AacGestaltBar({
 
   const startRec = async (g: AacGestalt, withVideo = false) => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia(
+      const stream = await getUserMediaKeepingSession(
         withVideo ? { audio: true, video: { facingMode: 'user', width: 320, height: 240 } } : { audio: true },
       )
       const mime = withVideo

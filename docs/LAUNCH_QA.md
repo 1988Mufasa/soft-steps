@@ -24,10 +24,14 @@ Run on a real **iPhone** and **Android** device before TestFlight / Play Interna
 ## Photos & storage
 - [ ] Story photo, AAC photo, routine step photo — camera or library
 - [ ] Oversized photos resize or show a clear error (no crash)
-- [ ] Encrypted backup download + restore with PIN
+- [ ] Encrypted backup download + restore with PIN; new exports refuse passphrases under 12 characters and the PIN
+- [ ] Every unencrypted export (board JSON, device package, Admin JSON, QR, print, week summary, IEP PDF) warns first
+- [ ] Backgrounding the app ends the grown-up session; file picker, camera, share sheet, and print do not
+- [ ] App-switcher preview is hidden (iOS, Android 13+; older Android while unlocked)
+- [ ] Message history asks for the PIN after the math check
 - [ ] Restore keeps current device PIN
 
-## Videos & offline
+## Offline & removed surfaces
 - [ ] Airplane mode: Talk board, folders, First–Then, check-in, calm all usable offline
 - [ ] No learning-games hub / videos / extra games reachable from kid UI
 - [ ] No billing / purchase screens anywhere in the app (paid download is storefront-only — $9.99 USD one-time)

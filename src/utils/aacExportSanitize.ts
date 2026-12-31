@@ -3,6 +3,7 @@
  * Matches SECURITY.md: usage counts OK, no message / usage-label text; no precise GPS.
  */
 
+import { type AacProgressState } from '../data/aacProgress'
 import type { AacLibrary } from '../data/aacPresets'
 import type { AacUsageEvent } from '../data/aacUsage'
 import type { SavedCheckIn } from '../data/checkIn'
@@ -24,6 +25,7 @@ export function sanitizeAacLibraryForExport(library: AacLibrary): AacLibrary {
   clone.usageLog = redactUsageLogForExport(clone.usageLog)
   clone.favoritePlaces = stripFavoritePlaceCoords(clone.favoritePlaces)
   clone.lastPartnerUtterance = ''
+  clone.recentPhrases = []
   clone.sessionNotes = Array.isArray(clone.sessionNotes)
     ? clone.sessionNotes.map((note) => ({ ...note, text: '' }))
     : []
@@ -31,6 +33,41 @@ export function sanitizeAacLibraryForExport(library: AacLibrary): AacLibrary {
     ? clone.speechMap.map((entry) => ({ ...entry, hear: '', say: '' }))
     : []
   return clone
+}
+
+/**
+ * New exports carry no recent phrases, so importing one keeps what is on this device.
+ * Older files that still include them restore as before.
+ */
+export function keepLocalRecentPhrases(incoming: AacLibrary, current: AacLibrary): AacLibrary {
+  if (incoming.recentPhrases?.length || !current?.recentPhrases?.length) return incoming
+  return { ...incoming, recentPhrases: current.recentPhrases }
+}
+
+type ProgressMap = Record<string, AacProgressState>
+
+/**
+ * Every Speak press also lands in `masteredPhrases`, whose keys can hold typed words,
+ * so the whole map is dropped. Word mastery, streaks, and counts stay.
+ */
+export function redactSpokenPhrasesForExport(map: ProgressMap): ProgressMap {
+  const out: ProgressMap = {}
+  for (const [id, state] of Object.entries(map || {})) {
+    out[id] = state ? { ...state, masteredPhrases: {} } : state
+  }
+  return out
+}
+
+/** Same rule as `keepLocalRecentPhrases`, per profile. */
+export function keepLocalSpokenPhrases(incoming: ProgressMap, current: ProgressMap): ProgressMap {
+  const out: ProgressMap = {}
+  for (const [id, state] of Object.entries(incoming || {})) {
+    const local = current[id]?.masteredPhrases
+    const keep =
+      state && !Object.keys(state.masteredPhrases ?? {}).length && Object.keys(local ?? {}).length
+    out[id] = keep ? { ...state, masteredPhrases: local! } : state
+  }
+  return out
 }
 
 /** Caregiver export: keep check-in ids / feeling fields, drop spoken sentence text. */

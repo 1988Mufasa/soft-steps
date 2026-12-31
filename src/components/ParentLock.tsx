@@ -68,7 +68,7 @@ export function ParentLock({ onUnlock, onCancel, title = 'Grown-up unlock' }: Pr
         <h1>{title}</h1>
         <p className="form-error" role="status">
           Starter PIN <strong>{DEFAULT_PIN}</strong> is still active. Open Grown-ups once and set a
-          new PIN before using the builder.
+          new PIN before opening this.
         </p>
         <Link to="/parent" className="btn btn-primary">
           Set PIN in Grown-ups
@@ -131,6 +131,12 @@ export function LockedGate({
   children: ReactNode
 }) {
   const [ageVerified, setAgeVerified] = useState(false)
+  // Ask for the math check again the next time this locks.
+  const [wasUnlocked, setWasUnlocked] = useState(unlocked)
+  if (wasUnlocked !== unlocked) {
+    setWasUnlocked(unlocked)
+    if (!unlocked) setAgeVerified(false)
+  }
 
   if (!unlocked) {
     if (!ageVerified) {

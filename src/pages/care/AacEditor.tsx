@@ -1,3 +1,9 @@
+import { keepLocalRecentPhrases } from '../../utils/aacExportSanitize'
+import { clearParentSession, isFullParentSessionValid } from '../../security/parentSession'
+import { useFullParentSession, useKeepParentSessionAlive } from '../../hooks/useCaregiverSession'
+import { PinGate } from '../../components/PinGate'
+import { usePlaintextExportWarning } from '../../hooks/usePlaintextExportWarning'
+import { getUserMediaKeepingSession } from '../../security/backgroundSession'
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AacMulberryPicker } from '../../components/AacMulberryPicker'
@@ -72,7 +78,11 @@ export function AacEditor() {
   const { settings, updateSettings } = useApp()
   const { requestDestructive, destructiveModal } = useDestructiveConfirm()
   // Math/Quick-Edit parent session is not enough — editor always needs PIN.
-  const [unlocked, setUnlocked] = useState(false)
+  const [pinEntered, setUnlocked] = useState(false)
+  const sessionOpen = useFullParentSession()
+  const unlocked = pinEntered && sessionOpen
+  const { confirmPlaintextExport, plaintextExportModal } = usePlaintextExportWarning()
+  useKeepParentSessionAlive(unlocked)
   const library = settings.aacLibrary
   const [categoryId, setCategoryId] = useState(library.categories[0]?.id ?? 'core')
   const [editing, setEditing] = useState<AacButton | null>(null)
@@ -98,6 +108,16 @@ export function AacEditor() {
   const [photoError, setPhotoError] = useState('')
   const mediaRecorder = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
+
+  // Backgrounding or timeout ends the session: lock the editor and close private panels.
+  useEffect(() => {
+    if (!pinEntered || sessionOpen || isFullParentSessionValid()) return
+    setUnlocked(false)
+    setNotesOpen(false)
+    setVoiceBankOpen(false)
+    setPhotoCapture(null)
+    if (mediaRecorder.current?.state === 'recording') mediaRecorder.current.stop()
+  }, [pinEntered, sessionOpen])
 
   useEffect(() => {
     return () => {
@@ -204,7 +224,7 @@ export function AacEditor() {
   const startRecording = async () => {
     setPhotoError('')
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const stream = await getUserMediaKeepingSession({ audio: true })
       chunks.current = []
       const rec = new MediaRecorder(stream)
       mediaRecorder.current = rec
@@ -298,13 +318,17 @@ export function AacEditor() {
   }
 
   const exportBoard = () => {
-    downloadAacBoard(library)
-    setMsg('Board share file downloaded — AirDrop to home/clinic. Soft Steps has no cloud accounts; realtime collab is a future gated feature.')
+    confirmPlaintextExport('board-json', () => {
+      downloadAacBoard(library)
+      setMsg('Unencrypted board file downloaded. Share it only with people you trust.')
+    })
   }
 
   const printBoard = () => {
-    const ok = printAacBoard(library)
-    setMsg(ok ? 'Print dialog opened for low-tech board backup.' : 'Allow pop-ups to print the board.')
+    confirmPlaintextExport('print-board', () => {
+      const ok = printAacBoard(library)
+      setMsg(ok ? 'Print dialog opened for low-tech board backup.' : 'Printing is not available here.')
+    })
   }
 
   const applyTemplate = (id: AacBoardTemplateId) => {
@@ -336,7 +360,7 @@ export function AacEditor() {
         const gate = requestDestructive(
           'import-board',
           () => {
-            saveLibrary(libraryFromAacBoardFile(board))
+            saveLibrary(keepLocalRecentPhrases(libraryFromAacBoardFile(board), library))
             setMsg('Board imported — layout, masks, and media applied.')
           },
           { confirmLabel: 'Import board' },
@@ -396,7 +420,10 @@ export function AacEditor() {
             <p className="eyebrow">Parents · SLPs · Educators</p>
             <h1>AAC editor</h1>
           </div>
-          <button type="button" className="btn btn-ghost" onClick={() => setUnlocked(false)}>
+          <button type="button" className="btn btn-ghost" onClick={() => {
+              setUnlocked(false)
+              clearParentSession()
+            }}>
             Lock
           </button>
         </header>
@@ -1129,8 +1156,9 @@ export function AacEditor() {
         <article className="dash-card">
           <h2>Export &amp; share board</h2>
           <p className="fine-print">
-            Soft Steps stays offline-first (no accounts / no realtime cloud). Download this encrypted-ready board file and AirDrop / share it to the
-            home device — no rebuild from scratch.
+            Soft Steps stays offline-first (no accounts / no realtime cloud). This board file and
+            printout are not encrypted. For personal or health-related content, use an encrypted
+            backup in Grown-ups → Backup &amp; restore.
           </p>
           <div className="confirm-row">
             <button type="button" className="btn btn-primary" onClick={exportBoard}>
@@ -1442,6 +1470,7 @@ export function AacEditor() {
         </p>
 
         {destructiveModal}
+        {plaintextExportModal}
 
         {photoCapture ? (
           <AacPhotoCapture
@@ -1492,11 +1521,13 @@ export function AacEditor() {
         ) : null}
 
         {notesOpen ? (
-          <AacSessionNotes
-            notes={library.sessionNotes}
-            onChange={(sessionNotes) => saveLibrary({ ...library, sessionNotes })}
-            onClose={() => setNotesOpen(false)}
-          />
+          <PinGate title="PIN for session notes" onCancel={() => setNotesOpen(false)}>
+            <AacSessionNotes
+              notes={library.sessionNotes}
+              onChange={(sessionNotes) => saveLibrary({ ...library, sessionNotes })}
+              onClose={() => setNotesOpen(false)}
+            />
+          </PinGate>
         ) : null}
       </LockedGate>
     </section>

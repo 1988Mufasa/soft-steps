@@ -1,3 +1,4 @@
+import { useFullParentSession } from './useCaregiverSession'
 import {
   createElement,
   Fragment,
@@ -22,8 +23,9 @@ export function useParentSessionGuard() {
   const { settings } = useApp()
   const [remainingMs, setRemainingMs] = useState(() => parentSessionRemainingMs())
   const ciSettings = readCiScreenshotTarget() === 'settings'
-  const allowed =
-    ciSettings || (isFullParentSessionValid() && !settings.pinIsDefault)
+  // Subscribing re-renders at once when backgrounding clears the session.
+  const sessionOpen = useFullParentSession()
+  const allowed = ciSettings || (sessionOpen && !settings.pinIsDefault)
 
   useEffect(() => {
     // Simulator CI screenshot of caregiver Settings — skip PIN / starter-PIN gates only.
@@ -44,7 +46,7 @@ export function useParentSessionGuard() {
     // Math-only (talk) sessions must not unlock the dashboard / usage log.
     if (!isFullParentSessionValid()) {
       clearParentSession()
-      navigate('/parent', { replace: true })
+      navigate(`/parent${window.location.hash}`, { replace: true })
       return
     }
     touchParentSession()
@@ -87,11 +89,12 @@ export function useParentSessionGuard() {
 /** Synchronous gate element — avoids flashing dashboard before useEffect redirect. */
 export function ParentSessionGate({ children }: { children: ReactNode }) {
   const { settings } = useApp()
+  const sessionOpen = useFullParentSession()
   if (readCiScreenshotTarget() === 'settings') {
     return createElement(Fragment, null, children)
   }
-  if (settings.pinIsDefault || !isFullParentSessionValid()) {
-    return createElement(Navigate, { to: '/parent', replace: true })
+  if (settings.pinIsDefault || !sessionOpen) {
+    return createElement(Navigate, { to: `/parent${window.location.hash}`, replace: true })
   }
   return createElement(Fragment, null, children)
 }

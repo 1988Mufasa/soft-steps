@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { emptyDailyUseState, saveDailyUseState } from '../data/aacDailyUse'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
+import { emptyAacProgress, loadAllAacProgress, saveAacProgress } from '../data/aacProgress'
 import { saveMessageHistory, loadAllMessageHistory } from '../data/aacMessageHistory'
 import {
   BACKUP_ENVELOPE_VERSION,
@@ -47,6 +48,7 @@ import {
   STRICT_LOCK_GUARD,
 } from '../security/strictLockMode'
 import { loadSettings, saveSettings } from '../store/storage'
+import { bufferToBase64, deriveBackupKey } from '../security/pinCrypto'
 import { saveCheckIn, loadCheckInHistory } from '../data/checkIn'
 import {
   appendPartnerModel,
@@ -166,6 +168,47 @@ describe('backup sanitize + validate', () => {
     expect(payload.settings.aacLibrary.speechMap[0]?.say).toBe('')
     expect(JSON.stringify(payload)).not.toContain('secret-hear')
     expect(JSON.stringify(payload)).not.toContain('secret-say')
+  })
+
+  it('omits recent phrases from backups without wiping them on restore', async () => {
+    const recent = [{ id: 'r1', label: 'secretrecent', speak: 'secretrecent', words: ['secretrecent'], savedAt: 1 }]
+    const pid = DEFAULT_SETTINGS.activeProfileId
+    const phrases = { 'typed:secretrecent': { id: 'typed:secretrecent', label: 'secretrecent', taps: 3, firstAt: 1, lastAt: 1 } }
+    const words = { want: { id: 'want', label: 'want', taps: 5, firstAt: 1, lastAt: 1 } }
+    saveAacProgress({ ...emptyAacProgress(pid), masteredWords: words, masteredPhrases: phrases })
+    const local = {
+      ...DEFAULT_SETTINGS,
+      aacLibrary: { ...DEFAULT_SETTINGS.aacLibrary, recentPhrases: recent },
+    }
+    for (const scope of ['all-profiles', 'active-profile'] as const) {
+      const payload = buildBackupPayload(local, {}, { scope })
+      expect(payload.settings.aacLibrary.recentPhrases).toEqual([])
+      expect(payload.aacProgressByProfile?.[pid]?.masteredPhrases).toEqual({})
+      expect(payload.aacProgressByProfile?.[pid]?.masteredWords).toEqual(words)
+      expect(JSON.stringify(payload)).not.toContain('secretrecent')
+    }
+    const payload = buildBackupPayload(local, {})
+    for (const mode of ['replace', 'merge'] as const) {
+      expect(applyBackupPayload(payload, local, mode).aacLibrary.recentPhrases).toEqual(recent)
+      expect(loadAllAacProgress()[pid]?.masteredPhrases).toEqual(phrases)
+    }
+    expect(
+      applyBackupPayload(payload, DEFAULT_SETTINGS, 'replace').aacLibrary.recentPhrases,
+    ).toEqual([])
+
+    // Same shape as an older backup and as the device-local rollback snapshot.
+    const older = buildBackupPayload(local, {}, {
+      redactUsageLabels: false,
+      includeCommunicationText: true,
+    })
+    expect(older.settings.aacLibrary.recentPhrases).toEqual(recent)
+    localStorage.clear()
+    const file = await encryptBackup(older, 'older-backup-pass', { iterations: 10_000 })
+    const opened = await decryptBackup(file, 'older-backup-pass')
+    expect(
+      applyBackupPayload(opened!, DEFAULT_SETTINGS, 'replace').aacLibrary.recentPhrases,
+    ).toEqual(recent)
+    expect(loadAllAacProgress()[pid]?.masteredPhrases).toEqual(phrases)
   })
 
   it('keeps check-in sentences on a device-local safety snapshot', () => {
@@ -570,7 +613,28 @@ describe('backup encrypt / decrypt round trip (v3 passphrase)', () => {
   it('still decrypts legacy v2 PIN-iteration envelopes (version migration)', async () => {
     const payload = buildBackupPayload(DEFAULT_SETTINGS, {})
     // Simulate a v2 file: lower iterations, no format id, keyHint pin
-    const v2 = await encryptBackup(payload, '24681234', { iterations: 50_000, keyHint: 'pin' })
+    // Built by hand: new exports refuse this passphrase, but old files must still open.
+    const salt = 'ab'.repeat(16)
+    const iv = new Uint8Array(12).fill(7)
+    const key = await deriveBackupKey('24681234', salt, 50_000)
+    const cipher = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      new TextEncoder().encode(JSON.stringify(payload)),
+    )
+    const v2: SoftStepsEncryptedBackup = {
+      version: 3,
+      encrypted: true,
+      format: BACKUP_FORMAT_ID,
+      exportedAt: payload.exportedAt,
+      kdf: 'PBKDF2-SHA256',
+      iterations: 50_000,
+      salt,
+      iv: bufferToBase64(iv.buffer),
+      ciphertext: bufferToBase64(cipher),
+      keyHint: 'pin',
+    }
+    expect(await decryptBackup(v2, '24681234')).not.toBeNull()
     const legacyEnvelope: SoftStepsEncryptedBackup = {
       ...v2,
       version: 2,
@@ -592,7 +656,9 @@ describe('backup encrypt / decrypt round trip (v3 passphrase)', () => {
   it('rejects short passphrases and uses unique salt/IV per encrypt', async () => {
     const payload = buildBackupPayload(DEFAULT_SETTINGS, {})
     await expect(encryptBackup(payload, 'short')).rejects.toThrow(/at least/)
-    expect(BACKUP_MIN_PASSPHRASE_LEN).toBe(8)
+    expect(BACKUP_MIN_PASSPHRASE_LEN).toBe(12)
+    await expect(encryptBackup(payload, 'elevenchars')).rejects.toThrow(/at least 12/)
+    await expect(encryptBackup(payload, '246824682468', { pin: '2468' })).rejects.toThrow(/PIN/)
     const a = await encryptBackup(payload, 'unique-iv-pass-a', { iterations: 50_000 })
     const b = await encryptBackup(payload, 'unique-iv-pass-a', { iterations: 50_000 })
     expect(a.salt).not.toBe(b.salt)
@@ -740,8 +806,8 @@ describe('backup meta + safety snapshot', () => {
     expect(raw).not.toContain(DEFAULT_SETTINGS.profiles[0]!.name)
     const snap = await readPreRestoreSafetySnapshot()
     expect(snap?.settings.activeProfileId).toBe(DEFAULT_SETTINGS.activeProfileId)
-    // Device key exists; caregiver passphrase never written.
-    expect(localStorage.getItem('soft-steps-snapshot-device-key')).toMatch(/^[0-9a-f]{64}$/i)
+    // No key material in localStorage.
+    expect(localStorage.getItem('soft-steps-snapshot-device-key')).toBeNull()
   })
 
   it('still reads legacy plaintext safety snapshots for one rollback', async () => {

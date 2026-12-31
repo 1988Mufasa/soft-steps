@@ -13,11 +13,11 @@ Cloud / Linux agents **cannot** archive or upload to App Store Connect. This doc
 
 ## Export compliance (AES-GCM backups)
 
-Grown-up backups use **AES-GCM** with a passphrase-derived key for a local `.softsteps-backup` file. Soft Steps does **not** implement custom network encryption beyond HTTPS for ordinary web loads, and does not ship a Soft Steps crypto service.
+Grown-up backups use **AES-GCM** with a passphrase-derived key for a local `.softsteps-backup` file, and AES-GCM with a Keychain-held key for sensitive data stored on the device. Soft Steps does **not** implement custom network encryption beyond HTTPS for ordinary web loads, and does not ship a Soft Steps crypto service.
 
 - `Info.plist` sets `ITSAppUsesNonExemptEncryption` = **false** (uses only encryption that qualifies for the standard US export **exemption** for local data protection / mass-market crypto — confirm with your counsel if unsure).
 - In App Store Connect, answer export compliance consistently with that flag when prompted on the build.
-- Document for reviewers: encryption is for **on-device backup files**, not a proprietary communications protocol.
+- Document for reviewers: encryption is for **on-device data and backup files**, not a proprietary communications protocol.
 
 ## Internal vs external testers
 

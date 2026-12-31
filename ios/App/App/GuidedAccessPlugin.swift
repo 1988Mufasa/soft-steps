@@ -15,7 +15,9 @@ public class GuidedAccessPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     @objc func isEnabled(_ call: CAPPluginCall) {
-        let enabled = UIAccessibility.isGuidedAccessEnabled
-        call.resolve(["enabled": enabled])
+        DispatchQueue.main.async {
+            let enabled = UIAccessibility.isGuidedAccessEnabled
+            call.resolve(["enabled": enabled])
+        }
     }
 }

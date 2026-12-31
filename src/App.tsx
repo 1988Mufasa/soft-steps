@@ -1,3 +1,4 @@
+import { SecureStorageNotice } from './components/SecureStorageStatus'
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { A11yShell } from './components/A11yShell'
@@ -35,6 +36,7 @@ export default function App() {
     <div className="app-shell">
       <A11yShell>
         <CiScreenshotBootstrap />
+        <SecureStorageNotice />
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<TalkAac />} />

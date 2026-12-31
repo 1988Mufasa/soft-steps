@@ -1,3 +1,4 @@
+import { secureStorage } from '../security/secureStorage'
 import { hashPin } from '../security/pinCrypto'
 import { mergeAacLibrary } from '../data/aacPresets'
 import {
@@ -238,7 +239,7 @@ function migrateProfiles(parsed: Partial<ParentSettings>, base: ParentSettings):
 
 export function loadSettings(): ParentSettings {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY)
+    const raw = secureStorage.getItem(SETTINGS_KEY)
     if (!raw) return cloneDefaults()
     const parsed = JSON.parse(raw) as Partial<ParentSettings>
     const base = cloneDefaults()
@@ -317,7 +318,7 @@ export function loadSettings(): ParentSettings {
 
 export function saveSettings(settings: ParentSettings) {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
+    secureStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
   } catch {
     /* quota / private mode / test teardown without localStorage */
   }
@@ -325,18 +326,18 @@ export function saveSettings(settings: ParentSettings) {
 
 function loadProgressMap(): Record<string, ProgressState> {
   try {
-    const raw = localStorage.getItem(PROGRESS_MAP_KEY)
+    const raw = secureStorage.getItem(PROGRESS_MAP_KEY)
     if (raw) return JSON.parse(raw) as Record<string, ProgressState>
   } catch {
     /* fall through */
   }
   // Migrate legacy single progress blob into default profile
   try {
-    const legacy = localStorage.getItem(PROGRESS_KEY)
+    const legacy = secureStorage.getItem(PROGRESS_KEY)
     if (legacy) {
       const parsed = { ...emptyProgress(), ...JSON.parse(legacy) } as ProgressState
       const map = { [DEFAULT_PROFILE_ID]: parsed }
-      localStorage.setItem(PROGRESS_MAP_KEY, JSON.stringify(map))
+      secureStorage.setItem(PROGRESS_MAP_KEY, JSON.stringify(map))
       return map
     }
   } catch {
@@ -353,10 +354,10 @@ export function loadProgress(profileId = DEFAULT_PROFILE_ID): ProgressState {
 export function saveProgress(progress: ProgressState, profileId = DEFAULT_PROFILE_ID) {
   const map = loadProgressMap()
   map[profileId] = progress
-  localStorage.setItem(PROGRESS_MAP_KEY, JSON.stringify(map))
+  secureStorage.setItem(PROGRESS_MAP_KEY, JSON.stringify(map))
   // Keep legacy key in sync for older readers
   if (profileId === DEFAULT_PROFILE_ID) {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress))
+    secureStorage.setItem(PROGRESS_KEY, JSON.stringify(progress))
   }
 }
 
@@ -365,7 +366,7 @@ export function loadAllProgress(): Record<string, ProgressState> {
 }
 
 export function saveAllProgress(map: Record<string, ProgressState>) {
-  localStorage.setItem(PROGRESS_MAP_KEY, JSON.stringify(map))
+  secureStorage.setItem(PROGRESS_MAP_KEY, JSON.stringify(map))
 }
 
 export function resetProgress(profileId = DEFAULT_PROFILE_ID) {

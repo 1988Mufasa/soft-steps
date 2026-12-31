@@ -1,3 +1,5 @@
+import { expectSystemDialog } from '../security/backgroundSession'
+import { getUserMediaKeepingSession } from '../security/backgroundSession'
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useState } from 'react'
 
@@ -105,7 +107,7 @@ export function InstallPrompt() {
 
   const requestMedia = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      const stream = await getUserMediaKeepingSession({ video: true, audio: true })
       stream.getTracks().forEach((t) => t.stop())
       setCam('granted')
       setMic('granted')
@@ -166,6 +168,7 @@ export function InstallPrompt() {
             type="button"
             className="btn btn-primary"
             onClick={() => {
+              expectSystemDialog()
               void deferred.prompt().then(async () => {
                 const choice = await deferred.userChoice
                 setDeferred(null)

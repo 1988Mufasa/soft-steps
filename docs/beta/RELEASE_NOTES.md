@@ -48,6 +48,7 @@ These need a **real device**. Simulators / web prep cannot prove them:
 - **Native splash → Talk** from the home icon (Capacitor shell).
 - Some Mulberry symbols may look thin / placeholder-like offline until assets are confirmed warm on device — please recheck after opening Talk once online, then go offline.
 - Soft Steps **cannot** block factory reset. Use Screen Time / MDM / Guided Access as documented in `docs/OS_PROTECTION.md`.
+- Sensitive on-device data is AES-GCM encrypted with a Keychain / Keystore key. The grown-up session ends on backgrounding. Unencrypted exports warn first.
 - Encrypted `.softsteps-backup` uses **AES-GCM** on-device; Soft Steps does not upload that file — you choose where to save it (Files, AirDrop, USB, or your own Drive via the OS share sheet).
 
 Mac prep note: full Xcode / Android SDK may be missing on Daniel’s Mac; cloud Linux can build Android when the SDK is installed, but **iOS archive/upload requires a Mac**.

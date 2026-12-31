@@ -2,7 +2,7 @@
 
 **Audited against:** `main` @ `8dbf8eda` (2026-12-12 America/Indianapolis)  
 **PRs verified squash-merged on GitHub:** #16, #24, #28, #29, #32, #33. **Open PRs at audit time:** none (nothing blocking beta from those listed).  
-**`npm audit`:** 0 vulnerabilities (re-run on that tip).
+**`npm audit` (re-run 2026-12-30 on `main` @ `8d11412`):** 8 vulnerabilities, all dev/build tooling: 4 high via `@capacitor/assets` → `domutils` and 4 moderate via `vite-plugin-pwa` → `glob`. `npm audit --omit=dev`: 0 vulnerabilities. (The original audit on `8dbf8eda` reported 0.)
 
 ## Already in good shape
 

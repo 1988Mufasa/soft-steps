@@ -6,6 +6,7 @@
  * permits (typically MDM Single App Mode). Otherwise the UI links docs.
  */
 
+import { expectSystemDialog } from '../security/backgroundSession'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
 export type ScreenPinningCapability = {
@@ -91,6 +92,7 @@ export async function requestOsPinning(enable: boolean): Promise<{
   if (!cap.canRequest) {
     return { ok: false, platform: cap.platform, message: cap.guidance }
   }
+  expectSystemDialog()
   try {
     if (cap.platform === 'android') {
       const res = enable ? await ScreenPinning.startLockTask() : await ScreenPinning.stopLockTask()

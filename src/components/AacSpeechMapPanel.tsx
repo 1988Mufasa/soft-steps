@@ -1,3 +1,4 @@
+import { expectSystemDialog } from '../security/backgroundSession'
 import { useEffect, useRef, useState } from 'react'
 import {
   matchSpeechMap,
@@ -101,6 +102,7 @@ export function AacSpeechMapPanel({
     }
     recog.onend = () => setListening(false)
     try {
+      expectSystemDialog()
       recog.start()
       setListening(true)
       setStatus('Listening on-device…')

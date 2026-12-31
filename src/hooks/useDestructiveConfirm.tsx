@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { onBackgroundLock } from '../security/backgroundSession'
 import { DestructiveConfirmModal } from '../components/DestructiveConfirmModal'
 import {
   assertDestructiveAllowed,
@@ -20,6 +21,15 @@ type Pending = {
 export function useDestructiveConfirm() {
   const pendingRef = useRef<Pending | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
+
+  useEffect(
+    () =>
+      onBackgroundLock(() => {
+        pendingRef.current = null
+        setPending(null)
+      }),
+    [],
+  )
 
   const requestDestructive = useCallback(
     (
@@ -52,10 +62,11 @@ export function useDestructiveConfirm() {
         setPending(null)
       }}
       onConfirm={() => {
-        const run = pendingRef.current?.run
+        const next = pendingRef.current
         pendingRef.current = null
         setPending(null)
-        run?.()
+        // The session may have ended while the dialog was open.
+        if (next && assertDestructiveAllowed(next.action).ok) next.run()
       }}
     />
   ) : null

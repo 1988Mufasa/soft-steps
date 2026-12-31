@@ -1,3 +1,8 @@
+import { isSecureStorageLocked } from '../../security/secureStorage'
+import { downloadText } from '../../utils/backup'
+import { forgetRollbackCopy } from '../../utils/localDataCleanup'
+import { useOnBackgroundLock } from '../../hooks/useCaregiverSession'
+import { PinGate } from '../../components/PinGate'
 import {
   lazy,
   Suspense,
@@ -216,7 +221,7 @@ import {
   type AacRoutinePackId,
 } from '../../data/aacRoutinePacks'
 import { appendUsageEvent, type AacUsageEvent } from '../../data/aacUsage'
-import { sanitizeAacLibraryForExport } from '../../utils/aacExportSanitize'
+import { keepLocalRecentPhrases, sanitizeAacLibraryForExport } from '../../utils/aacExportSanitize'
 import {
   PARTNER_ROUTINES,
   prosodyOverrides,
@@ -479,7 +484,7 @@ export function TalkAac() {
         },
       })
     }
-    if (consumeCrashPending()) {
+    if (consumeCrashPending() && !isSecureStorageLocked()) {
       const draft = loadBoardDraft()
       if (
         draft &&
@@ -595,6 +600,26 @@ export function TalkAac() {
     void loadStrictLockState()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sync on mount / lock flips only
   }, [strictLock])
+
+  // Backgrounding ends the grown-up session: close caregiver tools, leave Talk as it is.
+  useOnBackgroundLock(() => {
+    setEditModeOpen(false)
+    setQuickEditOpen(false)
+    setAdminOpen(false)
+    setSnapAddOpen(false)
+    setSnapAddPhotoFirst(false)
+    setQrShareOpen(false)
+    setSpeechMapOpen(false)
+    setAccessOpen(false)
+    setTuningOpen(false)
+    setTuningAsPrompt(false)
+    setHistoryOpen(false)
+    setVoiceBankOpen(false)
+    setSymbolSearchOpen(false)
+    setPartnerReplayOpen(false)
+    setContextGate(false)
+    setGuidedAccessCanEdit(false)
+  })
 
   useEffect(() => {
     const next = loadAacProgress(settings.activeProfileId, settings.ageBand)
@@ -742,13 +767,11 @@ export function TalkAac() {
   const exportBackup = () => {
     // Admin board-only JSON uses the same sanitize path as encrypted backups.
     const safe = sanitizeAacLibraryForExport(library)
-    const blob = new Blob([JSON.stringify(safe, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `soft-steps-aac-backup-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(url), 2000)
+    downloadText(
+      `soft-steps-aac-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify(safe, null, 2),
+      'application/json',
+    )
   }
 
   const goTop = (next: BoardPage) => setStack(next === 'core' ? ['core'] : ['core', next])
@@ -2907,7 +2930,7 @@ export function TalkAac() {
               onChangePrefs={patchPrefs}
               onExportBackup={exportBackup}
               onImportLibrary={(nextLib) => {
-                updateSettings({ aacLibrary: nextLib })
+                updateSettings({ aacLibrary: keepLocalRecentPhrases(nextLib, library) })
                 setAacProgress(loadAacProgress(settings.activeProfileId, settings.ageBand))
                 setMsgHistory(loadMessageHistory(settings.activeProfileId))
                 // Keep Full Admin open so the restore status line is visible
@@ -3127,13 +3150,15 @@ export function TalkAac() {
       {speechMapOpen ? (
         <div className="aac-overlay-scrim">
           <Suspense fallback={<p className="fine-print">Loading…</p>}>
-            <AacSpeechMapPanel
-              map={library.speechMap.length ? library.speechMap : []}
-              boardLang={boardLang}
-              onChange={(speechMap) => updateSettings({ aacLibrary: { ...library, speechMap } })}
-              onMatched={onSpeechMatched}
-              onClose={() => setSpeechMapOpen(false)}
-            />
+            <PinGate title="PIN for Speech Map" onCancel={() => setSpeechMapOpen(false)}>
+              <AacSpeechMapPanel
+                map={library.speechMap.length ? library.speechMap : []}
+                boardLang={boardLang}
+                onChange={(speechMap) => updateSettings({ aacLibrary: { ...library, speechMap } })}
+                onMatched={onSpeechMatched}
+                onClose={() => setSpeechMapOpen(false)}
+              />
+            </PinGate>
           </Suspense>
         </div>
       ) : null}
@@ -3262,6 +3287,7 @@ export function TalkAac() {
       {historyOpen ? (
         <div className="aac-overlay-scrim">
           <Suspense fallback={<p className="fine-print">Loading…</p>}>
+            <PinGate title="PIN for message history" onCancel={() => setHistoryOpen(false)}>
             <AacMessageHistoryPanel
               history={msgHistory}
               onPause={(paused) => {
@@ -3273,6 +3299,7 @@ export function TalkAac() {
               }}
               onClear={() => {
                 const gate = requestDestructive('clear-history', () => {
+                  forgetRollbackCopy()
                   setMsgHistory((prev) => {
                     const next = clearMessageHistory(prev)
                     saveMessageHistory(next)
@@ -3284,6 +3311,7 @@ export function TalkAac() {
               onRespeak={(text) => speakBoard(text, { full: true })}
               onClose={() => setHistoryOpen(false)}
             />
+            </PinGate>
           </Suspense>
         </div>
       ) : null}
@@ -3416,6 +3444,7 @@ export function TalkAac() {
 
       {partnerReplayOpen ? (
         <Suspense fallback={<p className="fine-print">Loading…</p>}>
+          <PinGate title="PIN for partner models" onCancel={() => setPartnerReplayOpen(false)}>
           <AacPartnerModelReplay
             entries={partnerLog.entries}
             onReplay={(entry: AacPartnerModelEntry) => {
@@ -3432,9 +3461,13 @@ export function TalkAac() {
               }
               play(0)
             }}
-            onClear={() => setPartnerLog(clearPartnerModelLog(settings.activeProfileId))}
+            onClear={() => {
+              forgetRollbackCopy()
+              setPartnerLog(clearPartnerModelLog(settings.activeProfileId))
+            }}
             onClose={() => setPartnerReplayOpen(false)}
           />
+          </PinGate>
         </Suspense>
       ) : null}
 

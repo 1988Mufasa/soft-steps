@@ -3,13 +3,15 @@
  * Passphrase never logged or stored. PIN session already required by Parent Dashboard.
  */
 
-import { useRef, useState } from 'react'
+import { ENCRYPTED_BACKUP_ANCHOR } from '../security/plaintextExports'
+import { isSecureStorageLocked } from '../security/secureStorage'
+import { backupPassphraseProblem, backupPassphraseStrengthHint } from '../security/backupPassphrase'
+import { useEffect, useRef, useState } from 'react'
 import { useDestructiveConfirm } from '../hooks/useDestructiveConfirm'
 import type { ParentSettings } from '../types'
 import {
   assertEncryptedBackupIntegrity,
   BACKUP_MAX_RAW_CHARS,
-  BACKUP_MIN_PASSPHRASE_LEN,
   backupFilename,
   buildBackupPayload,
   commitBackupRestore,
@@ -82,6 +84,15 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
   const [nudgeOptIn, setNudgeOptIn] = useState(() => isBackupNudgeOptedIn())
   const showNudge = shouldNudgeBackup()
 
+  const rootRef = useRef<HTMLDivElement>(null)
+  const storageLocked = isSecureStorageLocked()
+
+  useEffect(() => {
+    if (window.location.hash === `#${ENCRYPTED_BACKUP_ANCHOR}`) {
+      rootRef.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [])
+
   const clearSecrets = () => {
     setPin('')
     setPassphrase('')
@@ -93,10 +104,9 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
       onStatus('Enter your Grown-ups PIN first (authorizes export — not the encryption key).')
       return
     }
-    if (passphrase.length < BACKUP_MIN_PASSPHRASE_LEN) {
-      onStatus(
-        `Choose a backup passphrase of at least ${BACKUP_MIN_PASSPHRASE_LEN} characters. Soft Steps cannot recover it.`,
-      )
+    const problem = backupPassphraseProblem(passphrase, pin)
+    if (problem) {
+      onStatus(`${problem} Soft Steps cannot recover a lost passphrase.`)
       return
     }
     if (passphrase !== passphraseConfirm) {
@@ -113,7 +123,7 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
       }
       const payload = buildBackupPayload(settings, loadAllProgress(), { scope })
       // Passphrase is the AES key material — never the PIN, never logged.
-      const encrypted = await encryptBackup(payload, passphrase, { keyHint: 'passphrase' })
+      const encrypted = await encryptBackup(payload, passphrase, { keyHint: 'passphrase', pin })
       const contents = JSON.stringify(encrypted, null, 2)
       const filename = backupFilename()
       const result = await shareEncryptedBackupFile(contents, filename)
@@ -281,8 +291,20 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
     if (!gate.ok) onStatus(gate.reason)
   }
 
+  if (storageLocked) {
+    return (
+      <div className="aac-backup-panel" id={ENCRYPTED_BACKUP_ANCHOR} ref={rootRef} data-testid="aac-backup-panel">
+        <h2>Encrypted backup</h2>
+        <p className="form-error" role="status" data-testid="aac-backup-unavailable">
+          Backup and restore are paused because encrypted data on this device could not be opened.
+          See Security &amp; privacy below.
+        </p>
+      </div>
+    )
+  }
+
   return (
-    <div className="aac-backup-panel" data-testid="aac-backup-panel">
+    <div className="aac-backup-panel" id={ENCRYPTED_BACKUP_ANCHOR} ref={rootRef} data-testid="aac-backup-panel">
       <h2>Encrypted backup</h2>
       <p className="fine-print" data-testid="aac-backup-last">
         {lastBackupLabel()}
@@ -299,6 +321,10 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
         every profile on this device. The file uses AES‑GCM with a passphrase you choose
         (PBKDF2). Soft Steps never logs or stores that passphrase — if you lose it, the file cannot
         be opened.
+      </p>
+      <p className="fine-print">
+        Left out of new backups: message history, recent and other spoken phrases, session note text, Speech Map phrases, check-in
+        sentences, birth dates, and exact place locations.
       </p>
       <p className="fine-print" data-testid="aac-backup-cloud-copy">
         Optional cloud copy: after encryption, use the share sheet / Files / AirDrop / USB, or save
@@ -368,8 +394,21 @@ export function AacBackupPanel({ settings, checkPin, onStatus, onRestored }: Pro
           autoComplete="new-password"
           data-testid="aac-backup-passphrase"
           aria-label="Backup passphrase"
+          aria-describedby="aac-backup-passphrase-hint"
         />
       </label>
+      <p
+        className="fine-print"
+        id="aac-backup-passphrase-hint"
+        data-testid="aac-backup-passphrase-hint"
+        aria-live="polite"
+      >
+        {backupPassphraseStrengthHint(passphrase, pin)}
+      </p>
+      <p className="fine-print">
+        Restoring an older backup? Enter the passphrase or PIN it was made with. The new rules apply
+        only to new backups.
+      </p>
       <label className="field-label">
         Confirm passphrase
         <input

@@ -1,3 +1,10 @@
+import { keepLocalRecentPhrases } from '../utils/aacExportSanitize'
+import { DEVICE_LOCK_COPY } from '../security/destructiveActions'
+import { purgeBoardSideData } from '../utils/localDataCleanup'
+import { SecureStoragePanel } from '../components/SecureStorageStatus'
+import { PinGate } from '../components/PinGate'
+import { withSystemDialog } from '../security/backgroundSession'
+import { usePlaintextExportWarning } from '../hooks/usePlaintextExportWarning'
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { GuidedAccessGuide } from '../components/GuidedAccessGuide'
@@ -113,6 +120,7 @@ export function ParentDashboard() {
     blurb: 'Grown-ups confirm before opening the privacy policy.',
   })
   const { requestDestructive, destructiveModal } = useDestructiveConfirm()
+  const { confirmPlaintextExport, plaintextExportModal } = usePlaintextExportWarning()
 
   useEffect(() => {
     let cancelled = false
@@ -250,7 +258,9 @@ export function ParentDashboard() {
     const text = buildWeekInsightsText(settings, progress, name)
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Soft Steps week summary', text })
+        await withSystemDialog(() =>
+          navigator.share({ title: 'Soft Steps week summary', text }),
+        )
         setSaved('Week summary shared.')
         return
       } catch {
@@ -621,10 +631,10 @@ export function ParentDashboard() {
             <p className="fine-print">No routines finished yet — open Talk → Topics → First / Then.</p>
           )}
           <div className="confirm-row">
-            <button type="button" className="btn btn-secondary" onClick={exportInsights}>
+            <button type="button" className="btn btn-secondary" onClick={() => confirmPlaintextExport('week-summary', exportInsights)}>
               Export week (text)
             </button>
-            <button type="button" className="btn btn-ghost" onClick={() => void shareInsights()}>
+            <button type="button" className="btn btn-ghost" onClick={() => confirmPlaintextExport('week-summary', () => void shareInsights())}>
               Share week summary
             </button>
           </div>
@@ -632,6 +642,7 @@ export function ParentDashboard() {
           {checkIns.length === 0 ? (
             <p>No check-ins yet. Open Talk → Topics → Feelings.</p>
           ) : (
+            <PinGate title="PIN for check-ins">
             <ul className="checkin-history">
               {checkIns.slice(0, 5).map((c) => (
                 <li key={c.at}>
@@ -650,6 +661,7 @@ export function ParentDashboard() {
                 </li>
               ))}
             </ul>
+            </PinGate>
           )}
         </article>
 
@@ -694,7 +706,7 @@ export function ParentDashboard() {
                   'import-board',
                   () => {
                     const library = applyFlexibleAacImport(parsed)
-                    updateSettings({ aacLibrary: library })
+                    updateSettings({ aacLibrary: keepLocalRecentPhrases(library, settings.aacLibrary) })
                     setSaved(
                       parsed.hasProgress
                         ? 'AAC board + progress restored.'
@@ -1638,6 +1650,14 @@ export function ParentDashboard() {
             this device unless you export a backup yourself.
           </p>
           <p className="fine-print">{SOFT_GATE_HONEST_COPY}</p>
+          <p className="fine-print" data-testid="device-lock-copy">
+            {DEVICE_LOCK_COPY}
+          </p>
+          <p className="fine-print">
+            Grown-ups locks again when Soft Steps goes to the background or the screen locks. Talk
+            stays open.
+          </p>
+          <SecureStoragePanel />
           <button
             type="button"
             className="btn btn-ghost"
@@ -1669,7 +1689,11 @@ export function ParentDashboard() {
                 const gate = requestDestructive(
                   'reset-vocabulary',
                   () => {
-                    updateSettings({ aacLibrary: createDefaultAacLibrary() })
+                    updateSettings({
+                      aacLibrary: createDefaultAacLibrary(),
+                      customAacCards: [],
+                    })
+                    purgeBoardSideData()
                     setSaved('AAC vocabulary reset to Soft Steps defaults (4×4 core unchanged).')
                   },
                   { confirmLabel: 'Reset vocabulary' },
@@ -1746,6 +1770,7 @@ export function ParentDashboard() {
       ) : null}
       {privacyGateModal}
       {destructiveModal}
+      {plaintextExportModal}
 
       {saved ? (
         <p className="save-toast" role="status">

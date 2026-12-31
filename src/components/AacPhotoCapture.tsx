@@ -1,3 +1,4 @@
+import { getUserMediaKeepingSession } from '../security/backgroundSession'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { cropPhotoToSquare, readPhotoAsDataUrl, type CropNorm } from '../utils/imageFile'
 
@@ -25,7 +26,7 @@ export function AacPhotoCapture({ onCapture, onCancel, title = 'Snap a photo' }:
     let cancelled = false
     void (async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
+        const stream = await getUserMediaKeepingSession({
           video: { facingMode: { ideal: 'environment' } },
           audio: false,
         })

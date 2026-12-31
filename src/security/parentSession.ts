@@ -55,6 +55,7 @@ function sessionStillValid(session: ParentSession): boolean {
 }
 
 export function clearParentSession() {
+  const had = read() !== null
   try {
     sessionStorage.removeItem(KEY)
     // Legacy flag used before timed sessions
@@ -62,6 +63,7 @@ export function clearParentSession() {
   } catch {
     /* ignore */
   }
+  if (had) notifyParentSession()
 }
 
 /** PIN-verified grown-up session (Parent Dashboard, LockedGate). */
@@ -90,6 +92,7 @@ export function openParentSessionWithLevel(level: ParentSessionLevel): ParentSes
     level,
   }
   write(session)
+  notifyParentSession()
   return session
 }
 
@@ -131,4 +134,22 @@ export function parentSessionRemainingMs(): number {
   const absLeft = PARENT_SESSION_MAX_MS - (now - session.createdAt)
   const idleLeft = PARENT_SESSION_IDLE_MS - (now - session.lastActiveAt)
   return Math.max(0, Math.min(absLeft, idleLeft))
+}
+
+const sessionListeners = new Set<() => void>()
+
+/** Notified whenever the grown-up session opens or is cleared. */
+export function subscribeParentSession(fn: () => void): () => void {
+  sessionListeners.add(fn)
+  return () => {
+    sessionListeners.delete(fn)
+  }
+}
+
+function notifyParentSession() {
+  if (!sessionListeners.size) return
+  // Deferred: expiry can be detected during a React render.
+  queueMicrotask(() => {
+    for (const fn of sessionListeners) fn()
+  })
 }

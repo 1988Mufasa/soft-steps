@@ -1,3 +1,4 @@
+import { expectSystemDialog } from '../security/backgroundSession'
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useState } from 'react'
 
@@ -66,6 +67,7 @@ export function AppShellBanner() {
             type="button"
             className="btn btn-primary"
             onClick={() => {
+              expectSystemDialog()
               void deferred.prompt().then(async () => {
                 await deferred.userChoice
                 setDeferred(null)

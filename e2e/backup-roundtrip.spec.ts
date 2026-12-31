@@ -14,7 +14,7 @@ async function seedGrownUpPin(page: Page, pin = CAREGIVER_PIN) {
   // Default PIN hash is written asynchronously on first load; wait so it cannot overwrite the seed.
   await page.waitForFunction(() => {
     try {
-      const raw = localStorage.getItem('soft-steps-settings')
+      const raw = window.__SOFT_STEPS_E2E_STORE__!.getItem('soft-steps-settings')
       if (!raw) return false
       const settings = JSON.parse(raw) as { pinHash?: string; pinSalt?: string }
       return Boolean(settings.pinHash && settings.pinSalt)
@@ -37,7 +37,7 @@ async function seedGrownUpPin(page: Page, pin = CAREGIVER_PIN) {
       256,
     )
     const pinHash = toHex(bits)
-    const raw = localStorage.getItem('soft-steps-settings')
+    const raw = window.__SOFT_STEPS_E2E_STORE__!.getItem('soft-steps-settings')
     const settings = raw ? JSON.parse(raw) : {}
     settings.pin = ''
     settings.pinHash = pinHash
@@ -49,7 +49,8 @@ async function seedGrownUpPin(page: Page, pin = CAREGIVER_PIN) {
       ...(settings.aacLibrary.prefs ?? {}),
       setupComplete: true,
     }
-    localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+    window.__SOFT_STEPS_E2E_STORE__!.setItem('soft-steps-settings', JSON.stringify(settings))
+    await window.__SOFT_STEPS_E2E_STORE__!.flush()
   }, pin)
 }
 
@@ -107,12 +108,13 @@ test.describe('Encrypted backup round-trip', () => {
     })
 
     // Mark a local setting so restore replace is observable after reload.
-    await page.evaluate(() => {
-      const raw = localStorage.getItem('soft-steps-settings')
+    await page.evaluate(async () => {
+      const raw = window.__SOFT_STEPS_E2E_STORE__!.getItem('soft-steps-settings')
       if (!raw) return
       const settings = JSON.parse(raw)
       settings.ageBand = '3-4'
-      localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+      window.__SOFT_STEPS_E2E_STORE__!.setItem('soft-steps-settings', JSON.stringify(settings))
+    await window.__SOFT_STEPS_E2E_STORE__!.flush()
     })
 
     // Wrong passphrase
@@ -165,8 +167,14 @@ test.describe('Encrypted backup round-trip', () => {
     await page.waitForURL(/\/parent\/dashboard|\//, { timeout: 30_000 })
     // After reload the session may be cleared — re-check settings on Talk/home storage.
     await page.goto('/')
+    await expect(page.getByTestId('aac-core-grid')).toBeVisible()
+    const snapshot = await page.evaluate(() => ({
+      keyId: JSON.parse(localStorage.getItem('soft-steps-pre-restore-snapshot') || '{}').keyId,
+      legacyKey: localStorage.getItem('soft-steps-snapshot-device-key'),
+    }))
+    expect(snapshot).toEqual({ keyId: 'k1', legacyKey: null })
     const ageBand = await page.evaluate(() => {
-      const raw = localStorage.getItem('soft-steps-settings')
+      const raw = window.__SOFT_STEPS_E2E_STORE__!.getItem('soft-steps-settings')
       return raw ? (JSON.parse(raw) as { ageBand?: string }).ageBand : null
     })
     // Exported payload came from DEFAULT-ish settings before we forced 3-4 — restore replace

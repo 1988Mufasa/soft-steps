@@ -2,6 +2,7 @@
  * On-device-only Web Speech recognition helpers.
  * Soft Steps never enables Mic / Speech Map when the browser would fall back to cloud ASR.
  */
+import { Capacitor } from '@capacitor/core'
 
 export type SoftStepsSpeechRecog = {
   start: () => void
@@ -23,6 +24,9 @@ type SpeechRecogCtor = (new () => SoftStepsSpeechRecog) & {
 }
 
 function speechRecognitionCtor(): SpeechRecogCtor | null {
+  // WebKit lacks processLocally, so Mic was already unavailable on iOS. This guard keeps it off
+  // because the iOS app ships no speech-recognition usage string.
+  if (Capacitor.getPlatform() === 'ios') return null
   const w = window as unknown as {
     SpeechRecognition?: SpeechRecogCtor
     webkitSpeechRecognition?: SpeechRecogCtor

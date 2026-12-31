@@ -2,6 +2,7 @@
  * Partner modeling log — last ~5 adult models for local coaching replay.
  * COPPA-safe: device localStorage only, never uploaded.
  */
+import { secureStorage } from '../security/secureStorage'
 
 export type AacPartnerModelEntry = {
   id: string
@@ -35,7 +36,7 @@ function keepPartnerModelEntry(
 
 export function loadPartnerModelLog(profileId: string): AacPartnerModelLogState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = secureStorage.getItem(STORAGE_KEY)
     if (!raw) return empty()
     const map = JSON.parse(raw) as Record<string, AacPartnerModelLogState>
     const state = map[profileId]
@@ -57,7 +58,7 @@ export function loadPartnerModelLog(profileId: string): AacPartnerModelLogState 
 
 function saveMap(map: Record<string, AacPartnerModelLogState>) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map))
+    secureStorage.setItem(STORAGE_KEY, JSON.stringify(map))
   } catch {
     /* quota / private mode */
   }
@@ -65,7 +66,7 @@ function saveMap(map: Record<string, AacPartnerModelLogState>) {
 
 function readMap(): Record<string, AacPartnerModelLogState> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = secureStorage.getItem(STORAGE_KEY)
     if (!raw) return {}
     const map = JSON.parse(raw) as Record<string, AacPartnerModelLogState>
     return map && typeof map === 'object' ? map : {}
