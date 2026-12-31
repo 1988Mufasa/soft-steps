@@ -1,3 +1,5 @@
+import { usePlaintextExportWarning } from '../hooks/usePlaintextExportWarning'
+import { getUserMediaKeepingSession } from '../security/backgroundSession'
 import { useEffect, useMemo, useState } from 'react'
 import type { AacButton, AacCategory, AacLibrary } from '../data/aacPresets'
 import { AAC_QR_IMPORT_MAX_CHARS } from '../utils/aacImportValidate'
@@ -44,13 +46,15 @@ export function AacQrSharePanel({
   const [paste, setPaste] = useState('')
   const [pendingChunks, setPendingChunks] = useState<SoftStepsQrChunk[]>([])
   const [scanning, setScanning] = useState(false)
+  const [revealed, setRevealed] = useState(false)
+  const { confirmPlaintextExport, plaintextExportModal } = usePlaintextExportWarning()
 
   const category = categories.find((c) => c.id === catId) ?? categories[0]
 
   useEffect(() => {
     let cancelled = false
     const run = async () => {
-      if (!category) {
+      if (!category || !revealed) {
         setQrUrls([])
         return
       }
@@ -85,7 +89,7 @@ export function AacQrSharePanel({
     }
     // Intentionally key off folder id + audio flag
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category?.id, includeAudio])
+  }, [category?.id, includeAudio, revealed])
 
   const ingestText = (raw: string) => {
     const trimmed = raw.trim()
@@ -128,7 +132,7 @@ export function AacQrSharePanel({
         setScanning(false)
         return
       }
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const stream = await getUserMediaKeepingSession({
         video: { facingMode: 'environment' },
       })
       const video = document.createElement('video')
@@ -164,12 +168,21 @@ export function AacQrSharePanel({
       <p className="fine-print">{AAC_QR_LIMITS_NOTE}</p>
       <p className="fine-print">
         Phone ↔ tablet ↔ home ↔ school: scan this QR on the other device (or paste JSON). No cloud
-        login. For full board + progress + voice bank, use Full Admin → Copy to another device.
+        login. QR codes are not encrypted. For a full board with voice clips, use an encrypted
+        backup in Grown-ups → Backup &amp; restore.
       </p>
 
       <label className="field-label">
         Folder to share
-        <select value={catId} onChange={(e) => setCatId(e.target.value)}>
+        <select
+          value={catId}
+          onChange={(e) => {
+            setCatId(e.target.value)
+            setRevealed(false)
+            setQrUrls([])
+            setStatus('')
+          }}
+        >
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.emoji} {c.title}
@@ -178,7 +191,17 @@ export function AacQrSharePanel({
         </select>
       </label>
 
-      {qrUrls[chunkIndex] ? (
+      {!revealed ? (
+        <button
+          type="button"
+          className="btn btn-secondary"
+          data-testid="qr-reveal"
+          disabled={!category}
+          onClick={() => confirmPlaintextExport('folder-qr', () => setRevealed(true))}
+        >
+          Show QR code…
+        </button>
+      ) : qrUrls[chunkIndex] ? (
         <div className="aac-qr-frame">
           <img src={qrUrls[chunkIndex]} alt={`QR page ${chunkIndex + 1} of ${qrUrls.length}`} />
           <p className="fine-print">
@@ -206,7 +229,7 @@ export function AacQrSharePanel({
           ) : null}
         </div>
       ) : (
-        <p className="fine-print">Pick a folder to generate a QR.</p>
+        <p className="fine-print">Preparing QR…</p>
       )}
 
       <h3 className="dash-subhead">Import on this device</h3>
@@ -227,6 +250,7 @@ export function AacQrSharePanel({
           {status}
         </p>
       ) : null}
+      {plaintextExportModal}
     </div>
   )
 }

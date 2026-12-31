@@ -18,6 +18,7 @@ vi.mock('./backup', async () => {
 })
 
 vi.mock('@capacitor/core', () => ({
+  registerPlugin: () => ({}),
   Capacitor: {
     isNativePlatform: () => isNativePlatform(),
     getPlatform: () => (isNativePlatform() ? 'ios' : 'web'),

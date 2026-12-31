@@ -36,6 +36,9 @@ export type DestructiveActionSpec = {
 export const SOFT_GATE_HONEST_COPY =
   'The in-app math check, Grown-ups PIN, and strict lock mode are a hardened deterrent for curious kids, not full device security. A web/Capacitor app cannot fully stop leaving Soft Steps without OS Guided Access, Android screen pinning, or MDM. Soft Steps cannot block a factory reset.'
 
+export const DEVICE_LOCK_COPY =
+  'Set a passcode on this device, and use Guided Access (iPad/iPhone) or screen pinning (Android) with a passcode to keep it on Talk. The device passcode keeps other people out when the screen is off.'
+
 export const DESTRUCTIVE_ACTIONS: Record<DestructiveActionId, DestructiveActionSpec> = {
   'edit-mode': {
     id: 'edit-mode',
@@ -59,7 +62,7 @@ export const DESTRUCTIVE_ACTIONS: Record<DestructiveActionId, DestructiveActionS
     id: 'reset-vocabulary',
     title: 'Reset vocabulary',
     consequence:
-      'Custom words, photos, and voice clips on the AAC board will be replaced with Soft Steps defaults. Fixed 4×4 core slots stay in place.',
+      'Custom words, photos, voice clips, session notes, Speech Map entries, and saved places on the AAC board will be replaced with Soft Steps defaults. Fixed 4×4 core slots stay in place.',
     session: 'full',
   },
   'import-board': {
@@ -83,14 +86,14 @@ export const DESTRUCTIVE_ACTIONS: Record<DestructiveActionId, DestructiveActionS
   'remove-profile': {
     id: 'remove-profile',
     title: 'Remove profile',
-    consequence: 'This profile and its local progress will be removed from this device.',
+    consequence: 'This profile and its local progress, message history, usage counts, and birth date will be removed from this device.',
     session: 'full',
   },
   'clear-history': {
     id: 'clear-history',
     title: 'Clear message history',
     consequence: 'Saved partner-facing utterances for this profile will be cleared.',
-    session: 'talk',
+    session: 'full',
   },
 }
 

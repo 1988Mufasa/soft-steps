@@ -76,7 +76,8 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Soft Steps can use your approximate location while you use the app so grown-ups can match favorite places (such as Home or School) for AAC context suggestions. Location stays on this device, is never uploaded, and is only used after a grown-up turns on place detection. Talk works without location.</string>
 	<!--
-	  Export compliance: grown-up .softsteps-backup files use AES-GCM locally (passphrase-derived key).
+	  Export compliance: grown-up .softsteps-backup files use AES-GCM locally (passphrase-derived key),
+	  and sensitive on-device data uses AES-GCM with a key held in the iOS Keychain.
 	  Soft Steps does not implement non-exempt custom network crypto. Confirm with counsel if unsure.
 	  See docs/beta/TESTFLIGHT.md.
 	-->

@@ -4,6 +4,7 @@
  * Web/PWA: browser download. No Soft Steps servers, no OAuth, no Drive/iCloud SDKs.
  */
 
+import { withSystemDialog } from '../security/backgroundSession'
 import { Capacitor } from '@capacitor/core'
 import {
   BACKUP_FILE_EXTENSION,
@@ -74,12 +75,12 @@ export async function shareEncryptedBackupFile(
       uri = result.uri
     }
 
-    await Share.share({
+    await withSystemDialog(() => Share.share({
       title: 'Soft Steps encrypted backup',
       text: 'Encrypted Soft Steps backup — needs your passphrase to open. Soft Steps never uploads this file.',
       url: uri,
       dialogTitle: 'Save or share encrypted backup',
-    })
+    }))
     return { ok: true, method: 'share', filename: safeName }
   } catch (err) {
     // Share cancelled or plugin missing — fall back to browser-style download.

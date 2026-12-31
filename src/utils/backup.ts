@@ -1,3 +1,4 @@
+import { expectSystemDialog } from '../security/backgroundSession'
 import { loadCheckInHistory, replaceCheckInHistory, type SavedCheckIn } from '../data/checkIn'
 import {
   emptyDailyUseState,
@@ -31,6 +32,15 @@ import {
   PIN_ITERATIONS_CURRENT,
   randomSaltHex,
 } from '../security/pinCrypto'
+import { backupPassphraseProblem } from '../security/backupPassphrase'
+import {
+  captureProtectedRecords,
+  flushSecureStorage,
+  getDeviceKey,
+  isSecureStorageLocked,
+  restoreProtectedRecords,
+} from '../security/secureStorage'
+import { clearBoardDraft } from './aacBoardAutosave'
 import { loadAllProgress, saveAllProgress, saveSettings } from '../store/storage'
 import type { ParentSettings, ProgressState } from '../types'
 import { DEFAULT_SETTINGS, emptyProgress } from '../types'
@@ -54,8 +64,8 @@ export const BACKUP_FORMAT_ID = 'softsteps-backup' as const
 export const BACKUP_PASSPHRASE_ITERATIONS = 600_000
 /** Reject pathological KDF iteration counts that would hang decrypt (DoS). */
 export const BACKUP_MAX_KDF_ITERATIONS = 2_000_000
-/** New exports require this many passphrase characters (UI + encryptBackup). */
-export const BACKUP_MIN_PASSPHRASE_LEN = 8
+/** New exports require this many passphrase characters (UI + encryptBackup). Decrypt never checks it. */
+export { BACKUP_MIN_PASSPHRASE_LEN } from '../security/backupPassphrase'
 /** Refuse huge imports before JSON.parse / decrypt (~40 MiB of UTF-16-ish text). */
 export const BACKUP_MAX_RAW_CHARS = 40 * 1024 * 1024
 /** AES-GCM standard IV length in bytes. */
@@ -136,7 +146,7 @@ export type BackupPreview = {
 export type RestoreMode = 'replace' | 'merge'
 
 const SAFETY_SNAPSHOT_KEY = 'soft-steps-pre-restore-snapshot'
-/** Device-local AES-256 key material (hex) for safety snapshots — never the caregiver passphrase. */
+/** Legacy hex snapshot key from older builds. Read once to migrate, then removed. Never written. */
 const SAFETY_SNAPSHOT_DEVICE_KEY = 'soft-steps-snapshot-device-key'
 export const SAFETY_SNAPSHOT_FORMAT = 'softsteps-safety-snapshot' as const
 const LAST_BACKUP_AT_KEY = 'soft-steps-last-backup-at'
@@ -150,31 +160,27 @@ type EncryptedSafetySnapshotBlob = {
   savedAt: string
   iv: string
   ciphertext: string
+  /** Id of the at-rest device key. Absent on legacy snapshots. */
+  keyId?: string
 }
 
-/** Random per-install key for encrypting pre-restore snapshots (not the backup passphrase). */
-function getOrCreateDeviceSnapshotKeyRaw(): Uint8Array {
-  try {
-    const existing = localStorage.getItem(SAFETY_SNAPSHOT_DEVICE_KEY)
-    if (existing && /^[0-9a-f]+$/i.test(existing) && existing.length === 64) {
-      return fromHex(existing)
-    }
-  } catch {
-    /* fall through */
-  }
-  const hex = randomSaltHex(32)
-  try {
-    localStorage.setItem(SAFETY_SNAPSHOT_DEVICE_KEY, hex)
-  } catch {
-    /* still use in-memory key for this write attempt */
-  }
-  return fromHex(hex)
-}
+/** Fallback when no at-rest key store exists. Lives only in memory for this launch. */
+let ephemeralSnapshotKey: Promise<CryptoKey> | null = null
 
-async function importDeviceSnapshotKey(): Promise<CryptoKey> {
-  const raw = getOrCreateDeviceSnapshotKeyRaw()
-  return crypto.subtle.importKey('raw', raw as BufferSource, { name: 'AES-GCM' }, false, [
+async function snapshotKey(): Promise<{ id: string; key: CryptoKey }> {
+  const dk = getDeviceKey()
+  if (dk) return dk
+  ephemeralSnapshotKey ??= crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
     'encrypt',
+    'decrypt',
+  ])
+  return { id: 'memory', key: await ephemeralSnapshotKey }
+}
+
+async function legacySnapshotKey(): Promise<CryptoKey | null> {
+  const hex = localStorage.getItem(SAFETY_SNAPSHOT_DEVICE_KEY)
+  if (!hex || !/^[0-9a-f]{64}$/i.test(hex)) return null
+  return crypto.subtle.importKey('raw', fromHex(hex) as BufferSource, { name: 'AES-GCM' }, false, [
     'decrypt',
   ])
 }
@@ -185,6 +191,7 @@ export function downloadText(filename: string, text: string, mime = 'text/plain'
   const a = document.createElement('a')
   a.href = url
   a.download = filename
+  expectSystemDialog()
   a.click()
   URL.revokeObjectURL(url)
 }
@@ -413,13 +420,10 @@ export function previewBackupPayload(payload: SoftStepsBackupPayload): BackupPre
 export async function encryptBackup(
   payload: SoftStepsBackupPayload,
   passphrase: string,
-  opts: { iterations?: number; keyHint?: 'passphrase' | 'pin' } = {},
+  opts: { iterations?: number; keyHint?: 'passphrase' | 'pin'; pin?: string } = {},
 ): Promise<SoftStepsEncryptedBackup> {
-  if (!passphrase || passphrase.length < BACKUP_MIN_PASSPHRASE_LEN) {
-    throw new Error(
-      `Passphrase must be at least ${BACKUP_MIN_PASSPHRASE_LEN} characters.`,
-    )
-  }
+  const problem = backupPassphraseProblem(passphrase, opts.pin)
+  if (problem) throw new Error(problem)
   const salt = randomSaltHex(BACKUP_SALT_BYTES)
   const iterations = opts.iterations ?? BACKUP_PASSPHRASE_ITERATIONS
   if (iterations < 10_000 || iterations > BACKUP_MAX_KDF_ITERATIONS) {
@@ -690,7 +694,8 @@ export async function writePreRestoreSafetySnapshot(
   payload: SoftStepsBackupPayload,
 ): Promise<boolean> {
   try {
-    const key = await importDeviceSnapshotKey()
+    if (isSecureStorageLocked()) return false
+    const { id, key } = await snapshotKey()
     const iv = crypto.getRandomValues(new Uint8Array(BACKUP_IV_BYTES))
     const encoded = new TextEncoder().encode(JSON.stringify(payload))
     const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded)
@@ -701,11 +706,14 @@ export async function writePreRestoreSafetySnapshot(
       savedAt: new Date().toISOString(),
       iv: bufferToBase64(iv.buffer),
       ciphertext: bufferToBase64(cipherBuf),
+      keyId: id,
     }
     const raw = JSON.stringify(blob)
     localStorage.setItem(SAFETY_SNAPSHOT_KEY, raw)
     // Confirm the write stuck (some browsers fail quietly near quota).
-    return localStorage.getItem(SAFETY_SNAPSHOT_KEY) === raw
+    if (localStorage.getItem(SAFETY_SNAPSHOT_KEY) !== raw) return false
+    localStorage.removeItem(SAFETY_SNAPSHOT_DEVICE_KEY)
+    return true
   } catch {
     return false
   }
@@ -739,7 +747,14 @@ export async function readPreRestoreSafetySnapshot(): Promise<SoftStepsBackupPay
     ) {
       return null
     }
-    const key = await importDeviceSnapshotKey()
+    let key: CryptoKey | null
+    if (enc.keyId) {
+      const current = await snapshotKey()
+      key = current.id === enc.keyId ? current.key : null
+    } else {
+      key = await legacySnapshotKey()
+    }
+    if (!key) return null
     const iv = new Uint8Array(base64ToBuffer(enc.iv))
     if (iv.byteLength !== BACKUP_IV_BYTES) return null
     const plainBuf = await crypto.subtle.decrypt(
@@ -757,8 +772,33 @@ export async function readPreRestoreSafetySnapshot(): Promise<SoftStepsBackupPay
 export function clearPreRestoreSafetySnapshot() {
   try {
     localStorage.removeItem(SAFETY_SNAPSHOT_KEY)
+    localStorage.removeItem(SAFETY_SNAPSHOT_DEVICE_KEY)
   } catch {
     /* ignore */
+  }
+}
+
+/**
+ * Re-encrypt a snapshot left by an older build with the at-rest device key,
+ * then drop the legacy hex key. An unreadable legacy snapshot is left as is.
+ */
+export async function migrateLegacySafetySnapshot(): Promise<void> {
+  try {
+    if (!getDeviceKey()) return
+    const raw = localStorage.getItem(SAFETY_SNAPSHOT_KEY)
+    if (!raw) {
+      localStorage.removeItem(SAFETY_SNAPSHOT_DEVICE_KEY)
+      return
+    }
+    const parsed = JSON.parse(raw) as { keyId?: string }
+    if (parsed?.keyId) {
+      localStorage.removeItem(SAFETY_SNAPSHOT_DEVICE_KEY)
+      return
+    }
+    const snap = await readPreRestoreSafetySnapshot()
+    if (snap) await writePreRestoreSafetySnapshot(snap)
+  } catch {
+    /* leave legacy data untouched */
   }
 }
 
@@ -900,6 +940,16 @@ export async function commitBackupRestore(
   currentSettings: ParentSettings,
   mode: RestoreMode,
 ): Promise<BackupRestoreCommit> {
+  if (isSecureStorageLocked()) {
+    return {
+      ok: false,
+      reason:
+        'Encrypted data on this device could not be opened. Resolve that in Grown-ups → Security & privacy before restoring.',
+      rolledBack: false,
+    }
+  }
+  await flushSecureStorage({ retryFailed: true })
+  const before = captureProtectedRecords()
   const safety = buildBackupPayload(currentSettings, loadAllProgress(), {
     scope: 'all-profiles',
     // Device-local rollback snapshot may keep utterance text + usage labels.
@@ -920,6 +970,11 @@ export async function commitBackupRestore(
     const nextSettings = applyBackupPayload(payload, currentSettings, mode)
     writeProgressForRestore(payload, mode)
     saveSettings(nextSettings)
+    if (!(await flushSecureStorage({ retryFailed: true }))) {
+      throw new Error('Could not save restored data (storage may be full).')
+    }
+    // A crash draft from before the restore must not bring the old board back.
+    clearBoardDraft()
     return { ok: true, settings: nextSettings }
   } catch (err) {
     let rolledBack = false
@@ -929,6 +984,7 @@ export async function commitBackupRestore(
         const restored = applyBackupPayload(snap, currentSettings, 'replace')
         writeProgressForRestore(snap, 'replace')
         saveSettings(restored)
+        await restoreProtectedRecords(before)
         rolledBack = true
       }
     } catch {

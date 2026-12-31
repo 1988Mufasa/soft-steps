@@ -2,6 +2,7 @@
  * Affirming, local-only AAC usage log — not surveillance.
  * Separates partner (adult) modeling from child presses. Pause anytime.
  */
+import { expectSystemDialog } from '../security/backgroundSession'
 
 export type AacUsageKind =
   | 'single'
@@ -71,11 +72,23 @@ export function summarizeUsage(log: AacUsageEvent[], days: 30 | 90) {
     partnerChunks: count('chunk', 'partner'),
     scripts: count('script'),
     unmetSorted,
+    searchMisses: count('search-miss'),
+    unmaskNeeds: count('unmask-need'),
     regByHour,
     childPct:
       window.filter((e) => e.actor === 'child').length /
       Math.max(1, window.filter((e) => e.kind === 'single' || e.kind === 'chunk').length),
   }
+}
+
+/** Counts only: search and word labels never go into the plaintext PDF. */
+export function unmetSummaryLines(summary: { searchMisses: number; unmaskNeeds: number }): string[] {
+  if (!summary.searchMisses && !summary.unmaskNeeds) return ['— none logged —']
+  return [
+    `  Searches with no match: ${summary.searchMisses}`,
+    `  Hidden words needed: ${summary.unmaskNeeds}`,
+    '  Search words stay on the device and are left out of this PDF.',
+  ]
 }
 
 /** Local-only IEP / progress PDF — never uploaded. jsPDF loaded on demand. */
@@ -109,9 +122,8 @@ export async function generateIepProgressPdf(opts: {
     `Child share of word/chunk taps: ${Math.round(summary.childPct * 100)}% (partner mode separates adults)`,
   )
   y += 10
-  line('Unmet searches / unmask needs (top)', 12)
-  if (!summary.unmetSorted.length) line('— none logged —')
-  else summary.unmetSorted.forEach(([label, n]) => line(`  ${label}: ${n}`))
+  line('Unmet searches / unmask needs (counts only)', 12)
+  for (const t of unmetSummaryLines(summary)) line(t)
   y += 10
   line('Regulation button use by hour (0–23)', 12)
   const peak = summary.regByHour.map((n, h) => ({ h, n })).sort((a, b) => b.n - a.n)[0]
@@ -134,6 +146,7 @@ export function downloadBlob(blob: Blob, filename: string) {
   const a = document.createElement('a')
   a.href = url
   a.download = filename
+  expectSystemDialog()
   a.click()
   window.setTimeout(() => URL.revokeObjectURL(url), 2_000)
 }

@@ -26,9 +26,13 @@ import {
 } from '../data/aacProfileTalkChrome'
 import { markGuidedSetupCustomized } from '../data/aacGuidedSetup'
 import { runAutoAgePass } from '../data/autoAgeApply'
-import { removeProfileBirthDate } from '../data/profileBirthDate'
 import { hashPin, verifyPin } from '../security/pinCrypto'
 import { markEditsSinceBackup } from '../utils/backup'
+import {
+  cleanupAfterLibraryEdit,
+  forgetRollbackCopy,
+  purgeProfileData,
+} from '../utils/localDataCleanup'
 import { pickRoutineForHour } from '../utils/routines'
 import {
   clearSessionStarted,
@@ -279,6 +283,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       next = withActiveProfileSynced(next)
       saveSettings(next)
+      if (patch.aacLibrary) cleanupAfterLibraryEdit(prev.aacLibrary, next.aacLibrary)
       if (patch.aacLibrary || patch.customAacCards) {
         markGuidedSetupCustomized(next.activeProfileId)
       }
@@ -342,6 +347,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const resetProgress = useCallback(() => {
     setProgress(resetStoredProgress(settings.activeProfileId))
+    forgetRollbackCopy()
   }, [settings.activeProfileId])
 
   const changePin = useCallback(async (pin: string) => {
@@ -439,7 +445,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const map = loadAllProgress()
       delete map[profileId]
       saveAllProgress(map)
-      removeProfileBirthDate(profileId)
+      purgeProfileData(profileId)
       const next = withActiveProfileSynced({ ...prev, profiles, activeProfileId })
       saveSettings(next)
       setProgress(loadProgress(activeProfileId))

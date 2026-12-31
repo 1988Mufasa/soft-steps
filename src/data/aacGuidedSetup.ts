@@ -3,6 +3,7 @@
  */
 
 export type GuidedSetupStepId =
+  | 'device-passcode'
   | 'customize-board'
   | 'export-backup'
   | 'ios-screen-time'
@@ -19,6 +20,13 @@ export type GuidedSetupStep = {
 }
 
 export const GUIDED_SETUP_STEPS: GuidedSetupStep[] = [
+  {
+    id: 'device-passcode',
+    title: 'Set a device passcode',
+    blurb:
+      'Turn on a passcode, PIN, or pattern for this tablet or phone (iPad: Settings → Face ID & Passcode; Android: Settings → Security → Screen lock). The device passcode keeps other people out when the screen is off. Soft Steps cannot set or check it for you.',
+    action: 'os-docs',
+  },
   {
     id: 'customize-board',
     title: 'Customize the first board',
@@ -44,21 +52,21 @@ export const GUIDED_SETUP_STEPS: GuidedSetupStep[] = [
     id: 'ios-guided-access',
     title: 'Enable Guided Access',
     blurb:
-      'Settings → Accessibility → Guided Access → On. Open Soft Steps on Talk, then triple-click to lock. Soft Steps’ math/PIN gate is only a soft deterrent.',
+      'Settings → Accessibility → Guided Access → On. Open Soft Steps on Talk, then triple-click to lock. Set a Guided Access passcode. Soft Steps’ math/PIN gate is only a soft deterrent.',
     action: 'guided-access',
   },
   {
     id: 'android-pinning',
     title: 'Android screen pinning / kiosk',
     blurb:
-      'Turn on App pinning / Screen pinning, pin Soft Steps, and use Lock-to-Talk. For stronger lockdown, use Android Enterprise Device Owner + lock task / kiosk mode (IT-managed). Soft Steps cannot block a factory reset by itself.',
+      'Turn on App pinning / Screen pinning, require the device PIN to unpin, pin Soft Steps, and use Lock-to-Talk. For stronger lockdown, use Android Enterprise Device Owner + lock task / kiosk mode (IT-managed). Soft Steps cannot block a factory reset by itself.',
     action: 'os-docs',
   },
   {
     id: 'mdm-schools',
     title: 'MDM note for schools / clinics',
     blurb:
-      'For supervised fleets: Apple School Manager + Jamf / Intune (or similar) with Supervised mode and Single App Mode / Autonomous Single App Mode, restricting erase. Soft Steps has no MDM of its own.',
+      'For supervised fleets: Apple School Manager + Jamf / Intune (or similar) with Supervised mode and Single App Mode / Autonomous Single App Mode, restricting erase. Soft Steps has no MDM of its own. In a clinic or school, follow that organization’s privacy and device rules.',
     action: 'os-docs',
   },
 ]
@@ -165,4 +173,11 @@ export function guidedSetupProgress(state: GuidedSetupState): { done: number; to
   const total = GUIDED_SETUP_STEPS.length
   const done = GUIDED_SETUP_STEPS.filter((s) => state.completed[s.id]).length
   return { done, total }
+}
+
+export function removeGuidedSetup(profileId: string) {
+  const map = readMap()
+  if (!(profileId in map)) return
+  delete map[profileId]
+  writeMap(map)
 }

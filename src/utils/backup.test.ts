@@ -47,6 +47,7 @@ import {
   STRICT_LOCK_GUARD,
 } from '../security/strictLockMode'
 import { loadSettings, saveSettings } from '../store/storage'
+import { bufferToBase64, deriveBackupKey } from '../security/pinCrypto'
 import { saveCheckIn, loadCheckInHistory } from '../data/checkIn'
 import {
   appendPartnerModel,
@@ -570,7 +571,28 @@ describe('backup encrypt / decrypt round trip (v3 passphrase)', () => {
   it('still decrypts legacy v2 PIN-iteration envelopes (version migration)', async () => {
     const payload = buildBackupPayload(DEFAULT_SETTINGS, {})
     // Simulate a v2 file: lower iterations, no format id, keyHint pin
-    const v2 = await encryptBackup(payload, '24681234', { iterations: 50_000, keyHint: 'pin' })
+    // Built by hand: new exports refuse this passphrase, but old files must still open.
+    const salt = 'ab'.repeat(16)
+    const iv = new Uint8Array(12).fill(7)
+    const key = await deriveBackupKey('24681234', salt, 50_000)
+    const cipher = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv },
+      key,
+      new TextEncoder().encode(JSON.stringify(payload)),
+    )
+    const v2: SoftStepsEncryptedBackup = {
+      version: 3,
+      encrypted: true,
+      format: BACKUP_FORMAT_ID,
+      exportedAt: payload.exportedAt,
+      kdf: 'PBKDF2-SHA256',
+      iterations: 50_000,
+      salt,
+      iv: bufferToBase64(iv.buffer),
+      ciphertext: bufferToBase64(cipher),
+      keyHint: 'pin',
+    }
+    expect(await decryptBackup(v2, '24681234')).not.toBeNull()
     const legacyEnvelope: SoftStepsEncryptedBackup = {
       ...v2,
       version: 2,
@@ -592,7 +614,9 @@ describe('backup encrypt / decrypt round trip (v3 passphrase)', () => {
   it('rejects short passphrases and uses unique salt/IV per encrypt', async () => {
     const payload = buildBackupPayload(DEFAULT_SETTINGS, {})
     await expect(encryptBackup(payload, 'short')).rejects.toThrow(/at least/)
-    expect(BACKUP_MIN_PASSPHRASE_LEN).toBe(8)
+    expect(BACKUP_MIN_PASSPHRASE_LEN).toBe(12)
+    await expect(encryptBackup(payload, 'elevenchars')).rejects.toThrow(/at least 12/)
+    await expect(encryptBackup(payload, '246824682468', { pin: '2468' })).rejects.toThrow(/PIN/)
     const a = await encryptBackup(payload, 'unique-iv-pass-a', { iterations: 50_000 })
     const b = await encryptBackup(payload, 'unique-iv-pass-a', { iterations: 50_000 })
     expect(a.salt).not.toBe(b.salt)
@@ -740,8 +764,8 @@ describe('backup meta + safety snapshot', () => {
     expect(raw).not.toContain(DEFAULT_SETTINGS.profiles[0]!.name)
     const snap = await readPreRestoreSafetySnapshot()
     expect(snap?.settings.activeProfileId).toBe(DEFAULT_SETTINGS.activeProfileId)
-    // Device key exists; caregiver passphrase never written.
-    expect(localStorage.getItem('soft-steps-snapshot-device-key')).toMatch(/^[0-9a-f]{64}$/i)
+    // No key material in localStorage.
+    expect(localStorage.getItem('soft-steps-snapshot-device-key')).toBeNull()
   })
 
   it('still reads legacy plaintext safety snapshots for one rollback', async () => {

@@ -180,7 +180,7 @@ For a shorter sign-off that separates **Playwright emulation** from **hardware-o
 6. Background Soft Steps 15+ minutes → return: session count can increment; active time paused while hidden.
 7. Clear usage log for this profile; confirm zeros. Export encrypted backup → restore → counts return (no message text stored).
 
-**Pass if:** child and adult boards both usable; usage log only after math/PIN gate; core slots fixed; auto-age opt-in stays caregiver-only.
+**Pass if:** child and adult boards both usable; usage log only after the Grown-ups PIN; core slots fixed; auto-age opt-in stays caregiver-only.
 
 ---
 
@@ -192,6 +192,16 @@ For a shorter sign-off that separates **Playwright emulation** from **hardware-o
 - [ ] Camera/mic prompts only for on-device Snap & Add / voice bank — nothing uploads to Soft Steps servers.
 - [ ] Usage log unreachable without Grown-ups gate (no `/usage` deep link).
 
+## Privacy hardening
+
+- [ ] Grown-ups → Security & privacy reports encryption with the iOS Keychain / Android Keystore.
+- [ ] Upgrade over a previous install: photos, voice clips, and message history survive.
+- [ ] Force-quit and cold start in airplane mode: Talk opens with no prompt and saved data is intact.
+- [ ] App switcher hides content (iOS blur, Android 13+ blank; Android 7–12 while Grown-ups is unlocked).
+- [ ] Home or screen lock ends the grown-up session. Talk, Speak, and emergency still work on return.
+- [ ] File picker, camera, photo library, share sheet, print, and permission prompts keep the session.
+- [ ] iOS: Guided Access status is detected and strict lock still enables when the OS request is denied.
+
 ---
 
 ## Sign-off
@@ -200,4 +210,4 @@ For a shorter sign-off that separates **Playwright emulation** from **hardware-o
 |--------|----|----------------|--------|------|--------|
 |        |    |                |        |      | Pass / Fail + notes |
 
-Failures: capture screenshot + which section (#) failed. Prefer attaching the board+progress JSON when layout/TTS issues are content-related.
+Failures: capture screenshot + which section (#) failed. Prefer describing the issue; attach board+progress JSON (unencrypted, test data only) only when layout/TTS issues are content-related.

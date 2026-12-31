@@ -1,3 +1,4 @@
+import { redactCheckInsForExport } from './aacExportSanitize'
 import { loadCheckInHistory } from '../data/checkIn'
 import type { ModuleId, ParentSettings, ProgressState } from '../types'
 
@@ -25,7 +26,9 @@ export function buildWeekInsightsText(
   profileName: string,
 ) {
   const weekStart = startOfWeek()
-  const checkIns = loadCheckInHistory().filter((c) => new Date(c.at) >= weekStart)
+  const checkIns = redactCheckInsForExport(loadCheckInHistory()).filter(
+    (c) => new Date(c.at) >= weekStart,
+  )
   const lines: string[] = [
     'Soft Steps — week summary',
     `Kid: ${profileName}`,
@@ -47,9 +50,10 @@ export function buildWeekInsightsText(
   } else {
     for (const c of checkIns.slice(0, 12)) {
       lines.push(
-        `- ${new Date(c.at).toLocaleString()}: ${c.feelingLabel} · ${c.needLabel} — ${c.sentence}`,
+        `- ${new Date(c.at).toLocaleString()}: ${c.feelingLabel} · ${c.needLabel}`,
       )
     }
+    lines.push('- Check-in sentences stay on the device and are left out of this summary.')
   }
 
   lines.push('', 'Practice streaks')

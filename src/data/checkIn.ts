@@ -1,3 +1,4 @@
+import { secureStorage } from '../security/secureStorage'
 export type CheckInFeeling = {
   id: string
   label: string
@@ -218,7 +219,7 @@ const HISTORY_KEY = 'soft-steps-checkin-history'
 
 export function loadCheckInHistory(): SavedCheckIn[] {
   try {
-    const raw = localStorage.getItem(HISTORY_KEY)
+    const raw = secureStorage.getItem(HISTORY_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw) as SavedCheckIn[]
     return Array.isArray(parsed) ? parsed.slice(0, 12) : []
@@ -230,14 +231,14 @@ export function loadCheckInHistory(): SavedCheckIn[] {
 export function saveCheckIn(entry: SavedCheckIn) {
   const prev = loadCheckInHistory()
   const next = [entry, ...prev].slice(0, 12)
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
+  secureStorage.setItem(HISTORY_KEY, JSON.stringify(next))
   return next
 }
 
 /** Replace full history (backup restore). Keeps newest 40. */
 export function replaceCheckInHistory(entries: SavedCheckIn[]) {
   const next = (Array.isArray(entries) ? entries : []).slice(0, 40)
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
+  secureStorage.setItem(HISTORY_KEY, JSON.stringify(next))
   return next
 }
 

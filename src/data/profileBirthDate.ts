@@ -3,6 +3,7 @@
  * strict-lock recovery hash). Settings / backups / Admin JSON keep only the
  * opt-in flag on the profile — never YYYY-MM-DD.
  */
+import { secureStorage } from '../security/secureStorage'
 
 export type ProfileBirthDate = {
   /** Local calendar birth date as YYYY-MM-DD (no time zone offset stored). */
@@ -27,7 +28,7 @@ export function isValidBirthIsoDate(raw: string | undefined | null): raw is stri
 
 function readMap(): BirthDateMap {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = secureStorage.getItem(STORAGE_KEY)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as unknown
     if (!parsed || typeof parsed !== 'object') return {}
@@ -47,7 +48,7 @@ function readMap(): BirthDateMap {
 
 function writeMap(map: BirthDateMap) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map))
+    secureStorage.setItem(STORAGE_KEY, JSON.stringify(map))
   } catch {
     /* quota / private mode */
   }
@@ -77,7 +78,7 @@ export function removeProfileBirthDate(profileId: string) {
 /** Test helper — clears the device-local birth-date store. */
 export function resetProfileBirthDatesForTests() {
   try {
-    localStorage.removeItem(STORAGE_KEY)
+    secureStorage.removeItem(STORAGE_KEY)
   } catch {
     /* ignore */
   }

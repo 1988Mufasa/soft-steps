@@ -1,3 +1,5 @@
+import { handleAppBackground, handleAppForeground } from './security/backgroundSession'
+import { secureStorage } from './security/secureStorage'
 import { Capacitor } from '@capacitor/core'
 import { ensureVoicesLoaded } from './audio/voices'
 
@@ -78,7 +80,7 @@ function isTalkPath(pathname = window.location.pathname) {
 
 function boardLockedFromStorage(): boolean {
   try {
-    const raw = localStorage.getItem('soft-steps-settings')
+    const raw = secureStorage.getItem('soft-steps-settings')
     if (!raw) return false
     const parsed = JSON.parse(raw) as {
       aacLibrary?: { prefs?: { boardLocked?: boolean; strictLockMode?: boolean } }
@@ -168,6 +170,9 @@ export async function initMobileShell() {
     App.addListener('appStateChange', ({ isActive }) => {
       if (isActive && wakeLockWanted) void requestWakeLock()
     })
+    // pause/resume track real backgrounding; appStateChange also fires for iOS alerts.
+    void App.addListener('pause', () => handleAppBackground())
+    void App.addListener('resume', () => handleAppForeground())
   } catch {
     /* plugin unavailable */
   }

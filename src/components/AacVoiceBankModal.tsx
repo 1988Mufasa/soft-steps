@@ -1,3 +1,4 @@
+import { getUserMediaKeepingSession } from '../security/backgroundSession'
 import { useMemo, useRef, useState } from 'react'
 import type { AacButton } from '../data/aacPresets'
 
@@ -43,7 +44,7 @@ export function AacVoiceBankModal({ buttons, voiceBank, onSave, onClear, onClose
       return
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const stream = await getUserMediaKeepingSession({ audio: true })
       const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
         ? 'audio/webm;codecs=opus'
         : MediaRecorder.isTypeSupported('audio/webm')

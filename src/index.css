@@ -8166,3 +8166,100 @@ html[data-reduced-motion='true'] .aac-comm-card.is-model-glow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* —— Privacy hardening —— */
+.plaintext-export-backdrop,
+.adult-gate-backdrop[data-testid='destructive-confirm'] {
+  z-index: 200;
+}
+.plaintext-export-backdrop .adult-gate-modal p {
+  color: var(--ink, #2c3a4a);
+}
+.plaintext-export-actions {
+  flex-wrap: wrap;
+}
+.pin-gate {
+  width: min(420px, 100%);
+  max-height: 92dvh;
+  overflow: auto;
+  margin: 0 auto;
+  color: var(--ink, #2c3a4a);
+}
+.pin-gate .parent-lock {
+  background: var(--surface, #ffffff);
+  color: var(--ink, #2c3a4a);
+}
+.pin-gate .parent-lock h1,
+.pin-gate .parent-lock p,
+.pin-gate .parent-lock label {
+  color: var(--ink, #2c3a4a);
+}
+.secure-storage-notice {
+  position: fixed;
+  left: 50%;
+  top: 0.25rem;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(92vw, 560px);
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  background: #fff7e0;
+  color: #3d2f00;
+  border: 1px solid #d9b44a;
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+.secure-storage-notice button {
+  pointer-events: auto;
+  color: #3d2f00;
+}
+@media (max-height: 500px) {
+  .plaintext-export-backdrop .adult-gate-modal,
+  .pin-gate .parent-lock {
+    width: min(640px, 94vw);
+    max-width: 94vw;
+    padding: 0.75rem 1rem;
+    gap: 0.35rem;
+  }
+  .pin-gate {
+    width: min(640px, 94vw);
+  }
+  .plaintext-export-backdrop h2,
+  .pin-gate .parent-lock h1 {
+    font-size: 1.15rem;
+    margin: 0;
+  }
+  .plaintext-export-backdrop .adult-gate-modal p,
+  .pin-gate .parent-lock p {
+    margin: 0.2rem 0;
+    font-size: 0.85rem;
+  }
+}
+#aac-print-root {
+  display: none;
+}
+@media print {
+  body.is-printing-board > *:not(#aac-print-root) {
+    display: none !important;
+  }
+  body.is-printing-board {
+    overflow: visible !important;
+    height: auto !important;
+    background: #fff !important;
+  }
+  body.is-printing-board #aac-print-root {
+    display: block;
+    font-family: system-ui, sans-serif;
+    padding: 16px;
+    color: #111;
+  }
+  #aac-print-root h1 { font-size: 20px; margin: 0 0 8px; color: #111; }
+  #aac-print-root h2 { font-size: 16px; margin: 18px 0 8px; color: #111; }
+  #aac-print-root .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  #aac-print-root .tile { border: 3px solid #333; border-radius: 12px; padding: 10px; text-align: center; min-height: 72px; break-inside: avoid; }
+  #aac-print-root .emoji { font-size: 28px; }
+  #aac-print-root .label { font-weight: 800; margin-top: 4px; }
+}

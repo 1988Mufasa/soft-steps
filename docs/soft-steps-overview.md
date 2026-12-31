@@ -1,6 +1,6 @@
 # Soft Steps
 
-**Autism AAC communication device** for non-verbal children (ages 3–13) and adults (Capacitor iOS/Android + Home Screen install). Offline after install. Browser preview is for development only. Guided setup presets cover Kid / Early Communicator, Adult / Literate (keyboard-first), and Adult Symbol / Aphasia; caregivers can still fine-tune age bands or adult communication levels. Dual-mode Talk builds sentences with symbols, an offline QWERTY keyboard, or a mix. A grown-up-only usage log tracks sessions, messages spoken, and active time on-device.
+**Autism AAC communication device** for non-verbal children (ages 3–18) and adults (Capacitor iOS/Android + Home Screen install). Offline after install. Browser preview is for development only. Guided setup presets cover Kid / Early Communicator, Adult / Literate (keyboard-first), and Adult Symbol / Aphasia; caregivers can still fine-tune age bands or adult communication levels. Dual-mode Talk builds sentences with symbols, an offline QWERTY keyboard, or a mix. A grown-up-only usage log tracks sessions, messages spoken, and active time on-device.
 
 Soft Steps is **not** a learning / school-games app.
 
@@ -13,7 +13,6 @@ Soft Steps is **not** a learning / school-games app.
 ```bash
 git clone https://github.com/1988Mufasa/soft-steps.git
 cd soft-steps
-git checkout cursor/aac-first-home-5418
 chmod +x scripts/run-local.sh
 ./scripts/run-local.sh
 ```
@@ -26,11 +25,9 @@ Healthy boot prints Vite ready + `Local: http://127.0.0.1:5173/`. Leave Terminal
 |-------|------|
 | **`/`** | **Talk board** — only kid home (Core Words, Speak/strip/Clear, folders, QuickFires, Topics) |
 | `/talk/edit` | Grown-up AAC editor (PIN) |
-| `/schedule/*` | First–Then communication support |
-| `/check-in`, `/feelings` | Feelings / body communication |
-| `/calm`, `/meltdown` | Regulation |
-| `/stories` | Optional social stories (not a games hub) |
-| `/parent/*` | Grown-ups AAC setup |
+| `/parent`, `/parent/dashboard` | Grown-ups AAC setup (PIN) |
+| `/privacy` | Privacy policy |
+| `/schedule/*` `/check-in` `/feelings` `/calm` `/meltdown` `/stories` | **Redirect to Talk**. First–Then, body check, feelings, and calm live on the Talk board |
 | `/abc` `/hub` `/online` `/videos` … | **Redirect to Talk** (former learning surfaces) |
 
 Kids always land on Talk. There is no hub that markets learning modules.
@@ -67,6 +64,13 @@ Screenshots: `media/aac-main-fit-screen.png`, `media/aac-main-decluttered.png`, 
 Game page files may still exist in the repo but are **unlinked** (routes redirect home). `AacLearnPanel` / learn destinations deleted.
 
 
+## Privacy & security
+
+- Sensitive data (message history, check-ins, session notes, photos, voice clips, birth dates, coordinates) is AES-GCM encrypted on device. The key lives in the iOS Keychain, Android Keystore, or a non-extractable WebCrypto key. Details and limits: [`SECURITY.md`](./SECURITY.md).
+- Message history, session notes, check-in sentences, and the usage log need the Grown-ups PIN. The grown-up session ends when the app is backgrounded.
+- Unencrypted exports show a warning first. New encrypted backups need a passphrase of at least 12 characters.
+- Soft Steps is not a HIPAA covered service and makes no HIPAA compliance claim.
+
 ## Therapist features (shipped on device)
 
 Working offline UI on Talk (core motor-planning slots **never move**):
@@ -80,7 +84,7 @@ Working offline UI on Talk (core motor-planning slots **never move**):
   - Screenshot: `media/aac-context-zoo-pack.png`
   - Screenshots: `media/aac-context-time-bucket.png`, `media/aac-context-partner-boost.png`, `media/aac-context-place-zoo.png`
 - **Speech → AAC map** — Web Speech Recognition when available; grown-ups teach approximation → clear phrase (on-device only, no cloud voice training). Unsupported browsers get typed maps + TTS.
-- **Board JSON export/import** — clinic↔home offline share (no accounts).
+- **Board JSON export/import** — offline share (no accounts). Unencrypted; warns first.
 
 Screenshots: `media/aac-therapist-context-gestalt.png`, `media/aac-therapist-context-meal.png`, `media/aac-therapist-regulation.png`
 
@@ -97,7 +101,7 @@ Core 4×4 motor-planning slots **never auto-rearrange** on updates, new words, p
 | **First–Then** | Collapsible First–Then / visual schedule **inside Talk** (not a separate app) | `media/aac-mvp-core-first-then.png` |
 | **Masking** | Menu → Swipe-mask vocabulary: paint across tiles to dim/hide; Clear all masks; positions stay | `media/aac-mvp-mask-symbol-text.png` |
 | **Motor access** | Touch-exit (activate on lift), dwell, edge/palm dead zones (12/24/40px), tremor cooldown, scanning. Access panel documents eye-gaze as future hardware. | Access panel + edge pad CSS |
-| **Age 3–13** | Symbol↔Text slider (slots unchanged). Mature icon preference = Mulberry display mode. Peer packs on Topics: Playground banter, Gaming, Funny reactions (bruh / no way / my turn…) | `media/aac-mvp-peer-packs-topics.png`, `media/aac-mvp-peer-playground.png` |
+| **Age 3–18** | Symbol↔Text slider (slots unchanged). Mature icon preference = Mulberry display mode. Peer packs on Topics: Playground banter, Gaming, Funny reactions (bruh / no way / my turn…) | `media/aac-mvp-peer-packs-topics.png`, `media/aac-mvp-peer-playground.png` |
 
 ## AAC MVP wave 2 — gatekeeper, roles, data, team sync
 
@@ -136,9 +140,9 @@ Keeps decluttered one-screen Talk; core motor-planning slots **never rearrange**
 |---|---------|----------|
 | 1 | **Voice banking** | Grown-ups record short local clips for core (+ optional fringe). Speak/tap prefers banked clip over OS TTS when present. Manage/delete in Editor / Full Admin → Voice banking. |
 | 2 | **Find / recent strip** | Search icon opens a thin strip on Core. Search or recent-word chips add to the sentence strip without leaving Core or moving slots. Hidden when closed. |
-| 3 | **Message history** | Last spoken utterances keyed by child profile (`localStorage`). ⋯ → Message history: re-speak, clear, pause logging. No upload. |
+| 3 | **Message history** | Last spoken utterances keyed by profile (encrypted on device). ⋯ → Edit Mode → Message history (PIN): re-speak, clear, pause logging. No upload. |
 | 4 | **Scanning / switch** | Linear or row→column auto-scan; Pause; Space/Enter/Select. Access panel documents the single-switch path. Touch-exit / dwell / edge pads unchanged. |
-| 5 | **Backup restore UX** | One-tap **board + progress** JSON (Admin Team sync + Grown-ups). Clinic↔home friendly; accepts legacy board-only JSON too. Encrypted full-app backup still available. |
+| 5 | **Backup restore UX** | **Board + progress** JSON (Admin Team sync + Grown-ups), unencrypted, with a warning first; accepts legacy board-only JSON too. Use the encrypted full-app backup for personal or health-related content. |
 | 6 | **Store packaging** | `npx cap sync` after build; `docs/STORE_PACKAGING.md` has TestFlight + Play Internal steps Daniel runs on a Mac (no Apple/Google credentials in cloud). |
 
 Also: partner ASR lang tracks board EN/ES; ES word-form tables for common core ids.
@@ -211,14 +215,14 @@ Remediation wave closed audit items 1–5 (phonics letter highlight, fuller ES, 
 
 Full prioritized audit (bugs / UX / gaps / security / ship readiness): [`docs/soft-steps-audit.md`](./soft-steps-audit.md) (store copy under Project docs).
 
-## Saved branch / PR
+## History
 
-- Branch: `cursor/parent-slp-feature-wave-c5b3`
-- PR: https://github.com/1988Mufasa/soft-steps/pull/7
+- Current branch: `main`
+- Prior: `cursor/parent-slp-feature-wave-c5b3` · https://github.com/1988Mufasa/soft-steps/pull/7
 - Prior merged: `cursor/aac-next-six-da69` · https://github.com/1988Mufasa/soft-steps/pull/6
 - Prior: `cursor/aac-device-upgrades-62fd` · https://github.com/1988Mufasa/soft-steps/pull/5
 - Prior AAC MVP: `cursor/aac-first-home-5418` · https://github.com/1988Mufasa/soft-steps/pull/2
-- CI: no GitHub Actions workflows in this repo
+- CI: `.github/workflows/ci.yml` and `.github/workflows/ios-simulator.yml`
 - Capacitor: `npm run mobile:ios` / `mobile:android` — Daniel signs on Mac (`docs/STORE_PACKAGING.md`)
 
 ## Key paths

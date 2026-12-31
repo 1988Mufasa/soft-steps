@@ -1,3 +1,4 @@
+import { expectSystemDialog } from '../security/backgroundSession'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AAC_PLACES,
@@ -215,6 +216,7 @@ export function AacContextBar({
       }
       recog.onend = () => setListening(false)
       try {
+        expectSystemDialog()
         recog.start()
         setListening(true)
       } catch {

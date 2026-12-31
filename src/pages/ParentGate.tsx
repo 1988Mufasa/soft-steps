@@ -37,7 +37,7 @@ export function ParentGate() {
     clearPinFailures()
     openParentSession()
     unlockNewSession()
-    navigate('/parent/dashboard')
+    navigate(`/parent/dashboard${window.location.hash}`)
   }
 
   const onSubmit = async (e: FormEvent) => {

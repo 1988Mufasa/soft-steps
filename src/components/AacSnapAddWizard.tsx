@@ -1,3 +1,4 @@
+import { getUserMediaKeepingSession } from '../security/backgroundSession'
 import { useRef, useState } from 'react'
 import type { AacButton, AacPrefs } from '../data/aacPresets'
 import { mulberryUrl, resolveMulberryFileSync } from '../data/mulberrySymbols'
@@ -81,7 +82,7 @@ export function AacSnapAddWizard({
 
   const startMic = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const stream = await getUserMediaKeepingSession({ audio: true })
       const mr = new MediaRecorder(stream)
       chunks.current = []
       mr.ondataavailable = (e) => {

@@ -1,3 +1,5 @@
+import { PinGate } from './PinGate'
+import { usePlaintextExportWarning } from '../hooks/usePlaintextExportWarning'
 import { useMemo, useRef, useState } from 'react'
 import type { AacLibrary, AacPrefs } from '../data/aacPresets'
 import type { AacUsageEvent } from '../data/aacUsage'
@@ -16,7 +18,7 @@ import {
 import { AacDeviceHandoff } from './AacDeviceHandoff'
 import { DestructiveConfirmModal } from './DestructiveConfirmModal'
 import { DESTRUCTIVE_ACTIONS } from '../security/destructiveActions'
-import { isParentSessionValid } from '../security/parentSession'
+import { isFullParentSessionValid } from '../security/parentSession'
 import {
   AAC_SENSORY_THEMES,
   AAC_STIM_DAMPENING,
@@ -61,14 +63,29 @@ export function AacAdminPortal({
   const [importMsg, setImportMsg] = useState('')
   const [pendingImport, setPendingImport] = useState<ReturnType<typeof parseFlexibleAacImport>>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [importPinOpen, setImportPinOpen] = useState(false)
+  const { confirmPlaintextExport, plaintextExportModal } = usePlaintextExportWarning()
   const summary30 = useMemo(() => summarizeUsage(usageLog, 30), [usageLog])
 
   const makePdf = (days: 30 | 90) => {
-    void generateIepProgressPdf({
-      childLabel,
-      log: usageLog,
-      days,
-    }).then((blob) => downloadBlob(blob, `soft-steps-aac-progress-${days}d.pdf`))
+    confirmPlaintextExport('iep-pdf', () => {
+      void generateIepProgressPdf({
+        childLabel,
+        log: usageLog,
+        days,
+      }).then((blob) => downloadBlob(blob, `soft-steps-aac-progress-${days}d.pdf`))
+    })
+  }
+
+  const PIN_REQUIRED = 'Grown-ups PIN required before importing a board.'
+
+  const startImport = () => {
+    if (isFullParentSessionValid()) {
+      fileRef.current?.click()
+      return
+    }
+    setImportMsg('')
+    setImportPinOpen(true)
   }
 
   const exportDevice = () => {
@@ -89,8 +106,8 @@ export function AacAdminPortal({
         setImportMsg('That file is not a Soft Steps AAC package.')
         return
       }
-      if (!isParentSessionValid()) {
-        setImportMsg('Grown-up math unlock required before importing a board.')
+      if (!isFullParentSessionValid()) {
+        setImportMsg(PIN_REQUIRED)
         return
       }
       setPendingImport(parsed)
@@ -100,6 +117,11 @@ export function AacAdminPortal({
 
   const confirmAdminImport = () => {
     if (!pendingImport) return
+    if (!isFullParentSessionValid()) {
+      setPendingImport(null)
+      setImportMsg(PIN_REQUIRED)
+      return
+    }
     const library = applyFlexibleAacImport(pendingImport)
     onImportLibrary(library)
     setImportMsg(
@@ -231,7 +253,7 @@ export function AacAdminPortal({
         <div className="aac-admin-pane">
           <AacDeviceHandoff
             onExportPackage={exportDevice}
-            onImportPackage={() => fileRef.current?.click()}
+            onImportPackage={startImport}
             onOpenQr={onOpenQr}
           />
           <input
@@ -244,13 +266,30 @@ export function AacAdminPortal({
               e.target.value = ''
             }}
           />
+          {importPinOpen ? (
+            <PinGate title="PIN to import a board" onCancel={() => setImportPinOpen(false)}>
+              <div className="confirm-row" data-testid="admin-import-unlocked">
+                {/* A fresh tap keeps the file picker inside a user gesture. */}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setImportPinOpen(false)
+                    startImport()
+                  }}
+                >
+                  Choose file to import…
+                </button>
+              </div>
+            </PinGate>
+          ) : null}
           {importMsg ? (
             <p className="form-error" role="status" style={{ marginTop: '0.5rem' }}>
               {importMsg}
             </p>
           ) : null}
           <div className="confirm-row" style={{ marginTop: '0.75rem' }}>
-            <button type="button" className="btn btn-ghost" onClick={onExportBackup}>
+            <button type="button" className="btn btn-ghost" onClick={() => confirmPlaintextExport('admin-json', onExportBackup)}>
               Board-only JSON (no progress)
             </button>
             <button type="button" className="btn btn-secondary" onClick={onOpenVoiceBank}>
@@ -258,8 +297,7 @@ export function AacAdminPortal({
             </button>
           </div>
           <p className="fine-print">
-            Board-only JSON is a small share file. Prefer Download board + progress for classroom
-            handoff.
+            Board-only JSON is an unencrypted share file without progress.
           </p>
           <h4>Weekly coaching prompts</h4>
           <label className="check-line">
@@ -363,6 +401,7 @@ export function AacAdminPortal({
           </button>
         </div>
       ) : null}
+      {plaintextExportModal}
       {pendingImport ? (
         <DestructiveConfirmModal
           spec={DESTRUCTIVE_ACTIONS['import-board']}

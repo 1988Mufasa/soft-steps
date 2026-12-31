@@ -2,6 +2,7 @@
  * Crash-safe Talk board autosave + local storage pressure checks.
  * Recovery draft is local-only (COPPA-safe); never uploaded.
  */
+import { secureStorage } from '../security/secureStorage'
 
 import type { AacLibrary } from '../data/aacPresets'
 
@@ -36,7 +37,7 @@ export function saveBoardDraft(profileId: string, library: AacLibrary) {
       profileId,
       library,
     }
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+    secureStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
   } catch {
     /* quota — surface via estimateStoragePressure */
   }
@@ -44,7 +45,7 @@ export function saveBoardDraft(profileId: string, library: AacLibrary) {
 
 export function loadBoardDraft(): AacBoardDraft | null {
   try {
-    const raw = localStorage.getItem(DRAFT_KEY)
+    const raw = secureStorage.getItem(DRAFT_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as AacBoardDraft
     if (!parsed?.library || typeof parsed.savedAt !== 'number') return null
@@ -56,7 +57,7 @@ export function loadBoardDraft(): AacBoardDraft | null {
 
 export function clearBoardDraft() {
   try {
-    localStorage.removeItem(DRAFT_KEY)
+    secureStorage.removeItem(DRAFT_KEY)
   } catch {
     /* ignore */
   }

@@ -2,6 +2,7 @@
  * Local last-utterance history for communication partners.
  * Profile-keyed, on-device only — never uploaded.
  */
+import { secureStorage } from '../security/secureStorage'
 
 export type AacMessageHistoryEntry = {
   id: string
@@ -23,7 +24,7 @@ export const AAC_MESSAGE_HISTORY_MAX = 40
 
 function loadMap(): Record<string, AacMessageHistoryState> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = secureStorage.getItem(STORAGE_KEY)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as Record<string, AacMessageHistoryState>
     if (!parsed || typeof parsed !== 'object') return {}
@@ -35,7 +36,7 @@ function loadMap(): Record<string, AacMessageHistoryState> {
 
 function saveMap(map: Record<string, AacMessageHistoryState>) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map))
+    secureStorage.setItem(STORAGE_KEY, JSON.stringify(map))
   } catch {
     /* quota / private mode */
   }

@@ -1,5 +1,5 @@
 /**
- * One-tap clinic↔home package: AAC board library + local progress (+ optional message history).
+ * Unencrypted board + progress package (includes mastery labels). New exports omit message history; older files that carry it still import.
  * Plain JSON download/share — no cloud accounts. Grown-up gated in UI.
  * Parse never writes side stores; apply runs only after caregiver confirm.
  */

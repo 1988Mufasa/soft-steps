@@ -3,6 +3,7 @@
  * Tracks level, mastered words/phrases, sessions, and streaks.
  */
 
+import { secureStorage } from '../security/secureStorage'
 import type { AgeBand, AgeSetting } from './ageBands'
 import { isAdultAgeSetting, normalizeAgeSetting } from './ageBands'
 
@@ -89,7 +90,7 @@ function yesterdayKey(fromKey: string): string {
 
 function loadMap(): Record<string, AacProgressState> {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = secureStorage.getItem(STORAGE_KEY)
     if (!raw) return {}
     const parsed = JSON.parse(raw) as Record<string, AacProgressState>
     if (!parsed || typeof parsed !== 'object') return {}
@@ -101,7 +102,7 @@ function loadMap(): Record<string, AacProgressState> {
 
 function saveMap(map: Record<string, AacProgressState>) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(map))
+    secureStorage.setItem(STORAGE_KEY, JSON.stringify(map))
   } catch {
     /* quota / private mode */
   }

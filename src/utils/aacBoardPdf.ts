@@ -1,3 +1,4 @@
+import { expectSystemDialog } from '../security/backgroundSession'
 import {
   coreButtonsInViewport,
   fringeCategories,
@@ -5,7 +6,13 @@ import {
   type AacLibrary,
 } from '../data/aacPresets'
 
-/** Open a printable low-tech AAC board backup in a new window. */
+const PRINT_ROOT_ID = 'aac-print-root'
+const PRINTING_CLASS = 'is-printing-board'
+
+/**
+ * Print a low-tech AAC board from the current page. Staying in the same page
+ * avoids pop-up blockers and keeps the grown-up session through the print dialog.
+ */
 export function printAacBoard(library: AacLibrary) {
   const core = coreButtonsInViewport(library).filter((b) => !b.masked)
   const folders = fringeCategories(library)
@@ -32,26 +39,27 @@ export function printAacBoard(library: AacLibrary) {
     }
     rows.push('</div>')
   }
-  const html = `<!doctype html><html><head><meta charset="utf-8"/><title>Soft Steps AAC Board</title>
-  <style>
-    body{font-family:system-ui,sans-serif;padding:16px;color:#111}
-    h1{font-size:20px;margin:0 0 8px}
-    h2{font-size:16px;margin:18px 0 8px}
-    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-    .tile{border:3px solid #333;border-radius:12px;padding:10px;text-align:center;min-height:72px}
-    .emoji{font-size:28px}
-    .label{font-weight:800;margin-top:4px}
-    @media print{.tile{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-  </style></head><body>${rows.join('\n')}</body></html>`
-  const w = window.open('', '_blank', 'noopener,noreferrer,width=900,height=700')
-  if (!w) return false
-  w.document.write(html)
-  w.document.close()
-  w.focus()
-  window.setTimeout(() => {
-    w.print()
-  }, 250)
-  return true
+  document.getElementById(PRINT_ROOT_ID)?.remove()
+  const root = document.createElement('div')
+  root.id = PRINT_ROOT_ID
+  root.innerHTML = rows.join('\n')
+  document.body.appendChild(root)
+  document.body.classList.add(PRINTING_CLASS)
+
+  const cleanup = () => {
+    window.removeEventListener('afterprint', cleanup)
+    root.remove()
+    document.body.classList.remove(PRINTING_CLASS)
+  }
+  window.addEventListener('afterprint', cleanup)
+  expectSystemDialog()
+  try {
+    window.print()
+    return true
+  } catch {
+    cleanup()
+    return false
+  }
 }
 
 function escapeHtml(s: string) {

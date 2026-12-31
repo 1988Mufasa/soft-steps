@@ -36,14 +36,16 @@ public class ScreenPinningPlugin: CAPPlugin, CAPBridgedPlugin {
         let enabled = call.getBool("enabled") ?? true
         // Only succeeds when the system allows the app to toggle Guided Access
         // (commonly MDM Single App Mode). Otherwise caregivers use the manual kit.
-        UIAccessibility.requestGuidedAccessSession(enabled: enabled) { success in
-            call.resolve([
-                "ok": success,
-                "supported": true,
-                "message": success
-                    ? (enabled ? "Guided Access session started." : "Guided Access session ended.")
-                    : "Request denied. Enable Guided Access manually (Settings → Accessibility) or use MDM Single App Mode."
-            ])
+        DispatchQueue.main.async {
+            UIAccessibility.requestGuidedAccessSession(enabled: enabled) { success in
+                call.resolve([
+                    "ok": success,
+                    "supported": true,
+                    "message": success
+                        ? (enabled ? "Guided Access session started." : "Guided Access session ended.")
+                        : "Request denied. Enable Guided Access manually (Settings → Accessibility) or use MDM Single App Mode."
+                ])
+            }
         }
     }
 }

@@ -2,7 +2,7 @@
  * Silent device-local usage tracking — no UI.
  * Records sessions, active foreground time, and spoken sentences
  * tagged by the active profile. The caregiver Usage log view is separate
- * and only mounts behind the grown-up math gate.
+ * and only mounts behind the Grown-ups PIN.
  */
 
 import { useCallback, useEffect, useRef } from 'react'

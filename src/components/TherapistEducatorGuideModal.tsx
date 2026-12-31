@@ -1,3 +1,4 @@
+import { withSystemDialog } from '../security/backgroundSession'
 import { useState } from 'react'
 import { downloadText } from '../utils/backup'
 import {
@@ -48,11 +49,13 @@ export function TherapistEducatorGuideModal({ onClose }: Props) {
     const text = buildTherapistEducatorGuideText()
     if (navigator.share) {
       try {
-        await navigator.share({
-          title: 'Soft Steps — for therapists & educators',
-          text,
-          url: SOFT_STEPS_APP_LINK,
-        })
+        await withSystemDialog(() =>
+          navigator.share({
+            title: 'Soft Steps — for therapists & educators',
+            text,
+            url: SOFT_STEPS_APP_LINK,
+          }),
+        )
         setShareStatus('Guide shared.')
         return
       } catch (err) {
@@ -101,6 +104,9 @@ export function TherapistEducatorGuideModal({ onClose }: Props) {
             </li>
           ))}
         </ul>
+        <p className="fine-print">
+          Soft Steps is not a HIPAA covered service and does not claim HIPAA compliance. It hosts no health data, so there is no BAA. Follow your organization’s privacy and device rules.
+        </p>
 
         <div className="therapist-guide-actions">
           <button

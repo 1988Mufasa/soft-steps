@@ -2,6 +2,7 @@
  * Clear grown-up “copy to another device” flow — offline only, no cloud accounts.
  * Phone / tablet / home / school handoff via JSON backup or folder QR.
  */
+import { usePlaintextExportWarning } from '../hooks/usePlaintextExportWarning'
 
 type Props = {
   onExportPackage: () => void
@@ -16,6 +17,7 @@ export function AacDeviceHandoff({
   onOpenQr,
   compact = false,
 }: Props) {
+  const { confirmPlaintextExport, plaintextExportModal } = usePlaintextExportWarning()
   return (
     <div className={`aac-device-handoff${compact ? ' is-compact' : ''}`}>
       <h3 className="aac-access-subhead">Copy to another device</h3>
@@ -23,6 +25,11 @@ export function AacDeviceHandoff({
         Soft Steps stays offline — no login. Share a JSON file (AirDrop, USB, school drive) or a
         folder QR. Import on the other phone / tablet / home / school device. PWA works offline after
         install.
+      </p>
+      <p className="fine-print" data-testid="handoff-plaintext-note">
+        <strong>These JSON files and QR codes are not encrypted.</strong> For personal or
+        health-related content, use the encrypted .softsteps-backup in Grown-ups → Backup &amp;
+        restore.
       </p>
       <ol className="aac-handoff-steps">
         <li>
@@ -39,7 +46,7 @@ export function AacDeviceHandoff({
         </li>
       </ol>
       <div className="confirm-row">
-        <button type="button" className="btn btn-primary" onClick={onExportPackage}>
+        <button type="button" className="btn btn-primary" onClick={() => confirmPlaintextExport('device-package', onExportPackage)}>
           1. Download board + progress
         </button>
         <button type="button" className="btn btn-secondary" onClick={onImportPackage}>
@@ -52,9 +59,9 @@ export function AacDeviceHandoff({
         ) : null}
       </div>
       <p className="fine-print">
-        Large photo / voice boards: use the JSON file (QR strips photos). For a full settings backup
-        with PIN encryption, use Grown-ups → Backup &amp; restore.
+        Large photo / voice boards: use a file (QR strips photos). Importing needs the Grown-ups PIN.
       </p>
+      {plaintextExportModal}
     </div>
   )
 }

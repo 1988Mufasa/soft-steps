@@ -63,31 +63,33 @@ type Box = { id: string; x: number; y: number; w: number; h: number }
 async function prepareAacState(page: Page, prefs: AacPrefPatch) {
   await page.addInitScript(
     ({ settingsKey, draftKey, patch }) => {
-      localStorage.removeItem(draftKey)
-      let current: Record<string, unknown> = {}
-      try {
-        const raw = localStorage.getItem(settingsKey)
-        if (raw) current = JSON.parse(raw) as Record<string, unknown>
-      } catch {
-        current = {}
-      }
-      const library =
-        current.aacLibrary && typeof current.aacLibrary === 'object'
-          ? (current.aacLibrary as Record<string, unknown>)
-          : {}
-      const existingPrefs =
-        library.prefs && typeof library.prefs === 'object'
-          ? (library.prefs as Record<string, unknown>)
-          : {}
-      current.aacLibrary = {
-        ...library,
-        prefs: {
-          ...existingPrefs,
-          ...patch,
-          setupComplete: true,
-        },
-      }
-      localStorage.setItem(settingsKey, JSON.stringify(current))
+      ;(window.__SOFT_STEPS_E2E_SEEDS__ ??= []).push((store) => {
+        store.removeItem(draftKey)
+        let current: Record<string, unknown> = {}
+        try {
+          const raw = store.getItem(settingsKey)
+          if (raw) current = JSON.parse(raw) as Record<string, unknown>
+        } catch {
+          current = {}
+        }
+        const library =
+          current.aacLibrary && typeof current.aacLibrary === 'object'
+            ? (current.aacLibrary as Record<string, unknown>)
+            : {}
+        const existingPrefs =
+          library.prefs && typeof library.prefs === 'object'
+            ? (library.prefs as Record<string, unknown>)
+            : {}
+        current.aacLibrary = {
+          ...library,
+          prefs: {
+            ...existingPrefs,
+            ...patch,
+            setupComplete: true,
+          },
+        }
+        store.setItem(settingsKey, JSON.stringify(current))
+      })
     },
     { settingsKey: SETTINGS_KEY, draftKey: DRAFT_KEY, patch: prefs },
   )
@@ -301,26 +303,28 @@ test.describe('AAC device matrix', () => {
       talkSurface: 'symbols',
     })
     await page.addInitScript(() => {
-      try {
-        const raw = localStorage.getItem('soft-steps-settings')
-        const settings = raw ? JSON.parse(raw) : {}
-        if (Array.isArray(settings.profiles) && settings.profiles[0]) {
-          settings.profiles[0].autoAgeEnabled = true
-          settings.profiles[0].ageAdvanceNotice = {
-            fromBand: '5-6',
-            toBand: '7-8',
-            years: 7,
-            noticedAt: new Date().toISOString(),
+      ;(window.__SOFT_STEPS_E2E_SEEDS__ ??= []).push((store) => {
+        try {
+          const raw = store.getItem('soft-steps-settings')
+          const settings = raw ? JSON.parse(raw) : {}
+          if (Array.isArray(settings.profiles) && settings.profiles[0]) {
+            settings.profiles[0].autoAgeEnabled = true
+            settings.profiles[0].ageAdvanceNotice = {
+              fromBand: '5-6',
+              toBand: '7-8',
+              years: 7,
+              noticedAt: new Date().toISOString(),
+            }
           }
+          store.setItem('soft-steps-settings', JSON.stringify(settings))
+          store.setItem(
+            'soft-steps-profile-birthdates-v1',
+            JSON.stringify({ 'kid-1': { isoDate: '2018-06-15' } }),
+          )
+        } catch {
+          /* ignore */
         }
-        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
-        localStorage.setItem(
-          'soft-steps-profile-birthdates-v1',
-          JSON.stringify({ 'kid-1': { isoDate: '2018-06-15' } }),
-        )
-      } catch {
-        /* ignore */
-      }
+      })
     })
     await page.goto('/')
     await dismissBlockingOverlays(page)

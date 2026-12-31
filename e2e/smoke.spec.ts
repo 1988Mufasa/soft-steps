@@ -43,7 +43,7 @@ async function waitForDefaultPinHash(page: Page) {
   await expect(page.getByTestId('aac-core-grid')).toBeVisible()
   await page.waitForFunction(() => {
     try {
-      const raw = localStorage.getItem('soft-steps-settings')
+      const raw = window.__SOFT_STEPS_E2E_STORE__!.getItem('soft-steps-settings')
       if (!raw) return false
       const settings = JSON.parse(raw) as { pinHash?: string; pinSalt?: string }
       return Boolean(settings.pinHash && settings.pinSalt)
@@ -71,7 +71,7 @@ async function seedGrownUpPin(page: Page, pin: string) {
       256,
     )
     const pinHash = toHex(bits)
-    const raw = localStorage.getItem('soft-steps-settings')
+    const raw = window.__SOFT_STEPS_E2E_STORE__!.getItem('soft-steps-settings')
     const settings = raw ? JSON.parse(raw) : {}
     settings.pin = ''
     settings.pinHash = pinHash
@@ -83,7 +83,8 @@ async function seedGrownUpPin(page: Page, pin: string) {
       ...(settings.aacLibrary.prefs ?? {}),
       setupComplete: true,
     }
-    localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+    window.__SOFT_STEPS_E2E_STORE__!.setItem('soft-steps-settings', JSON.stringify(settings))
+    await window.__SOFT_STEPS_E2E_STORE__!.flush()
   }, pin)
 }
 
@@ -127,18 +128,20 @@ test.describe('Soft Steps smoke', () => {
     await seedE2EChallenge(page, '7')
     // Skip first-run setup so a math unlock opens Edit Mode instead of AacSetup.
     await page.addInitScript(() => {
-      try {
-        const raw = localStorage.getItem('soft-steps-settings')
-        const settings = raw ? JSON.parse(raw) : {}
-        settings.aacLibrary = settings.aacLibrary ?? {}
-        settings.aacLibrary.prefs = {
-          ...(settings.aacLibrary.prefs ?? {}),
-          setupComplete: true,
+      ;(window.__SOFT_STEPS_E2E_SEEDS__ ??= []).push((store) => {
+        try {
+          const raw = store.getItem('soft-steps-settings')
+          const settings = raw ? JSON.parse(raw) : {}
+          settings.aacLibrary = settings.aacLibrary ?? {}
+          settings.aacLibrary.prefs = {
+            ...(settings.aacLibrary.prefs ?? {}),
+            setupComplete: true,
+          }
+          store.setItem('soft-steps-settings', JSON.stringify(settings))
+        } catch {
+          /* ignore */
         }
-        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
-      } catch {
-        /* ignore */
-      }
+      })
     })
     await page.goto('/')
     await expect(page.getByTestId('aac-core-grid')).toBeVisible()
@@ -254,14 +257,25 @@ test.describe('Soft Steps smoke', () => {
     await seedGrownUpPin(page, pin)
     await unlockGrownUps(page, pin)
 
+    // A full page load ends the grown-up session, so unlock again after each one.
+    const openPrivacy = async () => {
+      await page.goto('/privacy')
+      await expect(page).toHaveURL(/\/parent/)
+      await unlockGrownUps(page, pin)
+      await page.evaluate(() => {
+        window.history.pushState({}, '', '/privacy')
+        window.dispatchEvent(new PopStateEvent('popstate'))
+      })
+    }
+
     // Warm SPA chunks while online so offline navigations hit the caches.
-    await page.goto('/privacy')
+    await openPrivacy()
     await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible()
     await page.goto('/')
     await expect(page.getByTestId('aac-core-grid')).toBeVisible()
 
     await context.setOffline(true)
-    await page.goto('/privacy')
+    await openPrivacy()
     await expect(page.getByRole('heading', { name: 'Privacy' })).toBeVisible()
     await page.goto('/')
     await expect(page.getByTestId('aac-core-grid')).toBeVisible()
@@ -305,20 +319,22 @@ test.describe('Soft Steps smoke', () => {
     })
 
     await page.addInitScript(() => {
-      try {
-        const raw = localStorage.getItem('soft-steps-settings')
-        const settings = raw ? JSON.parse(raw) : {}
-        settings.aacLibrary = settings.aacLibrary ?? {}
-        settings.aacLibrary.prefs = {
-          ...(settings.aacLibrary.prefs ?? {}),
-          setupComplete: true,
-          contextBarEnabled: true,
-          gpsContextEnabled: false,
+      ;(window.__SOFT_STEPS_E2E_SEEDS__ ??= []).push((store) => {
+        try {
+          const raw = store.getItem('soft-steps-settings')
+          const settings = raw ? JSON.parse(raw) : {}
+          settings.aacLibrary = settings.aacLibrary ?? {}
+          settings.aacLibrary.prefs = {
+            ...(settings.aacLibrary.prefs ?? {}),
+            setupComplete: true,
+            contextBarEnabled: true,
+            gpsContextEnabled: false,
+          }
+          store.setItem('soft-steps-settings', JSON.stringify(settings))
+        } catch {
+          /* ignore */
         }
-        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
-      } catch {
-        /* ignore */
-      }
+      })
     })
 
     let geoCalls = 0
@@ -397,21 +413,23 @@ test.describe('Soft Steps smoke', () => {
 
   test('Speak stays enabled while same-tile cooldown is active', async ({ page }) => {
     await page.addInitScript(() => {
-      try {
-        const raw = localStorage.getItem('soft-steps-settings')
-        const settings = raw ? JSON.parse(raw) : {}
-        settings.aacLibrary = settings.aacLibrary ?? {}
-        settings.aacLibrary.prefs = {
-          ...(settings.aacLibrary.prefs ?? {}),
-          setupComplete: true,
-          messageBar: true,
-          repeatCooldownMs: 3000,
-          stimDampening: 'off',
+      ;(window.__SOFT_STEPS_E2E_SEEDS__ ??= []).push((store) => {
+        try {
+          const raw = store.getItem('soft-steps-settings')
+          const settings = raw ? JSON.parse(raw) : {}
+          settings.aacLibrary = settings.aacLibrary ?? {}
+          settings.aacLibrary.prefs = {
+            ...(settings.aacLibrary.prefs ?? {}),
+            setupComplete: true,
+            messageBar: true,
+            repeatCooldownMs: 3000,
+            stimDampening: 'off',
+          }
+          store.setItem('soft-steps-settings', JSON.stringify(settings))
+        } catch {
+          /* ignore */
         }
-        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
-      } catch {
-        /* ignore */
-      }
+      })
     })
 
     await page.goto('/')
@@ -433,42 +451,44 @@ test.describe('Soft Steps smoke', () => {
     page,
   }) => {
     await page.addInitScript(() => {
-      try {
-        const raw = localStorage.getItem('soft-steps-settings')
-        const settings = raw ? JSON.parse(raw) : {}
-        settings.aacLibrary = settings.aacLibrary ?? {}
-        settings.aacLibrary.prefs = {
-          ...(settings.aacLibrary.prefs ?? {}),
-          setupComplete: true,
-          boardLocked: true,
-          strictLockMode: true,
-          softKioskEnabled: true,
+      ;(window.__SOFT_STEPS_E2E_SEEDS__ ??= []).push((store) => {
+        try {
+          const raw = store.getItem('soft-steps-settings')
+          const settings = raw ? JSON.parse(raw) : {}
+          settings.aacLibrary = settings.aacLibrary ?? {}
+          settings.aacLibrary.prefs = {
+            ...(settings.aacLibrary.prefs ?? {}),
+            setupComplete: true,
+            boardLocked: true,
+            strictLockMode: true,
+            softKioskEnabled: true,
+          }
+          store.setItem('soft-steps-settings', JSON.stringify(settings))
+          store.setItem(
+            'soft-steps-strict-lock-v1',
+            JSON.stringify({
+              version: 1,
+              enabled: true,
+              enabledAt: Date.now(),
+              secrets: {
+                recoveryHash: 'deadbeef',
+                recoverySalt: 'cafebabe',
+                recoveryIterations: 210000,
+              },
+              exitFails: 0,
+              lockedUntil: 0,
+              lockoutsToday: 0,
+              dayKey: '2099-1-1',
+              failedExitAttemptsTotal: 0,
+              breakGlassExitsTotal: 0,
+              enabledCount: 1,
+              exitedCount: 0,
+            }),
+          )
+        } catch {
+          /* ignore */
         }
-        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
-        localStorage.setItem(
-          'soft-steps-strict-lock-v1',
-          JSON.stringify({
-            version: 1,
-            enabled: true,
-            enabledAt: Date.now(),
-            secrets: {
-              recoveryHash: 'deadbeef',
-              recoverySalt: 'cafebabe',
-              recoveryIterations: 210000,
-            },
-            exitFails: 0,
-            lockedUntil: 0,
-            lockoutsToday: 0,
-            dayKey: '2099-1-1',
-            failedExitAttemptsTotal: 0,
-            breakGlassExitsTotal: 0,
-            enabledCount: 1,
-            exitedCount: 0,
-          }),
-        )
-      } catch {
-        /* ignore */
-      }
+      })
     })
 
     await page.goto('/')
@@ -525,7 +545,7 @@ test.describe('Soft Steps smoke', () => {
         256,
       )
       const pinHash = toHex(bits)
-      const raw = localStorage.getItem('soft-steps-settings')
+      const raw = window.__SOFT_STEPS_E2E_STORE__!.getItem('soft-steps-settings')
       const settings = raw ? JSON.parse(raw) : {}
       settings.pin = ''
       settings.pinHash = pinHash
@@ -537,7 +557,8 @@ test.describe('Soft Steps smoke', () => {
         ...(settings.aacLibrary.prefs ?? {}),
         setupComplete: true,
       }
-      localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
+      window.__SOFT_STEPS_E2E_STORE__!.setItem('soft-steps-settings', JSON.stringify(settings))
+    await window.__SOFT_STEPS_E2E_STORE__!.flush()
     }, pin)
 
     await page.goto('/')
@@ -555,8 +576,8 @@ test.describe('Soft Steps smoke', () => {
     await expect(page.getByTestId('auto-age-birth-date')).toBeVisible()
     await page.getByTestId('auto-age-birth-date').fill('2018-06-15')
     const stored = await page.evaluate(() => {
-      const raw = localStorage.getItem('soft-steps-profile-birthdates-v1')
-      const settings = JSON.parse(localStorage.getItem('soft-steps-settings') || '{}')
+      const raw = window.__SOFT_STEPS_E2E_STORE__!.getItem('soft-steps-profile-birthdates-v1')
+      const settings = JSON.parse(window.__SOFT_STEPS_E2E_STORE__!.getItem('soft-steps-settings') || '{}')
       return {
         birthStore: raw,
         settingsRaw: JSON.stringify(settings),
@@ -575,21 +596,23 @@ test.describe('Soft Steps smoke', () => {
 
   test('strict lock off keeps Grown-ups reachable', async ({ page }) => {
     await page.addInitScript(() => {
-      try {
-        const raw = localStorage.getItem('soft-steps-settings')
-        const settings = raw ? JSON.parse(raw) : {}
-        settings.aacLibrary = settings.aacLibrary ?? {}
-        settings.aacLibrary.prefs = {
-          ...(settings.aacLibrary.prefs ?? {}),
-          setupComplete: true,
-          boardLocked: false,
-          strictLockMode: false,
+      ;(window.__SOFT_STEPS_E2E_SEEDS__ ??= []).push((store) => {
+        try {
+          const raw = store.getItem('soft-steps-settings')
+          const settings = raw ? JSON.parse(raw) : {}
+          settings.aacLibrary = settings.aacLibrary ?? {}
+          settings.aacLibrary.prefs = {
+            ...(settings.aacLibrary.prefs ?? {}),
+            setupComplete: true,
+            boardLocked: false,
+            strictLockMode: false,
+          }
+          store.setItem('soft-steps-settings', JSON.stringify(settings))
+          store.removeItem('soft-steps-strict-lock-v1')
+        } catch {
+          /* ignore */
         }
-        localStorage.setItem('soft-steps-settings', JSON.stringify(settings))
-        localStorage.removeItem('soft-steps-strict-lock-v1')
-      } catch {
-        /* ignore */
-      }
+      })
     })
     await page.goto('/')
     await expect(page.getByTestId('strict-lock-banner')).toHaveCount(0)
